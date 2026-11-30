@@ -1,6 +1,7 @@
 # Case prints
 
-Anycubic Photon Mono M7 Pro (#8: an Elegoo), Anycubic ABS-like resin (colour per print; the
+Anycubic Photon Mono M7 Pro (all but #8, on an Elegoo; the owner thinks there is one more
+Elegoo print, not identified yet), Anycubic ABS-like resin (colour per print; the
 translucent prints before this table were not tracked), on an nFEP (the ACF it
 replaced had a hole: prints before 2026-11-25 are not comparable). Only prints the owner
 reported go here; not every sliced file was printed.
