@@ -1,6 +1,6 @@
 # Case prints
 
-Anycubic Photon Mono M7 Pro (all but #5.2 and #8, on an Elegoo Saturn, a 16K model), Anycubic ABS-like resin (colour per print; the
+Anycubic Photon Mono M7 Pro (all but #5.2, #8 and #9, on an Elegoo Saturn 4 Ultra 16K, as its slicer project names it), Anycubic ABS-like resin (colour per print; the
 translucent prints before this table were not tracked), on an nFEP (the ACF it
 replaced had a hole: prints before 2026-11-25 are not comparable). Only prints the owner
 reported go here; not every sliced file was printed.
@@ -16,6 +16,8 @@ reported go here; not every sliced file was printed.
 | 6 | 2026-11-27 | yellow | `6de6511` | `enclosure/resin_plate.py`'s file (2 mm trunks, 583 contacts, first layer 1561 / 1630 mm2), settings as #4 | The first print with the top screw bosses and the new size. Rejected by the owner: visible layer lines, warping, the supports "a nightmare to take off" |
 | 7 | 2026-11-27 (evening) | yellow | `6de6511` | sliced by the owner in CHITUBOX (most likely `case.3mf…2026_11_27_20_24_00.pwsz`: layer 0.1 mm, exposure 2.1 s, bottom 25 s x 3, 15 transition layers, lift 4 mm at 2.67 mm/s) | Printed whole; no feedback on it yet |
 | 8 | 2026-11-27/28 | blue | `6de6511` | Elegoo Saturn (16K), from the STL, sliced with Elegoo's slicer; settings not reported | Printed whole; no feedback on it yet |
+| 9.s | 2026-11-30 | blue translucent | `81c08ac` (third screw at the north-west hole, the back closed over USB-C, the north hook's clearance fix) | Elegoo Saturn 4 Ultra 16K, slanted: both halves about 45 deg off vertical. From `enclosure/out/print nov 30.goo.3mf` (local only): layer 0.05 mm, exposure 2.3 s, bottom 32 s x 5, 10 transition layers, no anti-aliasing, scale 100 % (no shrinkage compensation) | No feedback on it yet |
+| 9.u | 2026-11-30 | blue translucent | `81c08ac` | Elegoo Saturn 4 Ultra 16K, upright: the back about 25 deg off vertical, the bezel about 19. Same plate and settings as #9.s | No feedback on it yet |
 
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
