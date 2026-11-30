@@ -20,4 +20,5 @@ reported go here; not every sliced file was printed.
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
 Two prints got "the back too thin": #1 (it split round the magnetic connector) and #4 (at the pack's
-recess). #3 is the one a colleague took off the printer and cured on the evening of 25 Nov.
+recess). #3 is the one a colleague took off the printer and cured on the evening of 25 Nov; its back had the
+same thickness as #1's, and no thin back was reported because he takes supports off more carefully (owner).
