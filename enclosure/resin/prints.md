@@ -7,8 +7,8 @@ reported go here; not every sliced file was printed.
 
 | # | Date | Resin | Model | Settings (as reported) | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-11-25 | blue | ? | post-cure 4 min per side | Fragile, a tiny bit tacky. The back split round the magnetic connector while the supports came off. Screw boss too shallow for the M2. Airgap switch hard to reach, the joystick's hole a bit tight. Display hard to fit. 92.0 (maybe 91.9) x 52.7 mm |
-| 2 | 2026-11-25 | blue | as #1 | post-cure 5 + 7 min, before the supports came off | Still brittle and tacky |
+| 1 | 2026-11-25 (out 17:10, reported 17:35) | blue | the 24 Nov model (`24 nov model but 1.9 instead of 2.2 new resin settings shell.stl…2026_11_25_14_15_00.pwsz`, named by the owner) | post-cure 4 min per side | Fragile, a tiny bit tacky. The back split round the magnetic connector while the supports came off. Screw boss too shallow for the M2. Airgap switch hard to reach, the joystick's hole a bit tight. Display hard to fit. 92.0 (maybe 91.9) x 52.7 mm. Used in the first assembled device (owner, 2026-11-30) |
+| 2 | 2026-11-25 (reported 19:42) | blue | as #1 | post-cure 5 + 7 min, before the supports came off | Still brittle and tacky |
 | 3 | 2026-11-25 (evening; reported 26 Nov 11:45) | blue | `93c3c80` (most likely `same settings 25 nov update case…2026_11_25_18_18_00.pwsz`) | shrinkage compensation X 100.5 %, Y 100.5 %, Z 100.3 %; post-cure 2 + 1 min at first (team chat, 25 Nov 22:48), 2 + 3 min as reported | Settings perfect: not tacky, the display goes in easily and sits snug. 92.3 x 53.0 mm, the back a tad larger than the bezel. Screw boss solid, half-cured resin inside. The USB-C sliver broke off with the supports. Top snap hard: the centre rail shaves plastic |
 | 4 | 2026-11-26 (sliced 12:24, reported 14:53) | blue | `0accffc` | from its file (`vent hole case…2026_11_26_12_23_00.pwsz`): layer 0.1 mm, exposure 2.1 s, bottom 25 s x 3, 15 transition layers, lift 4 mm at 2.67 mm/s (shrinkage compensation is not stored in the file) | Snap fit amazing. The back too thin at the pack's recess, supports in it |
 | 5 | 2026-11-26 | blue | `b37cc6f` | light supports (CHITUBOX) | Complete fail: one half came off the build plate entirely, the other held partly |
@@ -18,3 +18,6 @@ reported go here; not every sliced file was printed.
 | 8 | 2026-11-27/28 | blue | `6de6511` | Elegoo Saturn (16K), from the STL, sliced with Elegoo's slicer; settings not reported | Printed whole; no feedback on it yet |
 
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
+
+Two prints got "the back too thin": #1 (it split round the magnetic connector) and #4 (at the pack's
+recess). #3 is the one a colleague took off the printer and cured on the evening of 25 Nov.
