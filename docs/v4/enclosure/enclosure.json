@@ -230,9 +230,9 @@
   }
  },
  "camera": [
-  4.0,
+  5.35,
   4.5,
-  12.5,
+  13.85,
   13.0
  ],
  "depthDriver": "J_TFT",
@@ -253,6 +253,10 @@
   ],
   "seat": -3.494999938309193,
   "holes": [
+   [
+    3.2,
+    3.2
+   ],
    [
     44.8,
     3.2
@@ -400,14 +404,14 @@
    {
     "label": "Case: 3MF and STL (zip)",
     "filename": "ambire-ice-case.zip",
-    "bytes": 640178,
+    "bytes": 655543,
     "part": "enclosure/files/ambire-ice-case.zip.b64.txt",
     "b64": true
    },
    {
     "label": "Battery pack tray: 3MF and STL (zip)",
     "filename": "ambire-ice-battery-tray.zip",
-    "bytes": 79690,
+    "bytes": 79686,
     "part": "enclosure/files/ambire-ice-battery-tray.zip.b64.txt",
     "b64": true
    }

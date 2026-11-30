@@ -25,8 +25,8 @@ the board's pads J_PK1-4.
 Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
 
   shell   back + walls up to the board's front face; a standoff under each board
-          hole: a locating pin where the hole sits under the screen, a clearance hole
-          and a counterbore (the screw head sits flush) where the front half is solid;
+          hole: a clearance hole and a counterbore (the screw head sits flush) where the
+          front half is solid, a locating pin where a screw cannot go;
           USB-C opening, the airgap switch's opening, an open window the camera head stands
           through, a hole over the buzzer, a groove along the north tongue; a window in
           the back the pack's connector drops through onto the pads, a shallow bay over
@@ -129,8 +129,8 @@ JOY_CLR = 0.3        # around the housing, and over it
 # the screw boss.
 FRONT_CLR, FRONT_SKIN = 0.3, 0.8
 # Screws holding the front half (with the north hook and the pins): every board hole that
-# clears the screen and whose screw head clears the parts on the back (the camera head
-# stops the north-west one). The west hole H3 is out (owner, 2026-10-22).
+# clears the screen and whose screw head clears the parts on the back (the camera head,
+# moved CAM_EAST for it, clears the north-west one). The west hole H3 is out (owner, 2026-10-22).
 MIN_SCREWS = 2
 # Newhaven NHD-2.4-240320AF-CSXP-CTP mechanical drawing (12/15/2023): outline
 # 42.80 x 59.91, overall 4.13 +/-0.30; viewing area 37.72 x 49.96, 2.54 in from
@@ -161,6 +161,11 @@ BOSS_MIN_WALL, BOSS_SLOT = 0.5, 1.1
 # models are missing from this KiCad install. Each gets a height bound here, so a
 # newly unmodelled part stops the build instead of passing unseen.
 CAM_HEAD_H = 5.9
+# The head sits CAM_EAST east of the board's place for it (owner, 2026-11-30: a screw at the
+# north-west hole, diagonal to the south-east one; the flex bends). There a pan head (1.9 mm
+# radius) would overlap the head's corner, 1.53 mm from the hole's centre; 1.35 mm east the
+# head clears the screw wherever it lies in its window. The counterbore opens into the window.
+CAM_EAST = 1.35
 CAM_CLR = 0.4         # window around the camera head's keep-out
 UNMODELLED_MAX_H = {"U1": 0.8, "U2": 0.8, "U5": 0.6, "U6": 0.6, "U10": 0.6, "U13": 1.0, "U16": 1.0,
                     "LS1": 2.0, "L_BOOST": 2.0, "L_BUCK": 1.0,
@@ -171,7 +176,11 @@ BACK_CLEAR = 0.6      # between the deepest part and the inside of the back
 # floor or out of it): the floor gets a pocket over them, PROTRUDE_CLR clear, and opens
 # through where that would leave less than MIN_SKIN.
 PROTRUDE = ("J1",)
-PROTRUDE_CLR, MIN_SKIN = 0.3, 0.6
+PROTRUDE_CLR, MIN_SKIN = 0.3, 0.5
+# Over USB-C's metal shell the back stays closed with what floor is left (owner, 2026-11-30: "thin
+# plastic if it's not too thin"): PROTRUDE_TOP_CLR over the shell instead of PROTRUDE_CLR, and
+# the plug's opening starts PLUG_STOP short of the shell's mouth instead of running on inside.
+PROTRUDE_TOP_CLR, PLUG_STOP = 0.2, 0.5
 
 # ── Case ────────────────────────────────────────────────────────────────────
 # Resin (SLA) printers want walls of 0.8 mm at least (1.5 ideal; the fab's review of the first
@@ -233,6 +242,7 @@ SOUND_R = 1.0        # hole in the back over the buzzer's top port (MLT-5020: 0.
 SCREW_LENGTHS = (6, 8, 10, 12)
 MIN_ENGAGE = 2.5     # mm of thread in the boss
 BOSS_PART_CLR = 0.2
+SCREW_HEAD_R = 1.9   # M2 pan head, 3.8 mm
 M2_SHANK_R = 1.0
 MIN_SHANK_CLR = 0.3  # screw shank to the nearest part; a standoff notched for a part may open on that side
 SCREEN_CLR = 0.25    # bezel fills to the screen's glass edge (0.15 was hard to snap the screen into, 2026-11-17)
@@ -377,7 +387,7 @@ halves.stl   the shell and the bezel alone, laid out the same way (halves.pwsz: 
              Anycubic Photon Mono M7 Pro)
 
 The parts:
-  shell      back shell (standoffs, a locating pin, the screw holes, the camera window, the
+  shell      back shell (standoffs, the screw holes, the camera window, the
              window the pack's connector drops through)
   bezel      front bezel (the screen sits in it; the screws thread into it)
   joycap     the joystick's cap: print it upside down, its flat pad on the plate; press it straight
@@ -387,9 +397,9 @@ The airgap switch is worked through the opening in the left wall, open at the ba
 with a fingertip, a fingernail or a pen tip.
 
 Assembly: stick the screen to the board's front face with 0.3 mm foam tape, its
-ribbons through the board's slots into their connectors. Lay the board in the shell (the
-hole beside the camera onto its pin). Hook the bezel's top edge under the shell's top lip,
-swing it down over the screen, then the two M2 pan-head screws from the back.
+ribbons through the board's slots into their connectors. Lay the board in the shell, on its
+standoffs. Hook the bezel's top edge under the shell's top lip, swing it down over the
+screen, then the three M2 pan-head screws from the back.
 
 """ + PRINT_NOTE
 
@@ -878,6 +888,7 @@ def main():
         raise SystemExit(f"back-side parts with no 3D model and no height bound: {surprise}")
 
     cam = b["zones"]["no parts: Camera module"]
+    cam = (cam[0] + CAM_EAST, cam[1], cam[2] + CAM_EAST, cam[3])
     deepest_ref, deepest = max(((r, -v[:, 2].min()) for r, v in back.items() if r not in PROTRUDE), key=lambda kv: kv[1])
     bounds = {r: UNMODELLED_MAX_H[r] for r in unmodelled}
     depth = max(deepest, *bounds.values())
@@ -946,7 +957,10 @@ def main():
                 mouth = v[v[:, 1] > H - 0.5]
                 cx = (mouth[:, 0].min() + mouth[:, 0].max()) / 2
                 cz = z_back + (mouth[:, 2].min() + mouth[:, 2].max()) / 2
-                openings.append((ref, side, wall_cut(side, b, cx, cz, USB_PLUG[0], USB_PLUG[1], USB_PLUG[2])))
+                usb_cut = wall_cut(side, b, cx, cz, USB_PLUG[0], USB_PLUG[1], USB_PLUG[2])
+                usb_cut &= box(cx - USB_PLUG[0], v[:, 1].max() - PLUG_STOP, cx + USB_PLUG[0], H + GAP + WALL + 2,
+                               cz - USB_PLUG[1], cz + USB_PLUG[1])
+                openings.append((ref, side, usb_cut))
                 report.append(f"USB-C opening {USB_PLUG[0]} x {USB_PLUG[1]} at x {cx:.2f}, Z {cz:.2f}")
                 # The opening's top stops under the tongue's: what is left of the tongue over it
                 # is a bridge with the opening (through the back) under it, which broke off with
@@ -1064,9 +1078,19 @@ def main():
                 collar_r = CB_R + PRINT_MIN_WALL
                 hit = [ref for ref, (ex0, ey0, ex1, ey1) in envs
                        if math.hypot(max(ex0 - hx, 0, hx - ex1), max(ey0 - hy, 0, hy - ey1)) < collar_r + BOSS_PART_CLR]
-                if hit:
-                    raise SystemExit(f"standoff at {hx}, {hy}: the counterbore's collar (r {collar_r:.2f}) runs into {hit}")
-                shell += Pos(hx, -hy, (z_floor_in - 0.01 + cb_top) / 2) * Cylinder(collar_r, cb_top - z_floor_in + 0.01)
+                collar = Pos(hx, -hy, (z_floor_in - 0.01 + cb_top) / 2) * Cylinder(collar_r, cb_top - z_floor_in + 0.01)
+                # A part in the collar's way notches it, as it notches the standoff (owner, 2026-11-30:
+                # a boss need not be round). The screw's head must still clear the part.
+                for ref, (ex0, ey0, ex1, ey1) in envs:
+                    if ref in hit:
+                        head_clr = math.hypot(max(ex0 - hx, 0, hx - ex1), max(ey0 - hy, 0, hy - ey1)) - SCREW_HEAD_R
+                        if head_clr < BOSS_PART_CLR:
+                            raise SystemExit(f"standoff at {hx}, {hy}: the screw's head passes {head_clr:.2f} mm from the {ref}")
+                        collar -= box(ex0 - BOSS_PART_CLR, ey0 - BOSS_PART_CLR, ex1 + BOSS_PART_CLR, ey1 + BOSS_PART_CLR,
+                                      z_floor_in + 0.01, z_back + 1)
+                        report.append(f"standoff {hx},{hy}: the counterbore's collar notched for the {ref}; "
+                                      f"the screw's head passes {head_clr:.2f} mm from it")
+                shell += collar
             shell -= Pos(hx, -hy, (z_floor_out + z_back) / 2) * Cylinder(CLEAR_R, z_back - z_floor_out + 2)
             shell -= Pos(hx, -hy, z_floor_out - 0.5 + (CB_DEPTH + 0.5) / 2) * Cylinder(CB_R, CB_DEPTH + 0.5)
             shell -= Pos(hx, -hy, z_floor_out + CB_DEPTH + (CB_R - CLEAR_R) / 2) * Cone(CB_R, CLEAR_R, CB_R - CLEAR_R)
@@ -1110,7 +1134,7 @@ def main():
     for ref in PROTRUDE:
         v = parts[ref]
         x0, y0, x1, y1 = v[:, 0].min() - PROTRUDE_CLR, v[:, 1].min() - PROTRUDE_CLR, v[:, 0].max() + PROTRUDE_CLR, v[:, 1].max() + PROTRUDE_CLR
-        z_lo = z_back + v[:, 2].min() - PROTRUDE_CLR
+        z_lo = z_back + v[:, 2].min() - PROTRUDE_TOP_CLR
         if z_lo >= z_floor_in:
             continue
         skin = z_lo - z_floor_out
@@ -1120,7 +1144,8 @@ def main():
         if through:
             rim_cuts.append(pocket)     # it opens into USB-C's: one rim
         report.append(f"{ref} ({-v[:, 2].min():.2f} mm) stands into the floor: "
-                      + ("opened through" if through else f"a pocket, {skin:.2f} mm of floor left under it"))
+                      + ("opened through" if through else f"a pocket, {skin:.2f} mm of floor left over it, to {v[:, 1].max() - PLUG_STOP:.2f} "
+                         f"(its mouth at y {v[:, 1].max():.2f}, the wall's inside at {H + GAP:.2f})"))
 
     # ── the battery pack: high on the back, just south of the camera's view ──
     clip_boxes = sorted([tuple(np.r_[fab_world(clips_b["fps"][r]).min(0), fab_world(clips_b["fps"][r]).max(0)]) for r in BOARD_CELL_CLIPS])
