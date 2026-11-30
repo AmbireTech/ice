@@ -177,7 +177,6 @@ Against the upstream base:
 | `io/display/i8080/display_io.h`, `display_driver.c`, `display_fb.c`, `display_panel.c` | `DISPLAY_SPI` switches beside the parallel bus |
 | `io/display/build.rs`, `io/Cargo.toml` | the `display_spi` driver |
 | `io/touch/build.rs`, `io/Cargo.toml` | the `touch_panel_nhd240320af` mapping (identity for now) |
-| `io/touch/ft6x36/ft6x36.c`, `boards/ambire_p0.h` | `TOUCH_BOOT_WAIT_MS` (400): the driver retries the touch controller's first I2C write every 10 ms instead of trying once 5 ms after reset. A panel whose FT5426 answers later stopped the bootloader with "Touch screen panel was not loaded properly" |
 | `projects/boardloader/main.c` | the power latch: `PWR_HOLD` high as the first thing the chip does |
 | `models/T3T2/model.toml`, `boards/devkit.toml` | SMP (the nRF's management link) moved from the model to the devkit board, so boards without the nRF build |
 | `sec/se050/` (new), `sec/rng/rng_strong.c`, `sys/rng/inc/sys/rng_use_flags.h`, `sec/build.rs`, `sec/Cargo.toml`, `projects/secmon/{Cargo,project}.toml` | the SE050's random number generator, mixed into Trezor's strong RNG beside the MCU's (and the OPTIGA's, once fitted); `[se050]` in the board file switches it on |

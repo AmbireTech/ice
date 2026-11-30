@@ -286,25 +286,9 @@ secbool touch_init(void) {
   }
 
   // Configure the touch controller
-#ifdef TOUCH_BOOT_WAIT_MS
-  // Ambire: the controller may not answer on I2C yet (the FT5426 takes up to
-  // 300 ms after reset, differing from panel to panel): retry until it does
-  secbool configured = secfalse;
-  for (uint32_t waited = 0;; waited += 10) {
-    configured = ft6x36_configure(driver->i2c_bus);
-    if (sectrue == configured || waited >= TOUCH_BOOT_WAIT_MS) {
-      break;
-    }
-    systick_delay_ms(10);
-  }
-  if (sectrue != configured) {
-    goto cleanup;
-  }
-#else
   if (sectrue != ft6x36_configure(driver->i2c_bus)) {
     goto cleanup;
   }
-#endif
 
   if (!touch_poll_init()) {
     goto cleanup;

@@ -128,8 +128,6 @@
 // FocalTech FT5426 on the panel's touch flex, same register map as the
 // FT6x36 (address 0x38). RST has no pull on the board: the driver holds it.
 #define TOUCH_SENSITIVITY 0x40
-// How long the driver keeps retrying the controller after its reset
-#define TOUCH_BOOT_WAIT_MS 400
 #define TOUCH_I2C_INSTANCE 0
 #define TOUCH_INT_PORT GPIOE
 #define TOUCH_INT_PIN GPIO_PIN_2
