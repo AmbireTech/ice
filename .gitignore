@@ -37,3 +37,6 @@ firmware/.venv/
 
 # production/preorder/: live parts-library plans from production/partsPreorder.py
 production/preorder/
+
+# slicer projects saved beside the print files: large, local only
+enclosure/out/*.goo.3mf
