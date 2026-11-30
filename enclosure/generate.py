@@ -1350,8 +1350,14 @@ def main():
     bezel -= rr_prism(*in_o[:4], in_o[4], z_split - 1, z_lip)
     bezel -= rr_prism(*skirt_o[:4], skirt_o[4], z_split - 1, z_split + TONGUE_H + TONGUE_CLR)
     z_ceil = z_split + TONGUE_H + TONGUE_CLR    # the skirt's root: the fillet up into its corner
+    # The fillet stops TONGUE_CLR short of the tongue's square-topped stretch at each end. It
+    # used to stop flush with it, so the bezel had no east-west play at the north edge: the one
+    # place round the tongue with no clearance, in every model printed up to 2026-11-28 (owner,
+    # 2026-11-30: the back's tongue a tiny bit too big for the bezel in all prints).
+    fillet_free = box(W / 2 - hl / 2 - hc - 0.5 - TONGUE_CLR, -(GAP + WALL) - 1, W / 2 + hl / 2 + hc + 0.5 + TONGUE_CLR, 0.5,
+                      z_split - 1, z_top + 1)
     bezel += (rr_prism(*skirt_o[:4], skirt_o[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01)
-              - rr_prism_drafted(*skirt_o[:4], skirt_o[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01, 45) - hook_span)
+              - rr_prism_drafted(*skirt_o[:4], skirt_o[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01, 45) - fillet_free)
     bezel -= rr_prism(*win, 0.8, z_lip - 1, z_top + 1)
     # South of the viewing area the front is open (owner, 2026-11-23: the 0.8 mm lip over the
     # glass's bottom border broke off): the window runs on to the glass's south edge. The
