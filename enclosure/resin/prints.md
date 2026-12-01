@@ -18,6 +18,8 @@ reported go here; not every sliced file was printed.
 | 8 | 2026-11-27/28 | blue | `6de6511` | Elegoo Saturn (16K), from the STL, sliced with Elegoo's slicer; settings not reported | Printed whole; no feedback on it yet |
 | 9.s | 2026-11-30 | blue translucent | `81c08ac` (third screw at the north-west hole, the back closed over USB-C, the north hook's clearance fix) | Elegoo Saturn 4 Ultra 16K, slanted: both halves about 45 deg off vertical. From `enclosure/out/print nov 30.goo.3mf` (local only): layer 0.05 mm, exposure 2.3 s, bottom 32 s x 5, 10 transition layers, no anti-aliasing, scale 100 % (no shrinkage compensation) | Tacky. The rear wall broke off while the supports were removed ("kind of a skill issue", but the supports there could be fewer or gone) (feedback given for #9 as a whole) |
 | 9.u | 2026-11-30 | blue translucent | `81c08ac` | Elegoo Saturn 4 Ultra 16K, upright: the back about 25 deg off vertical, the bezel about 19. Same plate and settings as #9.s | Tacky. The rear wall broke off while the supports were removed ("kind of a skill issue", but the supports there could be fewer or gone) (feedback given for #9 as a whole) |
+| 10 | 2026-11-30 | ? | `81c08ac` | Anycubic; sliced by the owner in CHITUBOX (`case.3mf…2026_11_30_17_42_00.pwsz`: same project, orientation and settings as #7); post-cure 3 min | Came out OK. A slight bend along the whole length of the back (the owner thinks from the post-cure). Still tacky |
+| 10.2 | 2026-12-01 | ? | `81c08ac` | a reprint of #10's file, to see whether the bend and the tackiness repeat | Printing; no result yet |
 
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
