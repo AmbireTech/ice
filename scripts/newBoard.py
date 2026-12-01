@@ -44,6 +44,10 @@ PRO = HERE / "board/wallet.kicad_pro"
 # for the joystick below the AAA cell, beside USB-C.
 W, H, R = 48.0, 87.0, 4.0
 PANEL = (2.6, 1.0, 42.80, 59.91)              # x, y, w, h (Newhaven rev 4 drawing)
+# The case holds the screen 3.5 mm south of this (enclosure/generate.py's PANEL_SOUTH). The tails,
+# slot and parts stay laid out from PANEL; on the board itself the front silk's guide for the glass
+# and the "DISPLAY PANEL" outline on User.Drawings were moved to the screen's real place by hand
+# (2026-12-01), so artwork() below no longer draws what the board carries.
 PANEL_S = PANEL[1] + PANEL[3]                 # 60.91: the panel's south edge
 # Newhaven rev 4 drawing (NHD-2.4-240320AF-CSXP-CTP), read from the PDF's vectors
 # (2026-10-31). The TFT tail is centred on the panel: 11.15 from both outline edges

@@ -35385,8 +35385,8 @@
 		(uuid "150b91d0-13ee-4851-b7cf-bfdd2fe1a428")
 	)
 	(gr_line
-		(start 5.725 0.9)
-		(end 42.275 0.9)
+		(start 5.725 4.4)
+		(end 42.275 4.4)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -35396,7 +35396,7 @@
 	)
 	(gr_line
 		(start 45.5 5.725)
-		(end 45.5 60.91)
+		(end 45.5 64.41)
 		(stroke
 			(width 0.15)
 			(type solid)
@@ -37755,8 +37755,8 @@
 		(uuid "3fb6047f-688a-4994-89d4-bca967ed13b2")
 	)
 	(gr_rect
-		(start 2.6 1)
-		(end 45.4 60.91)
+		(start 2.6 4.5)
+		(end 45.4 64.41)
 		(stroke
 			(width 0.1)
 			(type default)
@@ -38176,7 +38176,7 @@
 		)
 	)
 	(gr_text "DISPLAY PANEL (front face, over the cell)"
-		(at 24 4 0)
+		(at 24 7.5 0)
 		(layer "Dwgs.User")
 		(uuid "5dbffab2-af8f-4788-89b9-db8357e5ce39")
 		(effects
