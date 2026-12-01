@@ -320,4 +320,8 @@ def tx_signature(req: SignRequest, chain_id: int, v: int, r: bytes, s: bytes) ->
         raise DataError("Unexpected signature")
     if len(r) != 32 or len(s) != 32:
         raise DataError("Unexpected signature")
-    return bytes(r) + bytes(s) + v.to_bytes(max(1, (v.bit_length() + 7) // 8), "big")
+    # MicroPython's int has no bit_length(): count v's bytes by shifting
+    v_len = 1
+    while v >> (8 * v_len):
+        v_len += 1
+    return bytes(r) + bytes(s) + v.to_bytes(v_len, "big")
