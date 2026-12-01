@@ -717,9 +717,6 @@ fn draw_status<'s>(t: &mut impl Renderer<'s>, airgapped: bool, text: StatusText)
         draw_mini(t, &MINI_AIR, 2, 2, WHITE);
     } else {
         draw_mini(t, &MINI_BT, 2, 2, WHITE);
-        for i in 0..4 {
-            px(t, 11 + i * 2, 7 - i, 1, i + 1, WHITE);
-        }
     }
     match text {
         StatusText::Title(s) => text_centered(t, s, 60, 3, WHITE, 1),
