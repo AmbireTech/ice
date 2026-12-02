@@ -19,10 +19,14 @@ reported go here; not every sliced file was printed.
 | 9.s | 2026-11-30 | blue translucent | `81c08ac` (third screw at the north-west hole, the back closed over USB-C, the north hook's clearance fix) | Elegoo Saturn 4 Ultra 16K, slanted: both halves about 45 deg off vertical. From `enclosure/out/print nov 30.goo.3mf` (local only): layer 0.05 mm, exposure 2.3 s, bottom 32 s x 5, 10 transition layers, no anti-aliasing, scale 100 % (no shrinkage compensation) | Tacky. The rear wall broke off while the supports were removed ("kind of a skill issue", but the supports there could be fewer or gone) (feedback given for #9 as a whole) |
 | 9.u | 2026-11-30 | blue translucent | `81c08ac` | Elegoo Saturn 4 Ultra 16K, upright: the back about 25 deg off vertical, the bezel about 19. Same plate and settings as #9.s | Tacky. The rear wall broke off while the supports were removed ("kind of a skill issue", but the supports there could be fewer or gone) (feedback given for #9 as a whole) |
 | 10 | 2026-11-30 | yellow | `81c08ac` | Anycubic; sliced by the owner in CHITUBOX (`case.3mf…2026_11_30_17_42_00.pwsz`: same project, orientation and settings as #7); post-cure 3 min | Came out OK. A slight bend along the whole length of the back; it looked straight when it came off the printer, so the owner thinks it bent in the post-cure. Still tacky |
-| 10.2 | 2026-12-01 | yellow | `81c08ac` | a reprint of #10's file, to see whether the bend and the tackiness repeat | Printing; no result yet |
+| 10.2 | 2026-12-01 | yellow | `81c08ac` | a reprint of #10's file, to see whether the bend and the tackiness repeat | Not tacky: it was the wash bath, which has to be clean (owner). The supports came off very easily before the post-cure: that is when to remove them. The snap fit still questionable: it goes together with force, the back's tongue still looks slightly larger than the bezel's slot. The display's pocket far too tight: the print broke as the display was pressed in |
 
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
 Two prints got "the back too thin": #1 (it split round the magnetic connector) and #4 (at the pack's
 recess). #3 is the one a colleague took off the printer and cured on the evening of 25 Nov; its back had the
 same thickness as #1's, and no thin back was reported because he takes supports off more carefully (owner).
+
+From the print after #10.2 the owner slices with shrinkage compensation X 100.9 %, Y 100.9 %, Z 100.5 %
+(was 100.5 / 100.5 / 100.3), exposure 1.8 s (was 2.1) and a tilt. The model from `HEAD` on has more
+room too: the tongue's outer side 0.2 mm (was 0.15), the north hook 0.15 (was 0.1), the display's pocket 0.3 (was 0.25).

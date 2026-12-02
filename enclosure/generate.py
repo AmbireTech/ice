@@ -202,7 +202,11 @@ GAP = 0.3             # board edge to wall
 # print, 2026-10-26, 0.4 mm nozzle, would not go together at 0-0.1).
 # 0.15 since 2026-11-26 (owner: the back a tad larger than the bezel, the fit tight at 0.1).
 FIT = 0.15
-TONGUE_T, TONGUE_H, TONGUE_CLR = 1.3, 1.8, FIT
+# The tongue's outer side (against the bezel's skirt) and its top get 0.2 since 2026-12-02: with
+# the hook's flush spot gone (2026-11-30) the back's tongue still looked slightly larger than the
+# bezel's slot and went in with force (owner, print #10.2). Its inner side stays at FIT: a bezel
+# that prints smaller than the back tightens the outer side and loosens the inner one.
+TONGUE_T, TONGUE_H, TONGUE_CLR = 1.3, 1.8, 0.2
 # The bezel's skirt (its outer wall round the tongue) is 0.8-1.0 mm thick, and it holds the
 # pocket the bezel prints sealed against the film: the first resin print (2026-11-14) tore
 # it off at its root. A 45 deg fillet that deep where the skirt meets the slot's ceiling,
@@ -234,10 +238,13 @@ BOSS_R, PILOT_R = 2.2, 0.85  # bezel boss, 1.7 mm pilot for an M2 cutting its ow
 # wash's resin, which cured in it. The screw's tip stays this far under the face.
 TIP_UNDER_FACE = 0.3
 PIN_R = 1.0          # locating pin in a 2.2 mm board hole
-HOOK = (30.0, 0.4, 0.8, 0.1)   # north hook: length, ridge depth (off the skirt), ridge height, clearance
+HOOK = (30.0, 0.5, 0.7, 0.15)   # north hook: length, ridge depth (off the skirt), ridge height, clearance
 SWING_ROOM = 0.25   # the fill clears the tongue by this, with the bezel shifted north past the ridge to swing in
 HOOK_HOLD = 0.1     # the ridge stays this far into the groove with the bezel shifted north by its play at the south (TONGUE_CLR)
 # (its groove runs up from the parting line, PRINT_MIN_WALL of tongue left over it)
+# Its clearance 0.15 since 2026-12-02 (was 0.1, the tightest fit in the case, round the one part that
+# snaps: the ridge's ends and its depth in the groove let the bezel move only 0.1 where the tongue
+# allowed 0.15); the ridge 0.7 high (was 0.8) so the tongue over the groove keeps PRINT_MIN_WALL.
 SOUND_R = 1.0        # hole in the back over the buzzer's top port (MLT-5020: 0.8 mm port)
 SCREW_LENGTHS = (6, 8, 10, 12)
 MIN_ENGAGE = 2.5     # mm of thread in the boss
@@ -245,7 +252,9 @@ BOSS_PART_CLR = 0.2
 SCREW_HEAD_R = 1.9   # M2 pan head, 3.8 mm
 M2_SHANK_R = 1.0
 MIN_SHANK_CLR = 0.3  # screw shank to the nearest part; a standoff notched for a part may open on that side
-SCREEN_CLR = 0.25    # bezel fills to the screen's glass edge (0.15 was hard to snap the screen into, 2026-11-17)
+SCREEN_CLR = 0.3    # bezel fills to the screen's glass edge (0.15 was hard to snap the screen into, 2026-11-17)
+# 0.3 since 2026-12-02 (was 0.25): print #10.2 broke as the display was pressed in (yellow resin; the same
+# 0.25 took the display easily in print #3, blue). The owner also raised the shrinkage compensation.
 RIBBON_CLR = 0.3     # around the display ribbons' slots
 USB_PLUG = (12.6, 6.8, 2.2)  # opening for a USB-C plug overmold (w, h, corner r); common overmolds are <= 12.35 x 6.5
 LEVER_TRAVEL = 1.6   # MSK12C02G25-B slide travel (the maker's drawing: 1.6 +-0.1 between the handle's ends)
@@ -912,7 +921,7 @@ def main():
     # bezel's skirt at its top (the drafted outer face leans in)
     groove_d = HOOK[1] - TONGUE_CLR + HOOK[3]    # the ridge reaches HOOK[1] - TONGUE_CLR into the tongue, plus clearance
     behind_groove = TONGUE_T - groove_d
-    if HOOK[1] - 2 * TONGUE_CLR < HOOK_HOLD:
+    if HOOK[1] - 2 * TONGUE_CLR < HOOK_HOLD - 1e-9:
         raise SystemExit(f"the north hook's ridge reaches {HOOK[1] - TONGUE_CLR:.2f} mm into the tongue: the bezel's "
                          f"{TONGUE_CLR} mm of play at the south lets it out (keep {HOOK_HOLD} in)")
     over_groove = TONGUE_H - (HOOK[2] + 2 * HOOK[3])     # the groove runs up from the parting line
