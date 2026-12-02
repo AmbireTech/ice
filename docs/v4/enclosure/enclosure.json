@@ -3,7 +3,7 @@
  "size_mm": [
   53.8,
   92.8,
-  10.5
+  11.5
  ],
  "board": {
   "w": 48.0,
@@ -37,7 +37,7 @@
   ]
  },
  "z": {
-  "floorOut": -5.194999938309193,
+  "floorOut": -6.194999938309193,
   "floorIn": -3.6949999383091936,
   "boardBack": -1.0,
   "split": 0.0,
@@ -63,9 +63,9 @@
  ],
  "pack": {
   "outline": [
-   -2.4,
+   -2.061,
    17.967,
-   50.4,
+   50.061,
    47.167
   ],
   "r": 4.0,
@@ -251,7 +251,7 @@
    3.8,
    1.6
   ],
-  "seat": -3.494999938309193,
+  "seat": -3.994999938309193,
   "holes": [
    [
     3.2,
@@ -404,14 +404,14 @@
    {
     "label": "Case: 3MF and STL (zip)",
     "filename": "ambire-ice-case.zip",
-    "bytes": 659580,
+    "bytes": 645303,
     "part": "enclosure/files/ambire-ice-case.zip.b64.txt",
     "b64": true
    },
    {
     "label": "Battery pack tray: 3MF and STL (zip)",
     "filename": "ambire-ice-battery-tray.zip",
-    "bytes": 79674,
+    "bytes": 83576,
     "part": "enclosure/files/ambire-ice-battery-tray.zip.b64.txt",
     "b64": true
    }

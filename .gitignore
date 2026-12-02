@@ -40,3 +40,6 @@ production/preorder/
 
 # slicer projects saved beside the print files: large, local only
 enclosure/out/*.goo.3mf
+
+# resin slicing scratch (poses, rasterised layers): regenerable
+enclosure/resin/work/

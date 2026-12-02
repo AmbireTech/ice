@@ -193,7 +193,15 @@ PROTRUDE_TOP_CLR, PLUG_STOP = 0.2, 0.5
 # 0.96 mm inside the wall, and the side walls had been strong enough; 2.6 is the middle).
 PRINT_MIN_WALL = 0.8
 WALL = 2.6
-FLOOR = 1.5
+# The back is 2.5 mm since 2026-12-02 (was 1.5; owner: a stronger back, at most 1 mm thicker): the
+# display tails, slack on the back since the screen moved south, pushed it out. A plate's
+# stiffness goes with its thickness cubed: 4.6x. The pack keeps its seat where it was, FLOOR_PACK
+# under the cavity, in a channel across the back (the male's reach fixes the pack board's
+# distance from the device board, so a thicker back there would only deepen the bay): trays
+# printed before still fit, and the device with the pack on is no thicker.
+FLOOR = 2.5
+FLOOR_PACK = 1.5
+PACK_SEAT_CLR = 0.2   # the tray in its channel, north and south
 LIP = 0.8             # bezel over the glass
 GAP = 0.3             # board edge to wall
 # Sliding and snapping fits, for a resin (MSLA) print at calibrated exposure (2026-11-13:
@@ -225,6 +233,9 @@ BACK_FILLET, FRONT_FILLET = 1.5, LIP
 # lets a moulded part release; both halves still print flat face down without
 # supports (the walls overhang ~3 deg, far inside the ~45 deg a printer manages).
 DRAFT_MM = 1.0
+# The back leans in twice as much since 2026-12-02 (owner: more draft with the thicker back).
+# The wall is WALL - DRAFT_BACK_MM / 2 at the back face.
+DRAFT_BACK_MM = 2.0
 MAX_UNSUPPORTED = 45.0
 MIN_WALL = 1.2        # thinnest the drafted wall may get, at the back and front faces
 WINDOW_MARGIN = 0.3   # display window beyond the viewing area, each side
@@ -232,11 +243,15 @@ WINDOW_MARGIN = 0.3   # display window beyond the viewing area, each side
 WEB_MAX = 2.0        # a standoff this close to a wall is joined to it
 STANDOFF_R = 2.5     # shell standoff under each board hole (the board keeps parts 2.6 mm off the hole centre)
 CLEAR_R = 1.2        # M2 clearance through the shell
-CB_R, CB_DEPTH = 2.05, 1.7   # counterbore for the 3.8 x 1.6 mm head, flush with the back face
+CB_R, CB_DEPTH = 2.05, 2.2   # counterbore for the 3.8 x 1.6 mm head, flush with the back face
 BOSS_R, PILOT_R = 2.2, 0.85  # bezel boss, 1.7 mm pilot for an M2 cutting its own thread (1.6 was too tight for one, owner 2026-11-25)
-# The pilot runs out through the bezel's front face (owner, 2026-11-26): a blind one held the
-# wash's resin, which cured in it. The screw's tip stays this far under the face.
-TIP_UNDER_FACE = 0.3
+# The pilot is blind again since 2026-12-02 (owner: no hole in the face). A blind one held the
+# wash's resin, which cured in it (2026-11-26): a hole deeper than 4 diameters does not wash out
+# by immersion (Jacobs 1992, p.245). So every pilot is open along its side instead, a slot
+# BOSS_SLOT wide into the nearest pocket (the screen's, or the chin's), over the pocket's whole
+# height: the wash flows through it. The pilot ends PILOT_PAST_TIP over the screw's tip, with
+# FRONT_SKIN or more of bezel left over it.
+PILOT_PAST_TIP = 0.3
 PIN_R = 1.0          # locating pin in a 2.2 mm board hole
 HOOK = (30.0, 0.5, 0.7, 0.15)   # north hook: length, ridge depth (off the skirt), ridge height, clearance
 SWING_ROOM = 0.25   # the fill clears the tongue by this, with the bezel shifted north past the ridge to swing in
@@ -320,6 +335,7 @@ WIN_PEAK_R = 1.0
 # lane and the airgap notch stay as they were.
 FRAME_LEVELS = (1.2, 1.6, 2.0, 2.4)
 FRAME_CLR, FRAME_BAND, FRAME_TREAD, FRAME_MIN = 0.3, 2.0, 0.4, 1.0
+TFT_BODY_N = 3.0      # J_TFT's body and the tail's mouth, north of the connector's centre: no frame from there south
 PACK_R, PACK_FILLET = 4.0, 1.5
 # The camera must see past the pack: a cone of CAM_FOV from the lens's rim (~66 deg lens,
 # design.md; the stock candidate is 68.7 deg diagonal), taken as a full cone.
@@ -550,6 +566,15 @@ def touch_tail():
     m = re.search(r"^CTP_TAIL = (\([^\n#]*\))", src, re.M)
     if not m:
         raise SystemExit("CTP_TAIL not found in scripts/newBoard.py")
+    return eval(m.group(1), {"PANEL": panel_outline()})
+
+
+def tft_tail():
+    """(x of its west edge, width) of the TFT tail on the board's back: newBoard.py's TFT_TAIL."""
+    src = (HERE / "scripts/newBoard.py").read_text(encoding="utf-8")
+    m = re.search(r"^TFT_TAIL = (\([^\n#]*\))", src, re.M)
+    if not m:
+        raise SystemExit("TFT_TAIL not found in scripts/newBoard.py")
     return eval(m.group(1), {"PANEL": panel_outline()})
 
 
@@ -834,7 +859,22 @@ def round_rim(part, cuts, skin, r, what, avoid=None):
     try:
         return fillet(rim, r), len(rim)
     except Exception as error:   # OCC's fillet raises bare StdFail/ValueError: say which rim
-        raise SystemExit(f"{what}: rounding {len(rim)} rim edges at r {r} failed: {error!r}") from error
+        # Edges OCC cannot round on their own (a rim that ends at another cut's step) stay sharp,
+        # named in the report; the rest are rounded together.
+        def alone(e):
+            try:
+                fillet([e], r)
+                return True
+            except Exception as one:   # the edge is reported below as left sharp
+                print(f"{what}: rim edge at {tuple(round(v, 2) for v in e.position_at(0.5))} cannot be rounded ({one!r}): left sharp")
+                return False
+        keep = [e for e in rim if alone(e)]
+        if not keep or len(keep) == len(rim):
+            raise SystemExit(f"{what}: rounding {len(rim)} rim edges at r {r} failed: {error!r}") from error
+        try:
+            return fillet(keep, r), len(keep)
+        except Exception as again:
+            raise SystemExit(f"{what}: rounding {len(keep)} of {len(rim)} rim edges at r {r} failed: {again!r}") from again
 
 
 def outline(b, grow):
@@ -911,12 +951,12 @@ def main():
     z_panel = (FOAM_T, FOAM_T + PANEL_T)
     z_lip = z_panel[1] + PANEL_GAP
     z_top = z_lip + LIP
-    draft_back = math.degrees(math.atan(DRAFT_MM / 2 / (z_split - z_floor_out)))
+    draft_back = math.degrees(math.atan(DRAFT_BACK_MM / 2 / (z_split - z_floor_out)))
     draft_front = math.degrees(math.atan(DRAFT_MM / 2 / (z_top - z_split)))
     if max(draft_back, draft_front) >= MAX_UNSUPPORTED:
         raise SystemExit("draft: the walls would need supports when printed")
-    if WALL - DRAFT_MM / 2 < MIN_WALL:
-        raise SystemExit(f"draft: the wall thins to {WALL - DRAFT_MM / 2:.2f} mm at the back/front, under {MIN_WALL}")
+    if WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2 < MIN_WALL:
+        raise SystemExit(f"draft: the wall thins to {WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2:.2f} mm at the back/front, under {MIN_WALL}")
     # the joint's thin walls, for a resin print: the tongue behind the north hook's groove, the
     # bezel's skirt at its top (the drafted outer face leans in)
     groove_d = HOOK[1] - TONGUE_CLR + HOOK[3]    # the ridge reaches HOOK[1] - TONGUE_CLR into the tongue, plus clearance
@@ -967,6 +1007,13 @@ def main():
                 cx = (mouth[:, 0].min() + mouth[:, 0].max()) / 2
                 cz = z_back + (mouth[:, 2].min() + mouth[:, 2].max()) / 2
                 usb_cut = wall_cut(side, b, cx, cz, USB_PLUG[0], USB_PLUG[1], USB_PLUG[2])
+                # Under PRINT_MIN_WALL of back left under the opening would be a skin that breaks (and
+                # that OCC cannot round): the opening runs out through the back there, as it did
+                # while the back was thinner than the plug's overmold reaches.
+                usb_skin = (cz - USB_PLUG[1] / 2) - z_floor_out
+                if -0.5 < usb_skin < PRINT_MIN_WALL:   # (a graze from the other side is the same sliver)
+                    usb_cut += box(cx - USB_PLUG[0] / 2, -1, cx + USB_PLUG[0] / 2, H + GAP + WALL + 2, z_floor_out - 1, cz)
+                    report.append(f"USB-C opening: {usb_skin:.2f} mm of back would be left under it, so it is open through the back")
                 usb_cut &= box(cx - USB_PLUG[0], v[:, 1].max() - PLUG_STOP, cx + USB_PLUG[0], H + GAP + WALL + 2,
                                cz - USB_PLUG[1], cz + USB_PLUG[1])
                 openings.append((ref, side, usb_cut))
@@ -1005,7 +1052,7 @@ def main():
                 # crosses: coincident faces there leave an edge no fillet takes
                 air_notch = (-GAP - WALL - 2, sy0, AIR_NOTCH_X, sy1)
                 cut += box(*air_notch, oz0, z_floor_in + 0.01)
-                x_face = -(GAP + WALL) + DRAFT_MM / 2 * (z_split - (zlo + zhi) / 2) / (z_split - z_floor_out)
+                x_face = -(GAP + WALL) + DRAFT_BACK_MM / 2 * (z_split - (zlo + zhi) / 2) / (z_split - z_floor_out)
                 openings.append((ref, side, cut))
                 report.append(f"airgap switch: a {sy1 - sy0:.1f} x {oz1 - z_floor_out:.1f} mm window through the west wall "
                               f"(open through the back, up to Z {oz1:.2f} across the parting line), the lever's "
@@ -1015,8 +1062,8 @@ def main():
             else:
                 raise SystemExit(f"{ref} crosses the {side} board edge and has no opening rule")
 
-    report.append(f"draft: back and front {DRAFT_MM} mm narrower than the parting line "
-                  f"({draft_back:.1f} / {draft_front:.1f} deg), wall {WALL - DRAFT_MM / 2:.2f} mm at its thinnest")
+    report.append(f"draft: the back {DRAFT_BACK_MM} mm and the front {DRAFT_MM} mm narrower than the parting line "
+                  f"({draft_back:.1f} / {draft_front:.1f} deg), wall {WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2:.2f} mm at its thinnest")
 
     # ── shell ──
     shell = rr_prism_drafted(*out_o[:4], out_o[4], z_split, z_floor_out, draft_back)
@@ -1164,7 +1211,7 @@ def main():
 
     # Z: the male's face rests on the steel spacers, its pins pressed onto the pads, which
     # puts the pack board this far out; the cells hang under it.
-    z_face = z_floor_out
+    z_face = z_floor_in - FLOOR_PACK                  # the pack's seat: the floor of its channel in the back
     z_body = z_back - CONN_DEV["steel_h"]             # the male's face, in the device's cavity
     z_pcb_top = z_body - CONN_PACK["body_t"]
     if not CONN_PACK["pressed"] + 0.1 <= PIN_MATED <= CONN_PACK["free"] - MIN_STROKE:
@@ -1172,9 +1219,9 @@ def main():
                          f"{CONN_PACK['pressed'] + 0.1:.2f}-{CONN_PACK['free'] - MIN_STROKE:.2f} (free {CONN_PACK['free']})")
     out = z_face - z_pcb_top                          # the pack board stands this far off the back face
     bay = -out + BAY_CLR if out < 0 else 0.0          # ...or into it: a bay in the back over the board
-    if FLOOR - bay < MIN_FLOOR:
+    if FLOOR_PACK - bay < MIN_FLOOR:
         raise SystemExit(f"the pair is {-out:.2f} mm shorter than the back is deep: a bay for the pack board "
-                         f"would leave {FLOOR - bay:.2f} mm of back (under {MIN_FLOOR})")
+                         f"would leave {FLOOR_PACK - bay:.2f} mm of back (under {MIN_FLOOR})")
     z_pcb_bot = z_pcb_top - PACK_PCB_T
     z_cell = z_pcb_bot - CELL_BASE - CELL_D / 2
     z_pack = z_pcb_bot - CELL_BASE - CELL_D          # open: the cells' lowest line is the pack's bottom
@@ -1226,7 +1273,7 @@ def main():
     small = [(cx + dx - w / 2, cy + dy - h / 2, cx + dx + w / 2, cy + dy + h / 2, t, label) for dx, dy, w, h, t, label in PACK_SMALL]
     south = max(cell_ys[1] + clip_half + PACK_CLR + PACK_LEDGE, male[3] + 0.5, max(sm[3] for sm in small) + 0.5)
     pcb = (0.0, pcb_n, W, south)
-    face = outline(b, GAP + WALL - DRAFT_MM / 2)
+    face = outline(b, GAP + WALL - DRAFT_BACK_MM / 2 * (z_split - z_face) / (z_split - z_floor_out))   # the back at the pack's seat
     pack_o = (face[0], pack_n, face[2], pcb[3] + PACK_RIM)
     north_by = "the camera's 70 deg cone"
 
@@ -1282,6 +1329,19 @@ def main():
     if flat > 2 * WIN_PEAK_R:
         raise SystemExit(f"the male's window has {flat:.2f} mm of ceiling flatter than 45 deg")
 
+    # The pack's channel: the back keeps FLOOR_PACK across the tray's footprint, wall to wall; its
+    # north and south steps are 45 deg ramps (whichever end the shell stands on, neither hangs).
+    step, chan_solid = z_face - z_floor_out, None
+    if step > 1e-6:
+        cy0, cy1 = pack_o[1] - PACK_SEAT_CLR, pack_o[3] + PACK_SEAT_CLR
+        if air_notch is not None and cy1 + step > air_notch[1] and cy0 < air_notch[3]:
+            report.append(f"the pack's channel runs into the airgap notch's span by {cy1 + step - air_notch[1]:.2f} mm (both are cuts)")
+        prof = Polygon((-cy0, z_face), (-cy0 + step + 1, z_floor_out - 1), (-cy1 - step - 1, z_floor_out - 1), (-cy1, z_face), align=None)
+        chan_solid = Pos(-(GAP + WALL) - 5, 0, 0) * extrude(Plane.YZ * prof, amount=W + 2 * (GAP + WALL) + 10)
+        shell -= chan_solid
+        report.append(f"the pack's channel: {step:.2f} mm deep across the back, y {cy0:.1f}-{cy1:.1f} at its floor "
+                      f"({PACK_SEAT_CLR} mm clear of the tray each end), 45 deg ramps up to the back face; "
+                      f"the back {FLOOR} mm thick outside it, {FLOOR_PACK} in it")
     bay_solid = None
     if bay:
         # the bay: the board's outline PACK_PCB_CLR clear at its bottom, its walls at 45 deg
@@ -1298,7 +1358,13 @@ def main():
         z_bay = z_face + bay                 # the back's outer face inside the bay
         band = (-GAP - 1, bay_box[1] - FRAME_BAND, W + GAP + 1, bay_box[3] + FRAME_BAND)
         tx0, tw_ = touch_tail()
+        # The TFT tail's lane too (2026-12-02): the tail comes up from the slot into J_TFT with
+        # PANEL_SOUTH more slack than the board was laid out for, and the frame over it, FRAME_CLR
+        # off the connector, left its bow nowhere to go (owner: the tails push the back out).
+        fx0, fw_ = tft_tail()
+        tft_y = b["fps"]["J_TFT"]["y"] - TFT_BODY_N
         never = [sg.box(tx0, band[1] - 1, tx0 + tw_, band[3] + 1),      # the touch tail's lane
+                 sg.box(fx0 - FRAME_CLR, tft_y, fx0 + fw_ + FRAME_CLR, band[3] + 1),
                  sg.Polygon(win_pts)]                                   # the window itself: the frame is its rim
         if air_notch is not None:
             never.append(sg.box(air_notch[0] - 1, air_notch[1] - BACK_CLEAR, air_notch[2], air_notch[3] + BACK_CLEAR))
@@ -1336,7 +1402,7 @@ def main():
         if not frame_note:
             raise SystemExit("the frame round the male's window found no room on the back's inside")
         report.append(f"frame round the male's window, inside, wall to wall: the back {', '.join(frame_note)} "
-                      f"(measured from the bay's floor; {FLOOR - bay:.2f} where it is left as it was: the touch tail's lane, "
+                      f"(measured from the bay's floor; {FLOOR_PACK - bay:.2f} where it is left as it was: the display tails' lanes, "
                       f"the airgap notch, parts taller than {z_back - z_bay - FRAME_LEVELS[0] - FRAME_CLR:.2f} mm), "
                       f"{FRAME_CLR} mm clear of the parts under it")
 
@@ -1369,7 +1435,10 @@ def main():
     for _, _, cut in openings:
         shell -= cut
         rim_cuts.append(cut)
-    shell, n_rim = round_rim(shell, rim_cuts, shell_skin, RIM_R, "shell", bay_solid)
+    # (the channel's ramps are such steps too: a rim that runs out into one stays sharp there)
+    steps_ = [s_ for s_ in (bay_solid, chan_solid) if s_ is not None]
+    rim_avoid = steps_[0] + steps_[1] if len(steps_) == 2 else (steps_[0] if steps_ else None)
+    shell, n_rim = round_rim(shell, rim_cuts, shell_skin, RIM_R, "shell", rim_avoid)
     if usb_bridge is not None:
         shell -= usb_bridge     # above the parting line: the shell only (the bezel's skirt stays)
     report.append(f"openings' rims rounded {RIM_R} mm on the outside ({n_rim} edges: the camera window, "
@@ -1525,9 +1594,18 @@ def main():
                       f"{z_top - depth:.2f} mm of bezel over it, from y {north:.1f} to the south wall, "
                       f"a boss round the screw; it covers {', '.join(front)}")
 
-    # Screw bosses: the chin is solid from the board up to the front skin there; the
-    # pilot runs out through the front face.
-    pilot_top = z_top + 1
+    # The screw: the longest stock M2 whose pilot, PILOT_PAST_TIP over its tip, leaves FRONT_SKIN of bezel.
+    seat = z_floor_out + CB_DEPTH
+    fits = [L for L in SCREW_LENGTHS if seat + L + PILOT_PAST_TIP <= z_top - FRONT_SKIN]
+    if not fits:
+        raise SystemExit("no stock M2 length fits between the counterbore and the front skin")
+    screw = max(fits)
+    thread = seat + screw - z_split
+    if thread < MIN_ENGAGE:
+        raise SystemExit(f"M2x{screw}: only {thread:.2f} mm of thread in the bezel's bosses")
+    # Screw bosses: the chin is solid from the board up to the front skin there; the pilot is
+    # blind, and open along its side into the nearest pocket.
+    pilot_top = seat + screw + PILOT_PAST_TIP
     for hx, hy in screw_holes:
         wall = min(math.hypot(max(o0 - hx, 0, hx - o1), max(p0 - hy, 0, hy - p1)) for o0, p0, o1, p1 in
                    [glass] + [(sx0 - RIBBON_CLR, glass[3], sx1 + RIBBON_CLR, sy1 + RIBBON_CLR)
@@ -1548,20 +1626,27 @@ def main():
             report.append(f"screw boss at {hx}, {hy}: {wall:.2f} mm between the pilot and the screen's pocket, so it is open "
                           f"to the pocket in a {BOSS_SLOT} mm slot ({360 - open_deg:.0f} deg of thread left, "
                           f"{edge:.2f} mm of wall at the slot's edges); the thread passes "
-                          f"{to_box(hx, hy, panel) - M2_SHANK_R:.2f} mm from the glass")
+                          f"{to_box(hx, hy, panel) - M2_SHANK_R:.2f} mm from the glass; "
+                          f"the pilot's last {max(pilot_top - z_lip, 0):.2f} mm over the slot is blind")
+        else:
+            # open to the chin's pocket: a slot through the boss's wall toward the board's middle
+            if not front or not any(xa <= hx < xb and hy >= yn for xa, xb, yn in cols):
+                raise SystemExit(f"screw boss at {hx}, {hy}: no pocket beside its pilot to open it into")
+            sx_ = 1 if hx < W / 2 else -1
+            tip_ = (hx + sx_ * (BOSS_R + 0.5), hy)
+            if not any(xa <= tip_[0] < xb and tip_[1] >= yn for xa, xb, yn in cols):
+                raise SystemExit(f"screw boss at {hx}, {hy}: its vent slot would not reach the chin's pocket")
+            bezel -= (Pos(hx, -hy, (z_split - 0.01 + depth) / 2) * Rot(0, 0, 0 if sx_ > 0 else 180)
+                      * Pos((BOSS_R + 0.5) / 2, 0, 0) * Box(BOSS_R + 0.5, BOSS_SLOT, depth - z_split + 0.01))
+            open_deg = math.degrees(2 * math.asin(BOSS_SLOT / 2 / PILOT_R))
+            report.append(f"screw boss at {hx}, {hy}: open to the chin's pocket in a {BOSS_SLOT} mm slot through its "
+                          f"{'east' if sx_ > 0 else 'west'} side ({360 - open_deg:.0f} deg of thread left); "
+                          f"the pilot's last {max(pilot_top - depth, 0):.2f} mm over the slot is blind")
 
-    # The screw: the longest stock M2 whose tip stays TIP_UNDER_FACE under the front face.
-    seat = z_floor_out + CB_DEPTH
-    fits = [L for L in SCREW_LENGTHS if seat + L <= z_top - TIP_UNDER_FACE]
-    if not fits:
-        raise SystemExit("no stock M2 length fits between the counterbore and the pilot")
-    screw = max(fits)
-    thread = seat + screw - z_split
-    if thread < MIN_ENGAGE:
-        raise SystemExit(f"M2x{screw}: only {thread:.2f} mm of thread in the bezel's bosses")
     report.append(f"screws: {len(screw_holes)}x M2x{screw} pan head from the back, {thread:.1f} mm of thread "
-                  f"in the bezel (its tip {z_top - seat - screw:.2f} mm under the front face, in a {2 * PILOT_R} mm pilot open "
-                  f"through it); a locating pin at {len(pin_holes)} hole(s); north hook {hl:.0f} mm")
+                  f"in the bezel (its tip {z_top - seat - screw:.2f} mm under the front face, in a blind {2 * PILOT_R} mm pilot, "
+                  f"{z_top - pilot_top:.2f} mm of bezel over it, each open along its side); "
+                  f"a locating pin at {len(pin_holes)} hole(s); north hook {hl:.0f} mm")
     bezel_cuts = [cut_ for _, _, cut_ in openings if cut_.bounding_box().max.Z > z_split]
     for cut_ in bezel_cuts:
         bezel -= cut_
