@@ -1,0 +1,112 @@
+# Slicing the case with Encrust
+
+How the plates `2026-12-02 A`, `B` and `C` were cut, so they can be cut again. Nothing here has been printed; `enclosure/slicer/check.py` is the gate on every file.
+
+## The slicer
+
+Encrust 0.9.0, https://github.com/vvvlladimir/Encrust, AGPL-3.0, commit `a9ec72e2fe80cd197e9a2e6794a0b30a0f8163ac`.
+
+    git clone https://github.com/vvvlladimir/Encrust.git ~/src/slicer-eval/Encrust
+    cd ~/src/slicer-eval/Encrust && git checkout a9ec72e
+    cargo build --release -p encrust-cli --bin encrust      # Rust 1.99.0, from its rust-toolchain.toml; 4 min
+
+Run it with `HOME=~/src/slicer-eval/encrust-home` so its own profile folder stays out of the real home.
+Every command below takes the printer from its catalogue: `--printer anycubic-photon-mono-m7-pro`
+(13312 x 5120 px over 223.642 x 126.48 mm, the same as our reference file states).
+
+## Files here
+
+| File | What it is |
+|---|---|
+| `resin_print11.toml` | Print 11's exposure and lift settings, as Encrust's resin file |
+| `supports_reference_weight.toml` | Supports of plates A, B, C |
+| `supports_light.toml` | The same with thin trunks (not used for A, B, C) |
+| `scripts/` | The helpers that prepare inputs and point lists and run the checks. Paths are relative to the repo; Encrust is taken from `$ENCRUST` (default `~/src/slicer-eval/Encrust/target/release/encrust`) and run with `HOME=$ENCRUST_HOME` (default `~/src/slicer-eval/encrust-home`) |
+
+`resin_print11.toml` came from `encrust profiles import "<print 11>.pwsz"` and was then edited by hand.
+The import does not carry everything; these values were set to match the reference's layer table:
+
+- `transition_layers` 0 -> 15
+- `bottom_lift_distance_mm` 8 -> 5
+- `bottom_lift_speed_mm_min` 65 -> 160
+
+and, for the settings block only: `bottom_retract_speed_mm_min` 150 -> 180, `density_g_cm3` 1.1 -> 1.2,
+currency. Its `[compensation]` stays at 100 % with every offset 0 (see below).
+
+Both support files are Encrust's shipped `light` profile with: tip contact 0.3 -> 0.5 mm, pillar foot
+6 -> 10.2 mm across and 0.5 -> 1.0 mm thick (first layer of each half in the reference's range),
+`land_on_model = false` (no support stands on the part). `supports_reference_weight.toml` also lets
+trunks grow to 2.6 mm where tips merge (1.3 in the light file); pillars stay 1.0 mm, because a 1.15 mm
+or thicker head no longer fits at some contacts of the starting edge.
+
+## How the pose and the compensation get in
+
+Encrust keeps an STL where the file puts it and takes its height above z = 0 as the lift. So the pose is
+baked into the STLs: `scripts/place_inputs.py OUTDIR [shell=STL bezel=STL]` writes each half in print 11's pose
+(`enclosure/resin/profiles/print11/profile.json`: rotation, place on the plate, lowest point 5.025 mm),
+scaled 1.009 / 1.009 / 1.005. The resin file's compensation is plate-wide, so it stays at 100 %: the
+calibration coupon (`enclosure/out/resin_calib.stl`, turned 180 degrees, bars at 1 mm from the plate's
+west and south edges) is on the same plate at scale 1.000 with no offset; `place_inputs.py` writes it
+too, and the profile folder (`OUTDIR/profile`) the checks read.
+
+For another model revision pass its STLs: the same rotation, scale and place are used, and a half whose
+lowest point moved is shifted in z back to the reference's (the script prints the shift).
+
+## The commands
+
+`scripts/make_plate.sh OUTDIR INPUTS_DIR PROFILE_DIR supports_reference_weight.toml [EDGE_MAX_GAP]` runs
+all of it (A: no gap given; B and C: 0.6). The same inputs give the same plate, layer for layer. What it does, as Encrust commands (each with the printer and `--material resin_print11.toml`):
+
+1. Automatic supports for each half, one half per command, saved as a project:
+
+       encrust estimate shell_placed.stl --support-profile supports_reference_weight.toml --json --project-out auto/shell.encrust
+
+   `--json` lists every contact under `models[0].supports.contacts_at_mm` (plate mm).
+
+2. The contact list is edited (`scripts/filter_contacts.py`): contacts on surfaces that lean outward
+   (normal within 60 degrees of the half's cosmetic direction) are dropped. Each half is then built
+   from exactly that list (`scripts/place_all.py`):
+
+       encrust estimate shell_placed.stl --support-profile supports_reference_weight.toml \
+           --support-at=X,Y,Z --support-at=X,Y,Z ... --support-only-at --json --project-out base/shell.encrust
+
+   A point Encrust reports as `head-blocked` is moved along x in 0.3 mm steps until it stands; a point
+   it reports as `no-ground` (it could only stand on the part) is left out and listed.
+
+3. Plates B and C only (`EDGE_MAX_GAP` 0.6): `scripts/edge_points.py` adds points on each half's
+   starting edge (its lower outline up to 6 mm above its lowest point) wherever neighbouring tips are
+   more than 0.6 mm apart, and step 2 is repeated with the longer list.
+
+4. The coupon as a project without supports, and the three projects on one plate:
+
+       encrust estimate coupon_placed.stl --json --project-out coupon.encrust
+       encrust slice shell.encrust bezel.encrust coupon.encrust --no-anti-alias --json -o plate.pwsz
+
+Do not pass `--support-at` beside several STLs in one command: every model gets every point, the
+coupon too. `--edits` with support edits on loose STLs builds nothing (0.9.0).
+
+## The file that goes to the printer
+
+`scripts/stack_to_pwsz.py plate.pwsz OUT.pwsz --work DIR --profile PROFILE_DIR` puts Encrust's layers
+(its plate is ours turned 180 degrees) into the reference's container with partslice's writer: the
+reference's resin/machine block byte for byte and its layer table. Encrust's own `.pwsz` has the same
+zip entries and the same layer table (938 of 938 rows), but its settings block is not identical to
+CHITUBOX's (no factory resin list, `use_indivi_layerpara` 1 instead of 0, second-stage values, the
+machine picture's name), so it is not the one delivered. Then `scripts/eval_check.py OUT.pwsz --work DIR --profile PROFILE_DIR` runs
+`enclosure/slicer/check.py` on the result and draws the views. It reads the reference's own measurements from
+`PROFILE_DIR/reference_check/`: copy `enclosure/resin/work/reference_check/check_*.npz` and `uvtools.txt`
+there first, or the reference is measured again through the widened windows and its column is wrong.
+
+Neither container has been printed from on the M7 Pro yet.
+
+## Plate C: the new model
+
+Plate C is the model of commit `c7fd5bb` (the pack's channel cut wall to wall across the back, 45 degree
+ramps), HEAD's `enclosure/out/shell.stl` and `bezel.stl`, with exactly B's rules:
+
+    scripts/place_inputs.py work/slicer-eval/final/inC shell=../out/shell.stl bezel=../out/bezel.stl
+    scripts/make_plate.sh work/slicer-eval/final/C work/slicer-eval/final/inC work/slicer-eval/final/inC/profile supports_reference_weight.toml 0.6
+
+With print 11's pose the new shell's lowest point stays at 5.025 mm (no shift needed) and its top is at
+93.84 mm (939 layers). The plate of commit `2bc3cac` was not delivered: its channel had not been cut and
+its upper wall drew 14 contacts onto the outer side of the back.
