@@ -1337,8 +1337,12 @@ def main():
         if air_notch is not None and cy1 + step > air_notch[1] and cy0 < air_notch[3]:
             report.append(f"the pack's channel runs into the airgap notch's span by {cy1 + step - air_notch[1]:.2f} mm (both are cuts)")
         prof = Polygon((-cy0, z_face), (-cy0 + step + 1, z_floor_out - 1), (-cy1 - step - 1, z_floor_out - 1), (-cy1, z_face), align=None)
-        chan_solid = Pos(-(GAP + WALL) - 5, 0, 0) * extrude(Plane.YZ * prof, amount=W + 2 * (GAP + WALL) + 10)
+        # both ways from the middle: which way a sketch on Plane.YZ extrudes depends on its winding
+        chan_solid = Pos(W / 2, 0, 0) * extrude(Plane.YZ * prof, amount=W / 2 + GAP + WALL + 5, both=True)
+        before = shell.volume
         shell -= chan_solid
+        if before - shell.volume < 0.9 * step * (cy1 - cy0) * W:
+            raise SystemExit(f"the pack's channel removed {before - shell.volume:.0f} mm3 of the back: it is not cut wall to wall")
         report.append(f"the pack's channel: {step:.2f} mm deep across the back, y {cy0:.1f}-{cy1:.1f} at its floor "
                       f"({PACK_SEAT_CLR} mm clear of the tray each end), 45 deg ramps up to the back face; "
                       f"the back {FLOOR} mm thick outside it, {FLOOR_PACK} in it")
@@ -1418,6 +1422,9 @@ def main():
     tray = fillet(tray.edges().group_by(Axis.Z)[0], PACK_FILLET)
     tray -= box(*cav, z_pack - 1, z_face + 1)
     tray -= box(pcb[0], pcb[1] - PACK_PCB_CLR, pcb[2], pcb[3] + PACK_PCB_CLR, z_pcb_bot, z_face + 1)
+    clash = (tray & shell).volume
+    if clash > 0.01:
+        raise SystemExit(f"the pack's tray runs {clash:.1f} mm3 into the back: it cannot reach its seat")
 
     report.append(f"the pack {pack_o[2] - pack_o[0]:.1f} x {pack_o[3] - pack_o[1]:.1f} x {z_face - z_pack:.2f} mm, open underneath, "
                   f"y {pack_o[1]:.1f}-{pack_o[3]:.1f} ({north_by} sets its north edge): "
