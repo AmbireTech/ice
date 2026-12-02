@@ -43,3 +43,6 @@ enclosure/out/*.goo.3mf
 
 # resin slicing scratch (poses, rasterised layers): regenerable
 enclosure/resin/work/
+
+# profile derived from a reference slice (slicer/derive.py): 31 MB, regenerable
+enclosure/resin/profiles/

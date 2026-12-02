@@ -1,0 +1,8 @@
+{
+  "name": "Anycubic Photon Mono M7 Pro",
+  "format": "pwsz-pw0",
+  "resolution": [13312, 5120],
+  "pixel_mm": [0.0168, 0.024703],
+  "plate_mm": [223.642, 126.48],
+  "note": "pixel_mm = plate_mm / resolution; the pixels are not square. format pwsz-pw0: the .pwsz zip with run-length .pw0Img layers, as CHITUBOX 1.2.3 writes it for this printer."
+}
