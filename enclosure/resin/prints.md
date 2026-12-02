@@ -28,5 +28,5 @@ recess). #3 is the one a colleague took off the printer and cured on the evening
 same thickness as #1's, and no thin back was reported because he takes supports off more carefully (owner).
 
 From the print after #10.2 the owner slices with shrinkage compensation X 100.9 %, Y 100.9 %, Z 100.5 %
-(was 100.5 / 100.5 / 100.3), exposure 1.8 s (was 2.1) and a tilt. The model from `HEAD` on has more
+(was 100.5 / 100.5 / 100.3), exposure 1.8 s (was 2.1) and a tilt. The model from `4b36747` on has more
 room too: the tongue's outer side 0.2 mm (was 0.15), the north hook 0.15 (was 0.1), the display's pocket 0.3 (was 0.25).
