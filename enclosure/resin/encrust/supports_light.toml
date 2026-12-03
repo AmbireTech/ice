@@ -1,6 +1,8 @@
 # Ambire case, light supports: Encrust's shipped 'light' profile with
 #   tip.contact_diameter_mm 0.3 -> 0.5, bottom.platform_diameter_mm 6 -> 10.2, bottom.platform_thickness_mm 0.5 -> 1.0,
 #   land_on_model = false (no support may stand on the part).
+# The feet need no setting for a scraper: Encrust bevels a straight pad over its whole height, 9.4 mm across on
+# the plate widening to 11.2 mm at 1.0 mm (an undercut of 0.9 mm a side all round).
 
 name = "Case light"
 land_on_model = false

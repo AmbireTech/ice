@@ -1,6 +1,8 @@
 # Slicing the case with Encrust
 
-How the plates `2026-12-02 A`, `B` and `C` were cut, so they can be cut again. Nothing here has been printed; `enclosure/slicer/check.py` is the gate on every file.
+How the plates in `~/ResinPrints` were cut, so they can be cut again:
+`2026-12-02 A - Encrust, print 11 model and settings`, `2026-12-02 B - A plus starting-edge supports` and
+`2026-12-02 C - new model (thicker back, vented bosses) with B's supports`. Nothing here has been printed; `enclosure/slicer/check.py` is the gate on every file.
 
 ## The slicer
 
@@ -35,7 +37,15 @@ currency. Its `[compensation]` stays at 100 % with every offset 0 (see below).
 
 Both support files are Encrust's shipped `light` profile with: tip contact 0.3 -> 0.5 mm, pillar foot
 6 -> 10.2 mm across and 0.5 -> 1.0 mm thick (first layer of each half in the reference's range),
-`land_on_model = false` (no support stands on the part). `supports_reference_weight.toml` also lets
+`land_on_model = false` (no support stands on the part).
+
+The feet have a scraper undercut without any setting for it: Encrust bevels a straight pad over its whole
+height, so each foot meets the plate on a rim pulled in from its widest point (`mesher/foot.rs`, its
+ADR 0044). Measured in the layers: 9.4 mm across on the plate widening to 11.2 mm at 1.0 mm (0.9 mm a
+side, 42 degrees from vertical); `platform_diameter_mm` 10.2 is the circle the widest ring's corners sit
+on. The reference's pads: 6.3 mm on the plate widening to 8.5 mm at 1.0 mm (1.1 mm a side, 47 degrees).
+No patch to Encrust is needed for this. (Its `cone` foot and its raft's `slope_deg` go the other way,
+wider on the plate.) `supports_reference_weight.toml` also lets
 trunks grow to 2.6 mm where tips merge (1.3 in the light file); pillars stay 1.0 mm, because a 1.15 mm
 or thicker head no longer fits at some contacts of the starting edge.
 
@@ -45,8 +55,8 @@ Encrust keeps an STL where the file puts it and takes its height above z = 0 as 
 baked into the STLs: `scripts/place_inputs.py OUTDIR [shell=STL bezel=STL]` writes each half in print 11's pose
 (`enclosure/resin/profiles/print11/profile.json`: rotation, place on the plate, lowest point 5.025 mm),
 scaled 1.009 / 1.009 / 1.005. The resin file's compensation is plate-wide, so it stays at 100 %: the
-calibration coupon (`enclosure/out/resin_calib.stl`, turned 180 degrees, bars at 1 mm from the plate's
-west and south edges) is on the same plate at scale 1.000 with no offset; `place_inputs.py` writes it
+calibration coupon (`enclosure/out/resin_calib.stl` of commit `6fd3b31`: a 0.8 mm undercut at 45 degrees along
+each bar's long edges at the plate; turned 180 degrees, bars at 1 mm from the plate's west and south edges) is on the same plate at scale 1.000 with no offset; `place_inputs.py` writes it
 too, and the profile folder (`OUTDIR/profile`) the checks read.
 
 For another model revision pass its STLs: the same rotation, scale and place are used, and a half whose
