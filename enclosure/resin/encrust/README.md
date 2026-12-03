@@ -147,3 +147,19 @@ with (print #9's project is a `.goo.3mf` from Elegoo's slicer, not the printed f
 has been printed yet. Against that project the header differs in: mirror flag on x (project: y; the image is
 the Anycubic's turned 180 degrees either way), lift fields 0.05 (project: 0; UVtools' profile for this
 printer also writes 0.05), anti-alias level 4 and blur 2 stated though every sampled pixel is black or white.
+
+## Plate D: held at the bottom end only (2026-12-03)
+
+Print 13 (plate C) failed: the feet of the tall towers under each half's far end came out hanging at mid
+height. Plate D (owner's call) has no supports at the far end at all and many more at the bottom end:
+
+    scripts/bottom_points.py work/slicer-eval/final2/C/edge work/slicer-eval/final2/inC work/slicer-eval/final2/inC/profile work/slicer-eval/final2/D/points.json
+
+keeps C's standing points below 40 mm and adds a 2.5 mm grid on the downward-looking, non-cosmetic surface
+below 25 mm; `place_all.py` stands them, `encrust slice shell.encrust bezel.encrust` (no coupon), then
+`run_stack.sh` as before. Delivered as `2026-12-03 D bottom supports.pwsz`.
+
+`enclosure/slicer/preview3d.py FILE.pwsz [OUT.html]` writes a 3D preview built from the file's own layer
+images (three.js, one HTML page, height slider, red for anything not joined to the first layer or starting
+in mid-air). It reads the file with the same reader the checker uses, so it shows what our tools believe is
+in the file: for plate C it shows every foot on the plate, which is not what printed.
