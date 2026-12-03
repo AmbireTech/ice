@@ -123,7 +123,8 @@ def controller_for(n, rule):
         else:
             e, zh, zs = rule["normal"]
         z0 = np.float32(i) * np.float32(LH)
-        paras.append({"exposure_time": e, "layer_index": i, "layer_minheight": float(z0),
+        # key order as CHITUBOX writes it: the printer's reader is not known to be order-blind
+        paras.append({"layer_index": i, "exposure_time": e, "layer_minheight": float(z0),
                       "layer_thickness": float(np.float32(i + 1) * np.float32(LH) - z0), "zup_height": zh, "zup_speed": zs})
     return {"count": n, "paras": paras}
 
@@ -135,7 +136,7 @@ def scene_slice(areas, software):
     out += bytes(256) + b"<---" + struct.pack("<I", n)
     for i, a in enumerate(areas):
         out += struct.pack("<6fIf8I", float(np.float32(i + 1) * np.float32(LH)), a, 0, 0, 0, 0, 1, a, *([0] * 8))
-    return bytes(out + b"\0\0\0\0--->")
+    return bytes(out + b"--->")
 
 
 def layer_volumes(areas):
