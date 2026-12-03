@@ -163,3 +163,11 @@ below 25 mm; `place_all.py` stands them, `encrust slice shell.encrust bezel.encr
 images (three.js, one HTML page, height slider, red for anything not joined to the first layer or starting
 in mid-air). It reads the file with the same reader the checker uses, so it shows what our tools believe is
 in the file: for plate C it shows every foot on the plate, which is not what printed.
+
+The first D (feet only under the bottom supports: 1072 / 1031 mm2 per half) was withdrawn the same day.
+With nothing under the far end, the peel on the upper layers levers on the foot: taking the foot as a rigid
+bonded section, its edge is pulled at 3.3 / 4.8 times the peel pressure at the worst layer (the foot's own
+layers load it at 1.1). `scripts/add_slab.py IN.pwsz OUT.pwsz` draws one solid slab per half into the first
+10 layers, the convex hull of the half's whole shadow plus 1 mm, bevelled like the feet (0.9 mm undercut
+all round for the scraper): feet 2976 / 3182 mm2, worst edge load 0.35 / 0.37. First layer 6158 mm2,
+largest slab layer 6536 mm2 (print 11's largest layer: 5817). Delivered as `2026-12-03 D2 bottom supports slab.pwsz`.
