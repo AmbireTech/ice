@@ -1,8 +1,10 @@
 # Slicing the case with Encrust
 
 How the plates in `~/ResinPrints` were cut, so they can be cut again:
-`2026-12-03 A - Encrust, print 11 model and settings, no coupon`, `2026-12-03 B - A plus starting-edge supports,
-no coupon` and `2026-12-03 C - new model (thicker back, vented bosses) with B's supports, no coupon`.
+`2026-12-03 A - Encrust, print 11 model and settings, no coupon`, `2026-12-03 B edge supports` (A plus
+starting-edge supports) and `2026-12-03 C new model` (thicker back, vented bosses, with B's supports).
+Keep file names short and plain: under its first name (88 characters, with parentheses and an apostrophe) the
+Anycubic refused C with "Slicing file error"; renamed, with the same bytes, it seems to have been accepted (owner, 2026-12-03).
 `enclosure/slicer/check.py` is the gate on every file.
 
 Printed so far (`../prints.md`): A, print #12, whole. B and C have not been printed. The same plate with the
