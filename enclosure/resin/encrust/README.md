@@ -171,3 +171,14 @@ layers load it at 1.1). `scripts/add_slab.py IN.pwsz OUT.pwsz` draws one solid s
 10 layers, the convex hull of the half's whole shadow plus 1 mm, bevelled like the feet (0.9 mm undercut
 all round for the scraper): feet 2976 / 3182 mm2, worst edge load 0.35 / 0.37. First layer 6158 mm2,
 largest slab layer 6536 mm2 (print 11's largest layer: 5817). Delivered as `2026-12-03 D2 bottom supports slab.pwsz`.
+
+Print 14 (D2, owner): **the slab is the keeper**, the print comes off the plate very easily; keep `add_slab.py`
+on every plate. The rest of D2 is withdrawn: the dense bottom grid left a bad surface and a half broke at
+support removal, the unsupported top of the bezel came out slopped, and the edge warp was unchanged, so
+more support is not the cure for it. Back to plate A's supports.
+
+`scripts/roll_inputs.py SRC_INPUTS OUTDIR --roll DEG` rolls each half about its face's normal so a corner is
+highest (at -35 the top end wall goes from 28 to 45 degrees off horizontal). A plate cut that way
+(`work/slicer-eval/final2/F`) was not delivered: it has 23 places that start with nothing under them, against
+13 in D2, and the owner went back to the original supports first. `bottom_points.py` takes `-` as STAGE_DIR
+(no earlier points) and `--mid-below/--mid-spacing` for a sparser band above the dense one.
