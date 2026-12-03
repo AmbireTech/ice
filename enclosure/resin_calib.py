@@ -42,6 +42,7 @@ BAR_L, BAR_W, BAR_T = 100.0, 14.0, 2.0
 ROW_W, ROW_GAP = 6.0, 2.0        # each row's blocks across the bar; between the rows
 BLOCK_T, BLOCK_H = 3.0, 5.0      # along the bar; above it
 BAR_SPACING = 20.0               # between the two bars
+PRY = 0.8                        # the undercut at the plate along each bar's long edges, wide and high
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -67,6 +68,12 @@ def bar():
         for sgn in (1, -1):
             lo, hi = sorted((sgn * u0, sgn * u1))
             solid += box(lo, hi, y0, y1, BAR_T - 0.01, top)
+    # a 45 deg undercut along both long edges at the plate: where a scraper's blade gets under.
+    # The ends stay square (the 100 mm pair's faces are above them, on the blocks).
+    for sgn in (1, -1):
+        y = sgn * BAR_W / 2
+        solid -= mf.Manifold.hull_points([[x, yy, z] for x in (-BAR_L / 2 - 1, BAR_L / 2 + 1)
+                                          for yy, z in ((y + sgn, -0.1), (y - sgn * (PRY + 0.1), -0.1), (y + sgn, PRY + 1))])
     return solid
 
 
