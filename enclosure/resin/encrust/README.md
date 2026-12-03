@@ -127,3 +127,21 @@ ramps), HEAD's `enclosure/out/shell.stl` and `bezel.stl`, with exactly B's rules
 With print 11's pose the new shell's lowest point stays at 5.025 mm (no shift needed) and its top is at
 93.84 mm (939 layers). The plate of commit `2bc3cac` was not delivered: its channel had not been cut and
 its upper wall drew 14 contacts onto the outer side of the back.
+
+## The same plate for the Elegoo Saturn 4 Ultra 16K (.goo)
+
+`scripts/make_goo.sh OUTDIR INPUTS_DIR STAGE_DIR DX DY NAME.goo` takes a plate cut for the Anycubic (the placed
+STLs and the stage's support points), moves both halves and their points by DX, DY (the Saturn's plate is
+smaller, 211.68 x 118.37 mm; plate C: -13.2, -21.45, which centres it), stands the same points again and lets
+Encrust write the `.goo` itself, without the coupon. Resin settings: `resin_saturn_print9.toml`, the owner's
+settings of print #9 on that printer (0.05 mm layers, 2.3 s, bottom 32 s x 5, 10 transition layers);
+`scripts/goo_bottom_rest.py` then sets that print's 1.2 s rest on the bottom layers, which Encrust 0.9.0
+cannot express. The halves keep the 100.9 / 100.9 / 100.5 % baked in for the Anycubic.
+
+`scripts/goo_check.py PLATE.goo PLATE.pwsz DX DY` reads the `.goo` with a reader written from Elegoo's
+published layout and compares sampled layers with the Anycubic plate: lit area, overlap, handedness, the lit
+box against the panel, grey pixels. No `.goo` that printed on the Saturn was at hand to compare the container
+with (print #9's project is a `.goo.3mf` from Elegoo's slicer, not the printed file), and no Encrust `.goo`
+has been printed yet. Against that project the header differs in: mirror flag on x (project: y; the image is
+the Anycubic's turned 180 degrees either way), lift fields 0.05 (project: 0; UVtools' profile for this
+printer also writes 0.05), anti-alias level 4 and blur 2 stated though every sampled pixel is black or white.

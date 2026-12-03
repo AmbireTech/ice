@@ -7,12 +7,14 @@ from pathlib import Path
 import numpy as np
 R = Path(__file__).resolve().parents[2]                       # enclosure/resin
 ENCRUST = os.environ.get("ENCRUST", str(Path.home() / "src/slicer-eval/Encrust/target/release/encrust"))
+PRINTER = os.environ.get("ENCRUST_PRINTER", "anycubic-photon-mono-m7-pro")
+MATERIAL = os.environ.get("ENCRUST_MATERIAL", str(R / "encrust/resin_print11.toml"))
 ENCRUST_HOME = os.environ.get("ENCRUST_HOME", str(Path.home() / "src/slicer-eval/encrust-home"))
 stl, sup, pj, name, out = sys.argv[1:6]; out = Path(out)
 pts = [list(map(float, p)) for p in json.loads(Path(pj).read_text())[name]]
 env = dict(os.environ, HOME=ENCRUST_HOME)
 def run(points):
-    cmd = [ENCRUST, "estimate", stl, "--printer", "anycubic-photon-mono-m7-pro", "--material", str(R / "encrust/resin_print11.toml"),
+    cmd = [ENCRUST, "estimate", stl, "--printer", PRINTER, "--material", MATERIAL,
            "--no-progress", "--json", "--support-profile", sup, *[f"--support-at={p[0]:.4f},{p[1]:.4f},{p[2]:.4f}" for p in points], "--support-only-at", "--project-out", str(out)]
     r = subprocess.run(cmd, capture_output=True, text=True, env=env)
     if r.returncode: raise SystemExit(r.stderr[-600:])
