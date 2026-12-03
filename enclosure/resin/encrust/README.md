@@ -1,8 +1,15 @@
 # Slicing the case with Encrust
 
 How the plates in `~/ResinPrints` were cut, so they can be cut again:
-`2026-12-02 A - Encrust, print 11 model and settings`, `2026-12-02 B - A plus starting-edge supports` and
-`2026-12-02 C - new model (thicker back, vented bosses) with B's supports`. Nothing here has been printed; `enclosure/slicer/check.py` is the gate on every file.
+`2026-12-03 A - Encrust, print 11 model and settings, no coupon`, `2026-12-03 B - A plus starting-edge supports,
+no coupon` and `2026-12-03 C - new model (thicker back, vented bosses) with B's supports, no coupon`.
+`enclosure/slicer/check.py` is the gate on every file.
+
+Printed so far (`../prints.md`): A, print #12, whole. B and C have not been printed. The same plate with the
+coupon on it, written before the container fixes of `49159e8`/`9b8d1ab`, came off the build plate at once;
+which of the two did it is not known. Until the coupon has printed on a plate of its own, cut it out of the
+case's plates: `scripts/drop_coupon.py IN.pwsz OUT.pwsz` (blanks the coupon's two bars in every layer and
+recomputes the areas).
 
 ## The slicer
 

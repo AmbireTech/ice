@@ -21,6 +21,7 @@ reported go here; not every sliced file was printed.
 | 10 | 2026-11-30 | yellow | `81c08ac` | Anycubic; sliced by the owner in CHITUBOX (`case.3mf…2026_11_30_17_42_00.pwsz`: same project, orientation and settings as #7); post-cure 3 min | Came out OK. A slight bend along the whole length of the back; it looked straight when it came off the printer, so the owner thinks it bent in the post-cure. Still tacky |
 | 10.2 | 2026-12-01 | yellow | `81c08ac` | a reprint of #10's file, to see whether the bend and the tackiness repeat | Not tacky: it was the wash bath, which has to be clean (owner). The supports came off very easily before the post-cure: that is when to remove them. The snap fit still questionable: it goes together with force, the back's tongue still looks slightly larger than the bezel's slot. The display's pocket far too tight: the print broke as the display was pressed in |
 | 11 | 2026-12-01 | ? | `81c08ac` (sliced before the roomier fits of `4b36747`) | Anycubic; the owner's CHITUBOX slice `more tilt, 1.8 expo, more size comp case.3mf…2026_12_01_16_48_00.pwsz`: shrinkage compensation X 100.9 %, Y 100.9 %, Z 100.5 %, exposure 1.8 s, more tilt; bottom 25 s x 3, 15 transition layers, lift 4 mm at 2.67 mm/s (from the file) | Came out perfect. The supports came off easily. Slightly tacky again, not very: probably the wash bath dirty again; the owner may wash and cure it again. The snap (owner, 2026-12-02): perfect once in, but slightly hard, it needs pressure to go in, almost like #10.2. The curl on each half's edge nearest the build plate is still there. The display's tails, slack on the back, push the back out |
+| 12 | 2026-12-03 | ? | `81c08ac` (#11's model) | Anycubic; the first print sliced with Encrust (`enclosure/resin/encrust/`, container writer of `9b8d1ab`): `2026-12-03 A - Encrust, print 11 model and settings, no coupon.pwsz`. #11's pose, compensation and resin settings; Encrust's supports (contacts 256 / 288, tips 0.5 mm, first layer 3394 mm2) | Printed whole. Warped on the bezel around the joystick, as on earlier prints, and on the back around the camera: on each half that is the end nearest the build plate |
 
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
@@ -31,3 +32,8 @@ same thickness as #1's, and no thin back was reported because he takes supports 
 From #11 on the owner slices with shrinkage compensation X 100.9 %, Y 100.9 %, Z 100.5 %
 (was 100.5 / 100.5 / 100.3), exposure 1.8 s (was 2.1) and a tilt. The model from `4b36747` on has more
 room too: the tongue's outer side 0.2 mm (was 0.15), the north hook 0.15 (was 0.1), the display's pocket 0.3 (was 0.25).
+
+Before #12, on 2026-12-03, the first Encrust plate (a `2026-12-02` file: the same halves plus the calibration
+coupon in the plate's corner, written before the container fixes of `49159e8` and `9b8d1ab`) detached from the
+build plate almost at once: a little stayed on the plate, most on the vat's film. #12 changed both the
+container and the coupon, so which one caused it is not known.
