@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""add_slab.py IN.pwsz OUT.pwsz [--layers 10] [--margin 1.0]: one solid base slab per piece on the plate.
+"""add_slab.py IN.pwsz OUT.pwsz [--layers 10] [--margin 1.0] [--layer-height 0.1]: one solid base slab per piece on the plate.
 
 Each piece's slab is the convex hull of that piece's whole shadow on the plate (every layer overlaid) plus
-MARGIN mm, drawn into the first LAYERS layers on top of what is there, bevelled like the feet (0.1 mm
-narrower per layer toward the plate). So the plate holds each piece under its full outline, not only under
+MARGIN mm, drawn into the first LAYERS layers on top of what is there, bevelled like the feet (one layer
+height narrower per layer toward the plate). So the plate holds each piece under its full outline, not only under
 its supports: with no supports at the far end the peel on the upper layers levers on the foot's edge.
 Prints, per piece, the foot area and the worst foot-edge load before and after (see load())."""
 import json
@@ -35,8 +35,8 @@ def load(foot, rows, px, py):
 def main():
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
     arg = lambda n, d: float(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d  # noqa: E731
-    nl, margin = int(arg("--layers", 10)), arg("--margin", 1.0)
-    pwsz.use_printer(HERE.parents[2] / "slicer/printers/anycubic_photon_mono_m7_pro.json", 0.1)
+    nl, margin, lh = int(arg("--layers", 10)), arg("--margin", 1.0), arg("--layer-height", 0.1)
+    pwsz.use_printer(HERE.parents[2] / "slicer/printers/anycubic_photon_mono_m7_pro.json", lh)
     px, py = pwsz.PX * Q, pwsz.PY * Q
     z = zipfile.ZipFile(src); names = pwsz.layer_names(z)
     template = {n: z.read(n) for n in z.namelist() if not n.startswith("layer_images/")}
@@ -63,7 +63,7 @@ def main():
         raw = z.read(name); f = pwsz.unrle(raw)
         if k < nl:
             for m, *_ in slabs:
-                inset = (nl - 1 - k) * 0.1                                  # the bevel: narrower toward the plate
+                inset = (nl - 1 - k) * lh                                  # the bevel: narrower toward the plate
                 e = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(round(inset / px)) + 1, 2 * int(round(inset / py)) + 1))) if inset >= px else m
                 f |= cv2.resize(e, (pwsz.RES_X, pwsz.RES_Y), interpolation=cv2.INTER_NEAREST)
             raw = pwsz.rle(f)

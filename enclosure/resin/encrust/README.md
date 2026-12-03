@@ -182,3 +182,16 @@ highest (at -35 the top end wall goes from 28 to 45 degrees off horizontal). A p
 (`work/slicer-eval/final2/F`) was not delivered: it has 23 places that start with nothing under them, against
 13 in D2, and the owner went back to the original supports first. `bottom_points.py` takes `-` as STAGE_DIR
 (no earlier points) and `--mid-below/--mid-spacing` for a sparser band above the dense one.
+
+## Plate G: the original supports at 0.05 mm layers (2026-12-03)
+
+The edge warp is on every Anycubic print (0.1 mm layers, 1.8 and 2.1 s, any supports) and comes out of the
+printer that way; the Elegoo print (0.05 mm layers) has none. Plate G changes the layer height only:
+plate C's base supports (`work/slicer-eval/final2/C/base/*.encrust`, no extra edge tips), sliced with
+`resin_print11_005.toml` (print 11's settings at 0.05 mm, 1.8 s), a profile with `layer_height` 0.05, then
+`add_slab.py --layers 20 --layer-height 0.05`. 1877 layers, 44.0 ml, 9255 s; first layer 6459 mm2.
+`pwsz.write_pwsz` now writes the layer height into the resin file's user resin (`zthick`), as CHITUBOX does;
+before, a 0.05 mm file would have carried print 11's 0.1 there. Delivered as `2026-12-03 G half layers slab.pwsz`.
+
+`preview3d.py` now draws the surface from each voxel's lit share (flat tilted faces come out flat).
+

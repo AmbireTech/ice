@@ -6,6 +6,7 @@ Layers are `layer_images/layer_N.pw0Img`: 16-bit big-endian words, colour (0 or 
 Other code reads this module's RES_X, RES_Y, PX, PY, LH as `pwsz.NAME` after use_printer().
 """
 import io
+import re
 import json
 import struct
 import zipfile
@@ -156,6 +157,17 @@ def zip_put(o, name, data):
         f.write(data.encode() if isinstance(data, str) else data)
 
 
+def resins_at(pwsp):
+    """The reference's resin file with its user resin's layer thickness set to LH (CHITUBOX writes the sliced
+    thickness there: a 0.05 mm file of the owner's has 0.05000000074505806). Nothing else in it changes."""
+    text = pwsp.decode()
+    head, user = text[:text.index('"user_resins"')], text[text.index('"user_resins"'):]
+    new, n = re.subn(r'("zthick": )[0-9.eE+-]+', lambda m: m.group(1) + repr(float(np.float32(LH))), user)
+    if n != 1:
+        raise SystemExit(f"resin file: {n} layer thicknesses under user_resins, expected 1")
+    return (head + new).encode()
+
+
 def write_pwsz(path, template, blobs, areas, controller, previews=None):
     """template: {name: bytes} of the reference's non-layer entries (kept verbatim unless rebuilt here)."""
     info = json.loads(template["print_info.json"])
@@ -173,7 +185,7 @@ def write_pwsz(path, template, blobs, areas, controller, previews=None):
         zip_put(o, "software_info.conf", template["software_info.conf"])
         zip_put(o, "layers_controller.conf", json.dumps(controller, indent=4))
         zip_put(o, "print_info.json", json.dumps(info, indent=4))
-        zip_put(o, "anycubic_photon_resins.pwsp", template["anycubic_photon_resins.pwsp"])
+        zip_put(o, "anycubic_photon_resins.pwsp", resins_at(template["anycubic_photon_resins.pwsp"]))
         zip_put(o, "scene.slice", scene_slice(areas, software))
         zip_put(o, "calc_layer_volumes.data", layer_volumes(areas))
         for i, b in enumerate(blobs):

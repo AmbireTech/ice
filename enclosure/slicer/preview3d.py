@@ -4,9 +4,10 @@ slicer's project): one self-contained HTML page (three.js from a CDN) to orbit, 
 
   preview3d.py FILE.pwsz [OUT.html] [--vox 0.3]
 
-Every lit pixel counts: a voxel is solid if any pixel in it is lit, so thin tips and struts show (about one
-voxel fatter than they are; gaps under one voxel close). Anything not joined, voxel to voxel, to the first
-layer is drawn red, and so is anything that begins with nothing under it.
+Each voxel holds the share of its pixels that are lit and the surface is drawn where that is 30 %, so flat
+tilted faces come out flat; layer steps finer than a voxel are not drawn. For the checks every lit pixel
+counts: anything not joined, voxel to voxel, to the first layer is drawn red, and so is anything that begins
+with nothing under it.
 """
 import argparse
 import base64
@@ -27,10 +28,11 @@ def _job(args):
     path, layers, box, size = args
     f = Pwsz(path)
     x0, y0, x1, y1 = box
-    out = np.zeros(size[::-1], bool)
-    for i in layers:                                   # the layers of one voxel row, any lit pixel counts
-        out |= cv2.resize(f.layer(i)[y0:y1, x0:x1], size, interpolation=cv2.INTER_AREA) > 0
-    return out
+    out = np.zeros(size[::-1], np.float32)
+    for i in layers:                                   # the share of each voxel that is lit, over its layers
+        out += cv2.resize(f.layer(i)[y0:y1, x0:x1] * np.uint8(255), size, interpolation=cv2.INTER_AREA)
+    out /= len(layers)
+    return np.where(out > 0, np.maximum(out, 1), 0).astype(np.uint8)   # any lit pixel keeps the voxel above 0
 
 
 def volume(path, vox):
@@ -61,7 +63,8 @@ def main():
     from skimage import measure
     pwsz.use_printer(a.printer, a.layer_height)
     out = a.out or a.file.with_suffix(".preview.html")
-    v, box, vz, n = volume(a.file, a.vox)
+    cover, box, vz, n = volume(a.file, a.vox)
+    v = cover > 0
     lab, count = ndimage.label(v, structure=np.ones((3, 3, 3)))
     grounded = np.zeros(count + 1, bool)
     grounded[np.unique(lab[0])] = True
@@ -81,8 +84,8 @@ def main():
             loose[k:k + 4, max(ys.min() - 2, 0):ys.max() + 3, max(xs.min() - 2, 0):xs.max() + 3] |= v[k:k + 4, max(ys.min() - 2, 0):ys.max() + 3, max(xs.min() - 2, 0):xs.max() + 3]
             starts += 1
             notes.append(f"starts with nothing under it: {k * vz:.1f} mm up at x {(box[0] * pwsz.PX + xs.mean() * a.vox):.1f}, y {(box[1] * pwsz.PY + ys.mean() * a.vox):.1f} mm")
-    vol = ndimage.gaussian_filter(np.pad(v, 1).astype(np.float32), 0.6)
-    verts, faces, _, _ = measure.marching_cubes(vol, 0.35)
+    # the surface sits where a voxel is 30 % lit: flat tilted faces come out flat, not as voxel steps
+    verts, faces, _, _ = measure.marching_cubes(np.pad(cover, 1).astype(np.float32), 0.3 * 255)
     verts -= 1                                           # the padding
     idx = np.clip(np.round(verts).astype(int), 0, np.array(v.shape) - 1)
     red = ndimage.binary_dilation(loose, iterations=1)
