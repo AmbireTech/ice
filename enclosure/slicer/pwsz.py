@@ -146,6 +146,16 @@ def layer_volumes(areas):
     return data
 
 
+def zip_put(o, name, data):
+    """One entry with the header fields CHITUBOX writes (DOS origin, 1980 date, no attributes)."""
+    zi = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+    zi.date_time = (1980, 1, 0, 0, 0, 0)       # day 0, as CHITUBOX has it (ZipInfo's constructor refuses it)
+    zi.compress_type, zi.create_system, zi.create_version, zi.external_attr = zipfile.ZIP_DEFLATED, 0, 0, 0
+    zi.internal_attr = int(name.endswith((".conf", ".json", ".pwsp")))
+    with o.open(zi, "w") as f:               # not writestr: it would stamp Unix permissions on the entry
+        f.write(data.encode() if isinstance(data, str) else data)
+
+
 def write_pwsz(path, template, blobs, areas, controller, previews=None):
     """template: {name: bytes} of the reference's non-layer entries (kept verbatim unless rebuilt here)."""
     info = json.loads(template["print_info.json"])
@@ -159,15 +169,17 @@ def write_pwsz(path, template, blobs, areas, controller, previews=None):
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as o:
         for k in (0, 1):
             name = f"preview_images/preview_{k}.png"
-            o.writestr(name, previews[k] if previews else template[name])
-        o.writestr("software_info.conf", template["software_info.conf"])
-        o.writestr("layers_controller.conf", json.dumps(controller, indent=4))
-        o.writestr("print_info.json", json.dumps(info, indent=4))
-        o.writestr("anycubic_photon_resins.pwsp", template["anycubic_photon_resins.pwsp"])
-        o.writestr("scene.slice", scene_slice(areas, software))
-        o.writestr("calc_layer_volumes.data", layer_volumes(areas))
+            zip_put(o, name, previews[k] if previews else template[name])
+        zip_put(o, "software_info.conf", template["software_info.conf"])
+        zip_put(o, "layers_controller.conf", json.dumps(controller, indent=4))
+        zip_put(o, "print_info.json", json.dumps(info, indent=4))
+        zip_put(o, "anycubic_photon_resins.pwsp", template["anycubic_photon_resins.pwsp"])
+        zip_put(o, "scene.slice", scene_slice(areas, software))
+        zip_put(o, "calc_layer_volumes.data", layer_volumes(areas))
         for i, b in enumerate(blobs):
-            o.writestr(f"layer_images/layer_{i}.pw0Img", b)
+            zip_put(o, f"layer_images/layer_{i}.pw0Img", b)
+        for zi in o.filelist:                  # zipfile stamps Unix permissions on write; CHITUBOX has none
+            zi.external_attr = 0
     tmp = path.with_name(path.name + ".part")
     tmp.write_bytes(buf.getvalue())
     tmp.replace(path)
