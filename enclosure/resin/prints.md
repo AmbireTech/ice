@@ -28,6 +28,12 @@ reported go here; not every sliced file was printed.
 | 15 | 2026-12-04 | ? | `c7fd5bb` | Anycubic; Encrust slice `2026-12-03 G half layers slab.pwsz`: #11's pose and compensation, the original style of supports (contacts 239 / 287, no extra edge tips), the 1 mm slab under each half (first layer 6459 mm2), **0.05 mm layers** at 1.8 s (bottom 25 s x 3, 15 transition layers), 1877 layers | OK. Still the same warp; seemingly less on the enclosure half, but the owner needs to look more carefully to say |
 | 16 | 2026-12-04 | ? | `c7fd5bb` | Elegoo Saturn 4 Ultra 16K; the owner's "earlier Elegoo print from today", taken to be `2026-12-04 G half layers slab saturn.goo` (the only earlier Saturn file of that day): the same halves, pose, supports and slab as #15, 0.05 mm layers at 1.8 s (bottom 25 s x 3, 15 transition layers), 1877 layers | Near perfect. Much less of a warp toward the build plate than the Anycubic, but still some non-straight edge; the owner will investigate more. Way better than the Anycubic with the same model. Overall comment: the bottom seems oversupported. Later the same day: it is slightly crooked |
 
+Owner, 2026-12-04, on all the prints together: all have the same exact crooked straight edges, regardless of printer,
+regardless of exposure. The overexposed one is a bit better. The Elegoo seems a bit better overall, but that is
+misleading: looked at from the side it looks less crooked, yet it is crooked in all sorts of ways and snap-fits worse
+than the Anycubic (this replaces "straight edges, no warping" for 12-elegoo and "near perfect" for #16). It was
+always like this, not only since the slicing agent's files.
+
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
 Two prints got "the back too thin": #1 (it split round the magnetic connector) and #4 (at the pack's
