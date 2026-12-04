@@ -201,3 +201,13 @@ Plate G for the Saturn with the Anycubic file's settings (owner, 2026-12-04):
 the header's volume and time are not updated). Encrust's reader decodes every layer of the result. Delivered as
 `2026-12-04 G half layers slab saturn.goo`. make_goo.sh still sets print 9's 1.2 s rest on the bottom layers.
 
+## Plate H: a corner up (2026-12-04)
+
+Print 15 (plate G, 0.05 mm layers) still had the edge warp. Plate H changes the orientation only (owner's
+call): each half rolled -35 degrees about its face's normal (`roll_inputs.py inC F/in --roll -35`), then the
+usual `make_plate.sh F/orig F/in F/in/profile supports_reference_weight.toml` (no edge gap), its base stage
+sliced without the coupon at 0.1 mm, `run_stack.sh`, `add_slab.py`. Encrust needs far fewer supports in this
+pose: 107 / 122 contacts (plate G: 256 / 292). 963 layers, 36.1 ml; first layer 6803 mm2, largest slab layer
+7228 mm2. `scripts/drop_speck.py IN OUT LAYER X Y` blanked one stray 8-pixel speck (layer 833) that never
+joined the print. Delivered as `2026-12-04 H corner up slab.pwsz`.
+
