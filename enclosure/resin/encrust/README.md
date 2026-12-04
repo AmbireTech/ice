@@ -210,4 +210,8 @@ sliced without the coupon at 0.1 mm, `run_stack.sh`, `add_slab.py`. Encrust need
 pose: 107 / 122 contacts (plate G: 256 / 292). 963 layers, 36.1 ml; first layer 6803 mm2, largest slab layer
 7228 mm2. `scripts/drop_speck.py IN OUT LAYER X Y` blanked one stray 8-pixel speck (layer 833) that never
 joined the print. Delivered as `2026-12-04 H corner up slab.pwsz`.
+For the Saturn (`2026-12-04 H corner up slab saturn.goo`): the shell and its points moved 9.5 mm toward the
+bezel first (the two slabs span 210.9 mm on the Anycubic, the Saturn's plate is 211.68), then
+`SATURN_RESIN=encrust/resin_saturn_print11.toml make_goo.sh ... -0.96 -3.67` and `goo_slab.py --layers 10`:
+0.1 mm layers, 1.8 s, as the Anycubic file. The stray speck at layer 833 was not removed from the `.goo`.
 
