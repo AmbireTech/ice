@@ -55,7 +55,7 @@ def main():
     a.work.mkdir(parents=True, exist_ok=True)
     # where is the model in the stack?
     meshes = {nm: pwsz.placed(trimesh.load(a.profile / pp["reference_stl"]), pp["pose"]) for nm, pp in prof["parts"].items()}
-    k0 = 300
+    k0 = min(300, n // 2)                    # a stack shorter than 300 layers (a half lying flat) is matched at its middle
     best = None
     rast = {}
     for nm, m in meshes.items():

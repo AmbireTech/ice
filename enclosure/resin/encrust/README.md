@@ -215,3 +215,24 @@ bezel first (the two slabs span 210.9 mm on the Anycubic, the Saturn's plate is 
 `SATURN_RESIN=encrust/resin_saturn_print11.toml make_goo.sh ... -0.96 -3.67` and `goo_slab.py --layers 10`:
 0.1 mm layers, 1.8 s, as the Anycubic file. The stray speck at layer 833 was not removed from the `.goo`.
 
+
+## Plates I and J: off the supports (2026-12-04)
+
+The owner's reading after #17: supports pull the flat edges that grow upward from them, and the crooked edges are on
+every print whatever the printer, exposure or support count. Research (web, the book rules, a second model's
+recheck of both) found the same thing reported for thin plates and frames, and two ways out; both are test plates,
+neither has been printed.
+
+- **I, flat on the plate** (`flat_inputs.py`, sliced without supports, `flat_pillars.py`): each half's outside face
+  on the build plate, the rim printed last with nothing touching it. 81 layers. 107 pillars (0.8 mm, 3 mm apart)
+  stand under the back's pack recess, whose roof starts 1.6 mm up. Known costs: the plate's texture and the
+  bottom exposure on the outside faces, the window and the joystick's hole inside the bottom layers, and each half
+  is a cup closed by the plate (UVtools: 8 suction cups).
+- **J, steep on a corner** (`corner_inputs.py --bezel 45,100 --shell -135,80`, `corner_points.py`, `place_all.py`,
+  `add_slab.py`): each half rolled 45 deg in its plane and leaned 10 deg past vertical with the outside looking
+  down, so the rim looks up. Supports only under the places where the model starts in mid-air, a cluster at the low
+  corner, and one every 9 mm on the outer side wall's lower stretch, none on the rim's band: contacts 28 (bezel)
+  and 42 (back) against H's 122 / 107. One start is left without a support (the bezel's north hook, 0.05 mm2,
+  joined to the body 0.3 mm higher): no support can stand there without landing on the part.
+
+`stack_to_pwsz.py` now matches a stack shorter than 300 layers at its middle layer.
