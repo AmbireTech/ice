@@ -53,8 +53,9 @@ in seed-phrase wallets, does not apply: these keys never leave their chips.
   library is open source: firmware can be fully open.
 - Post-quantum: no buyable SE does PQ signing yet (SEALSQ VaultIC409 samples
   Q2 2027). ML-DSA-44 signs in ~25 ms on a Cortex-M33 class core (pqm4), so a
-  later PQ co-owner key is a firmware feature; on-chain ML-DSA/Falcon verifiers
-  are still 0.85–4.9 M gas and unaudited, and EIP-8051/8052 are drafts.
+  PQ co-owner key is a firmware feature. No chain upgrade is needed: Safe accepts
+  contract owners (EIP-1271), so an ML-DSA/Falcon verifier contract is the owner.
+  EIP-8051/8052 precompiles would only make verification cheaper.
   *Inference:* ship secp256k1/P-256 now; design the account for a hybrid PQ
   owner later — the smart account is what makes that swap possible.
 

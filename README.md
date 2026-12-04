@@ -19,8 +19,8 @@ in silkscreen. The front (screen side) carries no brand at all.*
 - Delivery expected **within 6 months** of reserving.
 - Four colours: Ice Blue, Orange Crush, Atomic Purple, Crystal Clear.
 - A Safe signer over USB, Bluetooth or QR. It decodes every Safe action on screen
-  (clear signing), blocks unknown DELEGATECALLs, and is ready for a post-quantum key
-  on your Safe once chains support it.
+  (clear signing), blocks unknown DELEGATECALLs, and is ready for a post-quantum key:
+  Safe verifies signatures in contracts, so a PQ owner works on today's chains.
 - An airgap switch cuts USB data and radio power in hardware; offline, it signs
   over animated QR codes.
 - Or build your own: the Gerber, BOM and pick-and-place files for JLCPCB or PCBWay
