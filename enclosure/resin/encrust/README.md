@@ -195,3 +195,9 @@ before, a 0.05 mm file would have carried print 11's 0.1 there. Delivered as `20
 
 `preview3d.py` now draws the surface from each voxel's lit share (flat tilted faces come out flat).
 
+Plate G for the Saturn with the Anycubic file's settings (owner, 2026-12-04):
+`SATURN_RESIN=encrust/resin_saturn_print11_005.toml scripts/make_goo.sh OUT inC C/base -13.2 -21.45 G.goo`, then
+`scripts/goo_slab.py G.goo G_slab.goo` (add_slab.py for a .goo: only the first 20 layers' images are rewritten;
+the header's volume and time are not updated). Encrust's reader decodes every layer of the result. Delivered as
+`2026-12-04 G half layers slab saturn.goo`. make_goo.sh still sets print 9's 1.2 s rest on the bottom layers.
+
