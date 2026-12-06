@@ -236,3 +236,25 @@ neither has been printed.
   joined to the body 0.3 mm higher): no support can stand there without landing on the part.
 
 `stack_to_pwsz.py` now matches a stack shorter than 300 layers at its middle layer.
+
+## After prints 18 and 19: plate K, both halves on the same corner (2026-12-06)
+
+Print 19 (plate I, flat on the plate) printed but came out warped and not to size: flat is shelved. Print 18
+(plate J) fits and is almost straight, with three of the four corners of the two halves not meeting.
+
+Two facts found while looking for the corners' cause. The model's two outer outlines coincide at the seam all the
+way round (to 0.001 mm), and the seam is flush, edge to edge, both walls widest there. And in every plate so far the
+two halves stood on diagonally opposite corners: the back on its north-west (camera end) and the bezel on its
+south-east (joystick end) in print 11's pose and in H; the back north-east and the bezel south-west in J. So
+whatever the print does near its start corner lands on opposite corners of the two halves.
+
+Plate K is J with that one thing changed: `corner_inputs.py J/in K/in --bezel 45,100 --shell 45,80` (the back on
+its south-west corner too, the two halves mirror images across the seam), then as J. One support point was added
+by hand under a spot of the back that started in mid-air at 33 mm (`K/points.json`); contacts 28 / 42. The bezel's
+north hook still starts without a support, as in J. 1024 layers, 26.8 ml. Not printed.
+The compensation is applied along the plate's axes (X, Y 1.009, Z 1.005), so in J's and K's pose each half gets
+1.00706 along both its width and its length and a 3.9 mrad skew (0.36 mm over the length), the same on both halves;
+in print 11's pose it was 1.0090 across and 1.0058 along.
+
+`flat_inputs.py --turn` lays the flat halves along the plate's x; `goo_pillars.py` is `flat_pillars.py` for a
+`.goo` (both written for a flat plate for the Saturn, which was not delivered).

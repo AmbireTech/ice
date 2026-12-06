@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""flat_inputs.py SRC_INPUTS OUTDIR [--gap 12]: each half lying flat with its outside face on the build plate
-(lowest point at 0, no supports under it), long axis along the plate's y, bezel left and shell right.
+"""flat_inputs.py SRC_INPUTS OUTDIR [--gap 12] [--turn]: each half lying flat with its outside face on the build
+plate (lowest point at 0, no supports under it), long axis along the plate's y, bezel left and shell right.
+With --turn the long axis lies along the plate's x and the halves sit one above the other in y (bezel at low y).
 
 The bezel is turned over (180 deg about its long axis); the shell lies as modelled. The compensation of
 SRC_INPUTS stays. Writes OUTDIR/{shell,bezel}_placed.stl and OUTDIR/profile/ like roll_inputs.py."""
@@ -21,12 +22,15 @@ def main():
     plate_x, plate_y = pwsz.RES_X * pwsz.PX, pwsz.RES_Y * pwsz.PY
     R = {"bezel": np.diag([-1.0, 1.0, -1.0]), "shell": np.eye(3)}       # the outside face down
     side = {"bezel": -1, "shell": 1}
+    turn = "--turn" in sys.argv; ax = 1 if turn else 0                  # the axis the two halves are spread along
+    if turn:
+        R = {k: np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]) @ v for k, v in R.items()}
     for nm, pp in p["parts"].items():
         ref = trimesh.load(sp / pp["reference_stl"]); pose = json.loads(json.dumps(pp["pose"]))
         pose["R"] = R[nm].tolist(); pose["t"] = [0.0, 0.0, 0.0]
-        lo, hi = pwsz.placed(ref, pose).bounds; w = hi[0] - lo[0]
-        cx = plate_x / 2 + side[nm] * (gap / 2 + w / 2)
-        pose["t"] = [cx - (lo[0] + hi[0]) / 2, plate_y / 2 - (lo[1] + hi[1]) / 2, -lo[2]]
+        lo, hi = pwsz.placed(ref, pose).bounds
+        c = [plate_x / 2, plate_y / 2]; c[ax] += side[nm] * (gap / 2 + (hi[ax] - lo[ax]) / 2)
+        pose["t"] = [c[0] - (lo[0] + hi[0]) / 2, c[1] - (lo[1] + hi[1]) / 2, -lo[2]]
         m = pwsz.placed(ref, pose); m.export(out / f"{nm}_placed.stl"); ref.export(pd / pp["reference_stl"])
         lo, hi = m.bounds; pad = gap / 2 - 0.5
         pp.update(pose=pose, region="region_all.npy", placed_bounds=m.bounds.tolist(),

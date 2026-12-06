@@ -14,16 +14,11 @@ import pwsz  # noqa: E402
 Q = 4
 
 
-def main():
-    src, dst = Path(sys.argv[1]), Path(sys.argv[2])
-    arg = lambda n, d: float(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d  # noqa: E731
-    gap, rad, tip, lh = arg("--spacing", 3.0), arg("--radius", 0.4), arg("--tip", 0.2), arg("--layer-height", 0.1)
-    pwsz.use_printer(HERE.parents[2] / "slicer/printers/anycubic_photon_mono_m7_pro.json", lh)
-    px, py = pwsz.PX * Q, pwsz.PY * Q
-    z = zipfile.ZipFile(src); names = pwsz.layer_names(z)
-    template = {n: z.read(n) for n in z.namelist() if not n.startswith("layer_images/")}
-    full = [pwsz.unrle(z.read(n)) for n in names]
-    small = [cv2.resize(f, (pwsz.RES_X // Q, pwsz.RES_Y // Q), interpolation=cv2.INTER_AREA) > 0 for f in full]
+def add_pillars(full, PX, PY, gap, rad, tip, lh, val=1):
+    """Draws the pillars into FULL (a list of layer images, pixel size PX x PY mm) with value VAL.
+    Returns the pillars (layer, x, y on the 1/Q grid) and the roofs none could reach."""
+    px, py = PX * Q, PY * Q; H, W = full[0].shape
+    small = [cv2.resize((f > 0).astype(np.uint8), (W // Q, H // Q), interpolation=cv2.INTER_AREA) > 0 for f in full]
     el = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(round(r / px)) + 1, 2 * int(round(r / py)) + 1))  # noqa: E731
     below = small[0].copy()                                  # anything lit in any layer so far
     pillars, missed = [], []
@@ -55,7 +50,19 @@ def main():
     for k, x, y in pillars:
         for j in range(k):
             r = tip + (rad - tip) * min(k - 1 - j, 3) / 3
-            cv2.ellipse(full[j], (int(x * Q + Q // 2), int(y * Q + Q // 2)), (max(int(round(r / pwsz.PX)), 1), max(int(round(r / pwsz.PY)), 1)), 0, 0, 360, 1, -1)
+            cv2.ellipse(full[j], (int(x * Q + Q // 2), int(y * Q + Q // 2)), (max(int(round(r / PX)), 1), max(int(round(r / PY)), 1)), 0, 0, 360, val, -1)
+    return pillars, missed
+
+
+def main():
+    src, dst = Path(sys.argv[1]), Path(sys.argv[2])
+    arg = lambda n, d: float(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d  # noqa: E731
+    gap, rad, tip, lh = arg("--spacing", 3.0), arg("--radius", 0.4), arg("--tip", 0.2), arg("--layer-height", 0.1)
+    pwsz.use_printer(HERE.parents[2] / "slicer/printers/anycubic_photon_mono_m7_pro.json", lh)
+    z = zipfile.ZipFile(src); names = pwsz.layer_names(z)
+    template = {n: z.read(n) for n in z.namelist() if not n.startswith("layer_images/")}
+    full = [pwsz.unrle(z.read(n)) for n in names]
+    pillars, missed = add_pillars(full, pwsz.PX, pwsz.PY, gap, rad, tip, lh)
     blobs = [pwsz.rle(f) for f in full]
     areas = [float(np.float32(int(f.sum()) * pwsz.PX * pwsz.PY)) for f in full]
     info = pwsz.write_pwsz(dst, template, blobs, areas, json.loads(template["layers_controller.conf"]))
