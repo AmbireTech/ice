@@ -273,3 +273,18 @@ the bezel, 0.5 ml; the supports there stay, inside it; wells enclosed by the blo
 is fused to the corner, seam edge included, and has to be cut off and sanded. Layers 10-85 differ from J, no pixel
 of J removed. UVtools: 3 islands, 20 resin traps, 3 suction cups (J: 1; the two new ones are thin gaps between the
 block and the half, the larger 8.7 x 2.4 mm over layers 55-69). 27.7 ml. Not printed.
+
+## Plate M: J with a block that stops 1.5 mm under each half's start (2026-12-07)
+
+Print #20 (plate L, the fused block): "it looks better where the cube is", but a fused block is not usable. M is the
+same block stopping 1.5 mm short of the half, so only the tips of the 27 / 18 supports that stand there reach the
+part (0.55 mm at the contact, 0.84 mm at the block's top). What it tests: whether what helped in L was the stiffer
+footing or the fusing itself. It is a small change in footing: J's supports at the low corner are only about 4 mm
+tall already, so a corner as bad as J's would mean the fusing is what helped.
+
+    corner_block.py J/J_slab.pwsz J/in/profile M/M.pwsz --height 2.0 --gap 1.5
+
+The block's top follows the half's underside, which makes a pit facing the film; `--gap` cuts a 1.2 mm slot from each
+pit's floor to the block's side (one per block). Checked: layers 10-70 differ from J, no pixel removed, no block pixel
+with the half less than 1.5 mm above it, UVtools 3 islands / 18 resin traps / 1 suction cup (J's own), the same three
+mid-air starts as J, 27.6 ml. Not printed.

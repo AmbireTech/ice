@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""corner_block.py IN.pwsz PROFILE_DIR OUT.pwsz [--height 3.0] [--layer-height 0.1]: a solid pedestal under each half's start.
+"""corner_block.py IN.pwsz PROFILE_DIR OUT.pwsz [--height 3.0] [--gap 0] [--layer-height 0.1]: a solid pedestal under each half's start.
 
 Each half's lowest HEIGHT mm (its start, the low corner in the corner poses) gets a solid block under it, from the
 plate up to the half's own underside: every pixel under that part of the half is lit in every layer below the
-half's first layer there. The block is fused to the half and has to be cut off. It replaces nothing: the supports
+half's first layer there. With --gap 0 the block is fused to the half and has to be cut off; with --gap G it stops
+G mm under the half, and only the tips of the supports that stand there cross the gap. It replaces nothing: the supports
 that stand there stay, inside the block. The half's own layers come from PROFILE_DIR (placed model, as in
 stack_to_pwsz.py), and are checked to lie inside IN's layers before anything is written."""
 import json
@@ -22,10 +23,44 @@ sys.path.insert(0, str(HERE.parents[2] / "slicer"))
 import pwsz  # noqa: E402
 
 
+def fill_basins(h, foot):
+    """Priority flood: h with every basin (a pit shut in on all sides, open only toward the film) filled to its rim."""
+    import heapq
+    hf = np.where(foot, np.inf, -np.inf); heap = []
+    edge = foot & ~ndimage.binary_erosion(foot)
+    for y, x in zip(*np.nonzero(edge)):
+        hf[y, x] = h[y, x]; heapq.heappush(heap, (h[y, x], y, x))
+    while heap:
+        v, y, x = heapq.heappop(heap)
+        for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= yy < h.shape[0] and 0 <= xx < h.shape[1] and hf[yy, xx] == np.inf:
+                hf[yy, xx] = max(v, h[yy, xx]); heapq.heappush(heap, (hf[yy, xx], yy, xx))
+    return hf
+
+
+def vent(first, foot, width=1.2):
+    """Cut slots in the block's top so no pit in it is shut in: from each pit's floor straight to the nearest way out."""
+    slots = 0
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(round(width / 2 / pwsz.PX)) + 1, 2 * int(round(width / 2 / pwsz.PY)) + 1))
+    _, near = ndimage.distance_transform_edt(foot, sampling=(pwsz.PY, pwsz.PX), return_indices=True)
+    while slots < 8:
+        h = np.where(foot, first, 0).astype(float)
+        depth = np.where(foot, fill_basins(h, foot) - h, 0)
+        if depth.max() < 3:                                 # pits under 0.3 mm deep stay
+            break
+        y, x = np.unravel_index(depth.argmax(), depth.shape)
+        line = np.zeros(foot.shape, np.uint8)
+        cv2.line(line, (int(x), int(y)), (int(near[1][y, x]), int(near[0][y, x])), 1, 1)
+        slot = (cv2.dilate(line, ker) > 0) & foot
+        first[slot] = np.minimum(first[slot], first[y, x]); slots += 1
+    return slots
+
+
 def main():
     src, prof_dir, dst = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
     arg = lambda n, d: float(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d  # noqa: E731
     height, lh = arg("--height", 3.0), arg("--layer-height", 0.1)
+    gap = int(round(arg("--gap", 0.0) / lh))                # layers left open between the block's top and the half
     pwsz.use_printer(HERE.parents[2] / "slicer/printers/anycubic_photon_mono_m7_pro.json", lh)
     prof = json.loads((prof_dir / "profile.json").read_text())
     z = zipfile.ZipFile(src); names = pwsz.layer_names(z)
@@ -52,6 +87,8 @@ def main():
         wells = foot & ~band                                # enclosed by the block: filled up to the half's underside, so
         first[wells & (first == NONE)] = top                # no pocket of liquid resin is shut in (nothing above: to the band's top)
         first[~foot] = NONE
+        if gap:                                             # a block that stops short has a top that faces the film
+            print(f"{nm}: slots cut in the block's top to open its pits: {vent(first, foot)}")
         print(f"{nm}: wells inside the block's outline, filled: {wells.sum() * pwsz.PX * pwsz.PY:.1f} mm2, up to layer {int(first[wells].max()) if wells.any() else top}")
         ys, xs = np.nonzero(foot)
         blocks.append((win, first, nm))
@@ -66,7 +103,7 @@ def main():
             f = pwsz.unrle(raw); before = int((f > 0).sum())
             for win, first, _ in blocks:
                 v = f[win[1]:win[3], win[0]:win[2]]
-                v[(first < NONE) & (first > k)] = v.max() if v.max() else 1
+                v[(first < NONE) & (first - gap > k)] = v.max() if v.max() else 1
             raw = pwsz.rle(f); added += (int((f > 0).sum()) - before) * pwsz.PX * pwsz.PY * lh
             areas.append(float(np.float32(int((f > 0).sum()) * pwsz.PX * pwsz.PY)))
         else:
