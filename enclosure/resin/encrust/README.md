@@ -311,3 +311,12 @@ Checked: N differs from the delivered K in `layers_controller.conf` (zup_speed o
 and the time estimate; every layer image and every zip header is K's. UVtools reads lift 4 mm at 60 mm/min and lists
 2 islands (K's: the bezel's north hook and one pixel), 31 resin traps, 1 suction cup. Not printed; K's pose has not
 been printed either.
+
+## Plate O: N at 2.0 s (2026-12-07)
+
+Print #21 (plate N): "pretty amazing", still a bit crooked at places, falls into place when snapped together. The
+owner's next step: slightly more exposure. O is N with the normal exposure at 2.0 s instead of 1.8 s
+(`set_exposure.py N/N.pwsz O/O.pwsz --exposure 2.0`; the 15 transition layers run 23.56 .. 3.44 s). The log's
+earlier exposures: 2.1 s up to print 10, 1.8 s from print 11, which also moved the fits. Checked: only the exposure
+times, one number in the resin file and the time estimate differ from N; UVtools reads 2 s, lift 4 mm at 60 mm/min.
+Not printed.
