@@ -1,0 +1,100 @@
+# The pulls near the edges: what was seen, what was tried
+
+Written 2026-12-07 for the research into why they happen. `prints.md` is the record of each print in the
+owner's words; this file pulls the warp history out of it and adds what was measured and what was guessed.
+Nothing here explains the pulls: no explanation has been tested to a conclusion.
+
+## The defect
+
+Every print of the case, on both printers, has edges that should be straight and are not. The owner's
+words over time: "edge warp", "the curl on each half's edge nearest the build plate", "crooked straight
+edges", "the wall is clearly pulled toward its support", "pulls near edges of the print". It is local:
+it starts near a corner or an edge and fades, and the rest of the part is fine. It is there as the part
+comes out of the printer, before the wash and the post-cure (owner, print 14). Since print 21 the two
+halves are "almost perfect" when snapped together, except a few places where one half is visibly larger
+and a nail catches, and "some pulls near edges".
+
+The owner's own reading (print 17, for every print): supports pull the flat edges that grow upward from
+them into themselves; orientation and supports are not being done right.
+
+## The part and the process
+
+- Two halves of a 53.8 x 92.8 mm case with rounded corners: the front (bezel, 5.3 mm tall, a frame
+  round a 48 x 85 mm display opening) and the back (shell, 8 mm tall, a 2.5 mm floor with a rim wall).
+  They snap together rim to rim, flush, both outlines the same to 0.001 mm in the model.
+- The back's floor has a recess for the battery pack 1.6 mm deep across the full width (29 mm long), and
+  in it a window for the pack's connector (21.6 x 15.6 mm). Round the window the floor is 0.9-1.3 mm.
+  Wall openings: USB-C at the joystick end of the back, the airgap switch's on one long side of both halves.
+- Anycubic Photon Mono M7 Pro (16.8 x 24.7 um pixels, nFEP film, lifts straight up) for all but a few
+  prints; Elegoo Saturn 4 Ultra 16K (releases by tilting the vat) for the rest. Anycubic ABS-Like resin.
+- 0.1 mm layers, 1.8 s (2.1 s up to print 10), bottom 25 s x 3, 15 transition layers, light-off delay
+  0.5 s, lift 4 mm at 2.67 mm/s then 3 mm at 15 mm/s (1.0 mm/s for the first stage in print 21).
+  Shrinkage compensation X, Y 100.9 %, Z 100.5 % since print 11.
+- Supports: tips 0.55-0.7 mm at the contact, widening to a 1.16 mm shaft over 2 mm. Since print 14 one
+  solid 1 mm slab under each half's outline instead of a raft.
+- Wash, supports off before the post-cure, post-cure about 4 min.
+
+## Print by print
+
+| Print | What changed | What the owner saw of the warp |
+|---|---|---|
+| 7, 10 | Owner's CHITUBOX slices, 2.1 s, each half tilted with one long edge toward the plate | The same type of edge warp as the later prints (said on 3 Dec). 10 also bent along the back's whole length, after the post-cure |
+| 11 | 1.8 s, more tilt, more compensation | "Came out perfect"; the curl on each half's edge nearest the build plate still there |
+| 12 | The same pose sliced with Encrust, contacts 256 / 288 | Warped on the bezel round the joystick and on the back round the camera: on each half the end nearest the build plate |
+| 14 | Dense supports under the lower 25 mm (contacts 323 / 372), 1 mm slab | Still warped on the same edge. "More support does not solve the warp." Oversupported bottom looks very bad; the unsupported top came out slopped |
+| 15 | 0.05 mm layers | Still the same warp, seemingly less on the back |
+| 16 | The same slice on the Elegoo | Much less of a warp toward the build plate, still some non-straight edge; later: crooked in all sorts of ways, snap-fits worse than the Anycubic |
+| 17 | Each half rolled 35 deg so a corner is lowest (contacts 107 / 122) | One half failed. On the other: fewer defects; the airgap switch's wall clearly pulled toward its support |
+| 18 | Standing on a corner: rolled 45 deg, leaned 10 deg past vertical, outside looking down, few supports (28 / 42), none on the rim | Almost nothing crooked. Corners of the two halves do not meet (two or three of four): one half's edge sits further in or out |
+| 19 | Flat on the plate, no supports on the part | Quite warped and completely not to size. Shelved |
+| 20 | 18 plus a solid block fused under each half's lowest 2 mm | Looks better where the block is. Minor warps. Pulled toward the supports at the USB-C or the airgap opening. Split along the pack connector's window |
+| 21 | Both halves on the same corner, first lift stage 1.0 mm/s, no block | "Pretty amazing", a bit crooked at places, falls into place when snapped. A few places where one half is visibly larger. Some pulls near edges |
+
+Owner, 4 Dec, on all prints up to 16: the same exact crooked straight edges regardless of printer and
+exposure; the overexposed one a bit better; it was always like this, not only since the agent's slices.
+
+## What moved it and what did not
+
+- **Did not move it:** exposure 2.1 -> 1.8 s, layer height 0.1 -> 0.05 mm, more supports (14), the slicer
+  (CHITUBOX or Encrust).
+- **Moved its place:** the pose. In the edge-down poses it sat at each half's end nearest the plate; in
+  the corner poses near the low corner and at single supports under wall openings.
+- **Reduced it:** the corner pose with few supports (18), the fused block locally (20), and the last
+  print (21), which changed two things at once (both halves on the same corner, slower lift), so which
+  of the two helped is not known. The Elegoo reduced the warp toward the plate but not the crookedness.
+- **Never varied:** resin, resin temperature, light-off delay and other rest times, support tip size,
+  anti-aliasing, the post-cure schedule (only its length), printing with a different film tension.
+
+## Measured on the files (not on prints)
+
+- In every pose the reported warp is where the half begins: its first millimetres above the supports.
+- Shallow start patches (surface within 35 deg of horizontal at the start): 6-9 mm2 in print 11's pose,
+  40-51 mm2 at the low corner in the corner poses.
+- At the low corner the supports are only about 4 mm tall (27 and 18 of them); the single supports under
+  the back's wall openings were 80 mm tall 1.16 mm columns in prints 18 and 20, 24-33 mm in print 21.
+- The compensation is applied along the plate's axes, so a tilted half gets a small skew (3.9 mrad in the
+  corner poses, the same on both halves).
+
+## Explanations tried, none settled
+
+1. *Thin first skin on supports that give under the peel and the shrinkage.* The fused block (20) looked
+   better where it was, which fits, but the supports there were only 4 mm tall, so stiffness alone is a
+   weak story. A block that stops 1.5 mm short (plate M) was built to split the two and not printed.
+2. *Peel force.* Slower lift came with print 21, the best so far, together with a pose change. The file
+   has the printer's `intelli_mode` on: whether it follows the file's speed is not known.
+3. *Start-corner effects landing on opposite corners of the two halves.* Reason for the same-corner pose
+   (21). Not separated from 2.
+4. *Cure-through thickening the surfaces that face the plate.* Never tested.
+5. *The model.* Ruled out for the outlines (they coincide); the thin floor round the pack window is the
+   model and split twice (prints 1 and 20).
+
+## Troubles on the way
+
+- Print 13 was scrapped by the slicing agent's error (support towers with their feet in mid-air).
+- Print 17: one half did not come out at all.
+- The flat pose (19) was recommended without evidence that it could print to size, and did not.
+- Three plates were built past the agreed three alternatives (K, L, M); the block (20) hid the snap fit
+  and has to be cut off, so it is not a way to print the case.
+- The agent counted "three bad corners" from a colleague's message as if it had established it, and
+  leaned on a size difference that could not be local.
+- Prints 20 and 21 each changed more than the minimum, so their results do not single out one cause.
