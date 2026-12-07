@@ -93,8 +93,8 @@ exposure; the overexposed one a bit better; it was always like this, not only si
 - Print 13 was scrapped by the slicing agent's error (support towers with their feet in mid-air).
 - Print 17: one half did not come out at all.
 - The flat pose (19) was recommended without evidence that it could print to size, and did not.
-- Three plates were built past the agreed three alternatives (K, L, M); the block (20) hid the snap fit
-  and has to be cut off, so it is not a way to print the case.
+- The agreed three alternative plates were I, J and K; L, M, N and O came after them. The block (20) hid
+  the snap fit and has to be cut off, so it is not a way to print the case.
 - The agent counted "three bad corners" from a colleague's message as if it had established it, and
   leaned on a size difference that could not be local.
 - Prints 20 and 21 each changed more than the minimum, so their results do not single out one cause.
