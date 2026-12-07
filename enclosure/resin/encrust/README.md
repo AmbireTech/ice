@@ -288,3 +288,26 @@ The block's top follows the half's underside, which makes a pit facing the film;
 pit's floor to the block's side (one per block). Checked: layers 10-70 differ from J, no pixel removed, no block pixel
 with the half less than 1.5 mm above it, UVtools 3 islands / 18 resin traps / 1 suction cup (J's own), the same three
 mid-air starts as J, 27.6 ml. Not printed.
+
+## Plate N: K with a slower lift (2026-12-07)
+
+After print #20 (split along the pack connector's window, minor warps, a pull toward the supports at one of the
+wall openings) the owner asked for a change of orientation within the corner style, or of the lift or exposure.
+
+- **Pose: K's** (both halves on their south-west corner). Besides K's own reason (whatever depends on the height
+  above the start lands on the same place of both halves), it puts the back's two wall openings low: their supports
+  touch at 24-33 mm, against 80 and 81 mm in J and L, where each was a single 1.2 mm column.
+- **Lift: 4 mm at 1.0 mm/s** instead of 2.67 mm/s (`set_lift.py K/v2/K_slab.pwsz N/N.pwsz --speed 1.0`), layers
+  3-1023. Every print so far had 2.67 mm/s, so the log holds no evidence on it; the only hint is print #16 (the
+  Saturn, which releases by tilting the vat: much less warp from the same slice). The second stage (3 mm at 15 mm/s),
+  the way down, the bottom layers and the exposure are unchanged. The file has `intelli_mode` 1: whether the
+  printer follows the file's speeds is not known.
+
+Not addressed: the split. The floor is thinnest around the window (1.0-1.3 mm in the 2 mm between its south edge and
+the recess's step, 0.9 mm in the strip at x 37-43), which is the model, not the pose; the window sits at mid height
+in every corner pose.
+
+Checked: N differs from the delivered K in `layers_controller.conf` (zup_speed only), the resin file (two numbers)
+and the time estimate; every layer image and every zip header is K's. UVtools reads lift 4 mm at 60 mm/min and lists
+2 islands (K's: the bezel's north hook and one pixel), 31 resin traps, 1 suction cup. Not printed; K's pose has not
+been printed either.
