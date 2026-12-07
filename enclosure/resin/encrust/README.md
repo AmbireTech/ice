@@ -258,3 +258,18 @@ in print 11's pose it was 1.0090 across and 1.0058 along.
 
 `flat_inputs.py --turn` lays the flat halves along the plate's x; `goo_pillars.py` is `flat_pillars.py` for a
 `.goo` (both written for a flat plate for the Saturn, which was not delivered).
+
+## Plate L: J with a solid block under each half's start (2026-12-07)
+
+The owner's reports put the warp, on every print, where each half begins: the end nearest the build plate in the
+edge-down poses (11, 12, 14, 15; less on the Elegoo, 16), the low corner in J (18). Exposure, layer height, support
+density and the slicer did not move it. Untested reading: the first few millimetres are a thin skin on thin support
+columns that give under the peel and the cure shrinkage, while everything higher grows on a stiff body.
+
+Plate L tests that with one change to J's delivered file: `corner_block.py J/J_slab.pwsz J/in/profile L/L3.pwsz
+--height 2.0` lights every pixel under each half's lowest 2 mm in every layer below the half's first layer there,
+so the low corner grows out of a solid block that stands on the slab (footprint 69 mm2 under the back, 55 mm2 under
+the bezel, 0.5 ml; the supports there stay, inside it; wells enclosed by the block's outline are filled). The block
+is fused to the corner, seam edge included, and has to be cut off and sanded. Layers 10-85 differ from J, no pixel
+of J removed. UVtools: 3 islands, 20 resin traps, 3 suction cups (J: 1; the two new ones are thin gaps between the
+block and the half, the larger 8.7 x 2.4 mm over layers 55-69). 27.7 ml. Not printed.
