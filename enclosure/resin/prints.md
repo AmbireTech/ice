@@ -53,3 +53,8 @@ Before #12, on 2026-12-03, the first Encrust plate (a `2026-12-02` file: the sam
 coupon in the plate's corner, written before the container fixes of `49159e8` and `9b8d1ab`) detached from the
 build plate almost at once: a little stayed on the plate, most on the vat's film. #12 changed both the
 container and the coupon, so which one caused it is not known.
+
+Owner, 2026-12-08: the printer's intelligent mode is on. Every `.pwsz` so far also carries `intelli_mode` 1 (it
+comes from the owner's CHITUBOX reference). Anycubic describes the feature as adjusting the lift for each layer by
+itself, so the lift written in the settings column (and possibly the rest time) may not be what the Anycubic ran,
+on any print, the 1.0 mm/s of #21 included.

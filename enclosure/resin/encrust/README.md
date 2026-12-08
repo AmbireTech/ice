@@ -320,3 +320,10 @@ owner's next step: slightly more exposure. O is N with the normal exposure at 2.
 earlier exposures: 2.1 s up to print 10, 1.8 s from print 11, which also moved the fits. Checked: only the exposure
 times, one number in the resin file and the time estimate differ from N; UVtools reads 2 s, lift 4 mm at 60 mm/min.
 Not printed.
+
+## Plate P: N with the intelligent mode off (2026-12-08)
+
+The owner confirmed that the printer's intelligent mode is on; Anycubic describes it as adjusting the lift per
+layer by itself (see `../pulls-research.md`). P is the plate of print #21 with the file's `intelli_mode` set to 0
+(`set_intelli.py N/N.pwsz P/P.pwsz --mode 0`): one number in the resin file differs, nothing else. Whether the file's
+flag or the printer's own switch decides is not known, so the switch on the printer has to be off too. Not printed.

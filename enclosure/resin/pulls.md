@@ -81,7 +81,8 @@ exposure; the overexposed one a bit better; it was always like this, not only si
    better where it was, which fits, but the supports there were only 4 mm tall, so stiffness alone is a
    weak story. A block that stops 1.5 mm short (plate M) was built to split the two and not printed.
 2. *Peel force.* Slower lift came with print 21, the best so far, together with a pose change. The file
-   has the printer's `intelli_mode` on: whether it follows the file's speed is not known.
+   has the printer's `intelli_mode` on, and the owner confirmed (8 Dec) that intelligent mode is on at the
+   printer: whether it follows the file's speed is not known.
 3. *Start-corner effects landing on opposite corners of the two halves.* Reason for the same-corner pose
    (21). Not separated from 2.
 4. *Cure-through thickening the surfaces that face the plate.* Never tested.
