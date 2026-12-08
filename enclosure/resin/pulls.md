@@ -119,3 +119,29 @@ temperature, and the resin.
   the plate, and a small piece near a standoff hole by the USB-C broke off. Its settings were the Anycubic's (0.1 mm
   layers at 1.8 s); the only earlier Elegoo prints with a result were at 0.05 mm layers (1.8 s and 2.3 s).
 
+
+## What print 22 adds (2026-12-08; readings, none tested)
+
+Measured on the failed plate's file: layers 0-9 are the two slabs, 1930-2130 mm2 of solid each (3485-3867 mm2 lit).
+From layer 10 the lit area drops thirtyfold to 100-130 mm2 in 40-80 support shafts of 1-5 mm2, and that is all
+that holds the halves for the next 4 mm. No later layer has a piece over 190 mm2. Layers 3-9 are slab layers that
+use the normal lift (4 mm, then 3 mm at 15 mm/s), not the bottom layers' lift.
+
+1. **The printer, not the file, has set the release on every Anycubic print up to 21.** Intelligent release was
+   on; print 22 is the first where the file's lift ran, and it failed. So lift height and speed were never a
+   variable we controlled, and print 21's improvement cannot be credited to the 1.0 mm/s in its file: the
+   same-corner pose is the change that certainly ran.
+2. **The slab is what a fixed lift is least likely to release.** A 2000 mm2 solid needs the longest film travel;
+   if it has not let go in the first 4 mm, the second stage pulls it at 15 mm/s. A half left in the vat fits the
+   slab tearing off the plate there; it would not fit if the half in the vat has its supports and part of the case
+   on it (then it failed later, at the supports). Which it was is not known.
+3. **A cause not considered before: the adaptive release itself.** Anycubic describes it as adjusting the lift
+   "according to the model shape". The owner's latest description of the pulls is "where the shell starts/stops
+   abruptly", which is where the layer's shape changes abruptly. If the lift is chosen from the shape or the force
+   of the layers before, the first layers of every new region get a lift meant for something else. It would explain
+   why exposure, layer height, support count and the slicer did not move the pulls, why they follow the pose, and
+   why the tilting Elegoo differs. Nothing measures it yet. The test is a file that prints with intelligent release
+   off: a fixed, slow, tall lift, the slab layers given their own.
+4. **Exposure.** The Elegoo print at 0.1 mm and 1.8 s was very fragile; the maker's profile for this resin is 2 s at
+   0.05 mm; the owner found the overexposed print "a bit better". The fresh layers may simply be too soft for
+   whatever the release does to them. Plate O (2.0 s) is the first step; the research suggests 2.2-2.5 s.
