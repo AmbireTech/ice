@@ -327,3 +327,17 @@ The owner confirmed that the printer's intelligent mode is on; Anycubic describe
 layer by itself (see `../pulls-research.md`). P is the plate of print #21 with the file's `intelli_mode` set to 0
 (`set_intelli.py N/N.pwsz P/P.pwsz --mode 0`): one number in the resin file differs, nothing else. Whether the file's
 flag or the printer's own switch decides is not known, so the switch on the printer has to be off too. Not printed.
+
+## Plate N for the Saturn (2026-12-08)
+
+The owner asked for the latest print's plate on the Elegoo, to be counted as "20-elegoo" (in `prints.md` the
+Anycubic twin is #21, plate N; #20 is the cube print). As for H: the shell and its points moved 9.5 mm toward the
+bezel (`K/sat_in`, `K/sat_stage`, from K's stage `base2`), then
+`SATURN_RESIN=encrust/resin_saturn_print11.toml make_goo.sh K_saturn K/sat_in K/sat_stage -1.23 -4.05 N.goo` and
+`goo_slab.py N.goo N_slab.goo --layers 10`: 0.1 mm layers, 1.8 s, bottom 25 s x 3, 15 transition layers, as the
+Anycubic file; the lift fields mean nothing on this printer (it tilts the vat). All 42 / 28 points stood, none moved.
+Checked with our own `.goo` reader against the Anycubic plate at 16 heights: lit area within 0.6 %, each half's
+shape overlaps at 0.96-1.00 turned 180 degrees (same handedness; under 0.8 for every mirror image), no grey pixels,
+lit box x 3.8-207.9 of 211.68 mm. UVtools: 1 island (the bezel's north hook), 21 resin traps, 1 suction cup, as K.
+The header's volume and time describe the file without the slab. No Encrust `.goo` of a corner pose has been
+printed. Delivered as `2026-12-08 N same corner saturn.goo`.
