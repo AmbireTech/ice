@@ -99,3 +99,11 @@ exposure; the overexposed one a bit better; it was always like this, not only si
 - The agent counted "three bad corners" from a colleague's message as if it had established it, and
   leaned on a size difference that could not be local.
 - Prints 20 and 21 each changed more than the minimum, so their results do not single out one cause.
+
+## Owner's decision, 2026-12-08
+
+No sacrificial starter or block: "we still have pulls where the shell starts/stops abruptly like where the airgap
+opening is... the solution has to be resin or printer settings". So the pulls are not only at the low corner: they
+sit wherever the wall starts or stops abruptly. Rows 1, 7 (the web in the openings) and 13 of the research's ranked
+changes are out; what is left is the printer's intelligent mode, rest and wait times, lift, exposure, vat
+temperature, and the resin.
