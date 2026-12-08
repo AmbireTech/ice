@@ -107,3 +107,15 @@ opening is... the solution has to be resin or printer settings". So the pulls ar
 sit wherever the wall starts or stops abruptly. Rows 1, 7 (the web in the openings) and 13 of the research's ranked
 changes are out; what is left is the printer's intelligent mode, rest and wait times, lift, exposure, vat
 temperature, and the resin.
+
+## Prints 20-elegoo and 22 (reported after 2026-12-08)
+
+- **Intelligent release off on the Anycubic (22):** the plate that printed fine as #21 failed entirely, one half
+  left in the vat, the other partial. So the printer's intelligent release is doing something this plate needs, and
+  the lift written in the files (4 mm, then 3 mm) has never been shown to work on its own. Turning it off was the
+  slicing agent's first recommendation after the research; it cost a print. Whether the failure came from the
+  printer's switch, from the file's flag, or from the 1.0 mm/s lift now actually running is not known.
+- **The same plate on the Elegoo (20-elegoo):** printed, but felt very fragile; supports broke as the print came off
+  the plate, and a small piece near a standoff hole by the USB-C broke off. Its settings were the Anycubic's (0.1 mm
+  layers at 1.8 s); the only earlier Elegoo prints with a result were at 0.05 mm layers (1.8 s and 2.3 s).
+
