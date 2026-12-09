@@ -376,3 +376,20 @@ get off the plate, too little and it lets go. R replaces Q (Q was not printed an
 Checked as Q; UVtools reads bottom 4 x 35 s, bottom lift 6 + 6 mm at 60 mm/min, lift 4 + 4 mm at 120 mm/min. Time
 estimate 2.9 h. To be printed with Intelligent Release and Off Compensation both unticked. Not printed.
 
+
+## Plate R for the Saturn (2026-12-09)
+
+The owner: "do the exact same for the elegoo". K's Saturn staging (as "Plate N for the Saturn") with
+`resin_saturn_nfep.toml`, which is R's settings: 2.2 s, bottom 4 x 35 s, 15 transition layers, rest 2 s, bottom 30 s.
+
+    SATURN_RESIN=encrust/resin_saturn_nfep.toml BOTTOM_REST=30 make_goo.sh R_saturn K/sat_in K/sat_stage -1.23 -4.05 R.goo
+    goo_slab.py R.goo R_slab.goo --layers 10;  goo_bottom_rest.py R_slab.goo 30 2.0
+
+Encrust writes a `.goo` that rests by wait times, with the wait after the retract at 0 on normal layers: the 2 s
+light-off delay it also writes is then not what the layers wait (UVtools read "WaitTimeBeforeCure: 0").
+`goo_bottom_rest.py` takes a third argument now and sets the normal layers' wait too. The same was true of
+`2026-12-08 N same corner saturn.goo` (print 20-elegoo): its normal layers carried a 0 s wait, not 0.5 s. R's lift
+settings have no counterpart: the Saturn tilts the vat and its release is preset. Checked: all 1024 layer images
+equal N's Saturn file (which was compared with the Anycubic plate); per-layer records read 35 s / 30 s rest on
+layers 0-3, the ramp 32.95 .. 4.25 s, then 2.2 s with 2 s rest; UVtools and Encrust's reader agree; UVtools: 1 island,
+21 resin traps, 1 suction cup. Delivered as `2026-12-09 R nfep profile saturn.goo`. Not printed.
