@@ -341,3 +341,19 @@ shape overlaps at 0.96-1.00 turned 180 degrees (same handedness; under 0.8 for e
 lit box x 3.8-207.9 of 211.68 mm. UVtools: 1 island (the bezel's north hook), 21 resin traps, 1 suction cup, as K.
 The header's volume and time describe the file without the slab. No Encrust `.goo` of a corner pose has been
 printed. Delivered as `2026-12-08 N same corner saturn.goo`.
+
+## Plate Q: N's layers with Anycubic's nFEP profile, for intelligent release off (2026-12-09)
+
+Print #22 (N's plate with intelligent release off) failed entirely. Anycubic's own profiles for this resin
+(`../pulls.md`, "Anycubic's own profiles against our file") differ from ours in every setting that holds a print on
+the plate and releases it. Q is K's layers with those values, for printing with intelligent release off:
+
+    set_settings.py K/v2/K_slab.pwsz Q/Q.pwsz --exposure 2.2 --bottom 5,35 --rest 2.0 --bottom-rest 30 --down 6 --lift 8,2
+
+Exposure 2.2 s (Anycubic's value for 0.1 mm layers), bottom 5 x 35 s, rest 2 s (bottom 30 s), one lift stage of 8 mm
+(all as its nFEP profile) at 2 mm/s instead of its 6 mm/s (slower on purpose: the 2000 mm2 slabs, and the owner's
+own "slow-lift 2mms rest1.5s" file of November). The unused two-stage table says the same motion, so no 15 mm/s
+stage is left in the file. `intelli_mode` stays 1, as in Anycubic's profiles and every file that has printed; the
+printer's switch is what turns intelligent release off. Checked: only the settings entries differ from K, the layer
+images and zip headers are K's; UVtools reads 2.2 s, bottom 5 x 35 s, rests 2 / 30 s, lift 4 + 4 mm at 120 mm/min,
+retract 360 mm/min. Time estimate 2.9 h. Not printed.

@@ -145,3 +145,28 @@ use the normal lift (4 mm, then 3 mm at 15 mm/s), not the bottom layers' lift.
 4. **Exposure.** The Elegoo print at 0.1 mm and 1.8 s was very fragile; the maker's profile for this resin is 2 s at
    0.05 mm; the owner found the overexposed print "a bit better". The fresh layers may simply be too soft for
    whatever the release does to them. Plate O (2.0 s) is the first step; the research suggests 2.2-2.5 s.
+
+## Anycubic's own profiles against our file (2026-12-09)
+
+`resin/anycubic_photon_mono_m7_pro.pwsp` (Photon Workshop's configuration for this printer) holds 92 factory
+profiles, per resin and per film. For ABS-Like V2 it has two on nFEP (0.03 and 0.05 mm layers) and one at 0.1 mm
+(on ACF). Our settings descend from the owner's CHITUBOX profile and match none of them:
+
+| | Our files (prints 11-22) | Anycubic, ABS-Like V2 |
+|---|---|---|
+| Normal exposure at 0.1 mm | 1.8 s | 2.2 s (its only 0.1 mm profile; 1.8 s is its value for 0.05 mm) |
+| Bottom layers | 3 x 25 s | 5 x 35 s on nFEP (5 x 28 s on ACF) |
+| Rest before exposure | 0.5 s | 2.0 s on nFEP (0 s on ACF at 0.05 mm) |
+| Rest on the bottom layers | 5 s | 30 s |
+| Lift | 4 mm, then 3 mm at 15 mm/s | one stage, 8 mm at 6 mm/s |
+
+Every profile carries the same cure curve (depth = 197.78 x ln(9000 x t) - 1803.2 um at 25 C, safety 1.6). It is
+generic, not measured for this resin, but Anycubic's 0.03 mm and 0.1 mm profiles sit on it at 1.6 x the layer. By
+it, 1.8 s gives 114 um: 1.14 x a 0.1 mm layer (2.0 s: 1.35 x; 2.1 s: 1.44 x; 2.2 s: 1.54 x; 2.3 s: 1.62 x). So
+since print 11 each layer has been cured barely deeper than its own thickness. The 2.0 s of plate O had no such
+basis: it was picked as a step between 1.8 and the 2.1 of the earlier prints.
+
+Reading of print 22 with this: with intelligent release off the printer ran our numbers, which are weak in every
+row of the table at once: the least bottom exposure and bottom rest under a 3500 mm2 slab, a short lift with a fast
+second stage, the least normal exposure. With intelligent release on, the printer's own lift covered for that.
+Which row failed the print is not known.
