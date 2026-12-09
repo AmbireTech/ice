@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambire Ice v4 assembly</title>
+<link rel="icon" href="data:image/svg+xml;base64,__LOGO__">
+<style>
+/* Ambire's colours (docs/v4/index.html): dark, Violet for structure, Volt on the one call to action, Heat for what is open.
+   System fonts only: the page asks the network for nothing. */
+:root {
+  --bg: #0c0d11; --panel: #14151b; --view: #0f1016; --line: #2a2c38; --text: #eef1fa; --muted: #9ca2ba; --faint: #6c7189;
+  --violet: #af50ff; --purple: #6000ff; --volt: #d7ff00; --on-volt: #101114; --heat: #fe4648; --ok: #2fbf71;
+  --display: "Poppins", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 16px/1.5 var(--body); }
+code { font: .88em var(--mono); background: #1c1d26; padding: .08em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+b, strong { font-weight: 650; }
+
+/* One step per slide: the text on the left, the pictures on the right. Each <article> holds both; its two halves are
+   placed straight into the page's grid (display: contents), so without scripts, or on paper, the same markup reads as
+   one long document. */
+.js body { display: grid; grid-template-columns: minmax(380px, 42%) 1fr; grid-template-rows: auto 1fr auto; height: 100dvh; overflow: hidden; }
+.head { grid-area: 1 / 1; padding: 26px 36px 0; border-right: 1px solid var(--line); }
+.foot { grid-area: 3 / 1; padding: 14px 36px 24px; border-right: 1px solid var(--line); }
+.js article.step { display: contents; }
+.js article.step[hidden] { display: none; }
+.copy { grid-area: 2 / 1; padding: 22px 36px 26px; border-right: 1px solid var(--line); overflow-y: auto; min-height: 0; }
+.figs { grid-area: 1 / 2 / 4 / 3; background: var(--view); overflow-y: auto; min-height: 0; padding: 28px; display: flex; flex-direction: column; gap: 22px; align-items: center; }
+.figs > figure:only-child { margin-block: auto; }
+
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand img { height: 30px; width: auto; display: block; }
+.brand span { font: 700 12px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding-left: 14px; border-left: 1px solid var(--line); }
+.chapters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.chapters button {
+  border: 1px solid var(--line); background: transparent; color: #c9cee0; font: 700 11px/1 var(--display);
+  letter-spacing: .08em; text-transform: uppercase; padding: 8px 11px; cursor: pointer; transition: .2s; flex: 1 1 auto; white-space: nowrap;
+}
+.chapters button:hover { color: var(--violet); border-color: var(--violet); }
+.chapters button[aria-current="true"] { background: var(--violet); border-color: var(--violet); color: #14061f; }
+
+.chap { font: 700 12px/1.3 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--violet); }
+.num { margin-top: 16px; display: flex; gap: 12px; align-items: baseline; font: 700 13px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.num .opens { color: var(--heat); letter-spacing: .08em; }
+h1 { margin: 8px 0 0; font: 650 clamp(26px, 2.5vw, 38px)/1.05 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.lede { margin: 16px 0 0; color: var(--muted); max-width: 38em; }
+.sec { margin-top: 22px; max-width: 40em; }
+.sec h2 { margin: 0 0 8px; font: 700 12px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.sec ul, .sec ol { margin: 0; padding-left: 1.35em; }
+.sec li { margin: 6px 0; }
+.sec.do ol { font-size: 17px; }
+.sec.do li::marker { color: var(--violet); font-weight: 700; }
+.sec.ok ul { list-style: none; padding-left: 0; }
+.sec.ok li { padding-left: 28px; position: relative; }
+.sec.ok li::before { content: ""; position: absolute; left: 0; top: .3em; width: 14px; height: 14px; border: 2px solid var(--ok); border-radius: 3px; }
+.sec.bad { border-left: 2px solid var(--line); padding-left: 14px; color: #d3d7e6; }
+.sec.open { border: 1px solid color-mix(in srgb, var(--heat) 55%, transparent); background: color-mix(in srgb, var(--heat) 7%, transparent); border-radius: 8px; padding: 14px 16px; }
+.sec.open h2 { color: var(--heat); }
+.sec.open ul { list-style: none; padding-left: 0; }
+.tag { font: 700 11px/1 var(--mono); letter-spacing: .06em; color: var(--heat); border: 1px solid var(--heat); border-radius: 4px; padding: 2px 5px; margin-right: 8px; vertical-align: .1em; }
+.sec.src { color: var(--faint); font-size: 13.5px; }
+.sec.src ul { list-style: none; padding-left: 0; }
+.sec.src li { margin: 3px 0; }
+
+figure { margin: 0; width: min(100%, 640px); }
+figcaption { margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+figure.img img { display: block; max-width: 100%; max-height: 62vh; margin: 0 auto; }
+figure.need .ph {
+  border: 2px dashed #4a4d60; border-radius: 10px; min-height: 150px; padding: 22px 24px; display: flex; flex-direction: column;
+  justify-content: center; gap: 8px; color: var(--muted); background: repeating-linear-gradient(135deg, transparent 0 14px, rgba(255,255,255,.018) 14px 28px);
+}
+figure.need .ph b { font: 700 11px/1 var(--mono); letter-spacing: .14em; color: var(--volt); }
+
+/* the board maps (build.py draws them from the board file): units are millimetres */
+svg.map { display: block; width: 100%; height: auto; max-height: 78vh; }
+.map text { font: 2.15px var(--body); fill: var(--muted); }
+.map .ttl { font: 700 2.3px var(--display); letter-spacing: .12em; fill: var(--text); }
+.map .cmp { font: 700 2px var(--display); letter-spacing: .1em; fill: var(--faint); }
+.map .lbl { fill: var(--text); }
+.map .pcb { fill: #1c1d26; stroke: #4a4d60; stroke-width: .25; }
+.map .cut { fill: var(--view); stroke: #4a4d60; stroke-width: .25; }
+.map .hole { fill: var(--view); stroke: #6c7189; stroke-width: .25; }
+.map .part { fill: #2a2c38; stroke: #565a70; stroke-width: .18; }
+.map .ghost { fill: none; stroke: #6c7189; stroke-width: .18; stroke-dasharray: .9 .6; }
+.map .hl { fill: color-mix(in srgb, var(--violet) 22%, transparent); stroke: var(--violet); stroke-width: .3; }
+.map .lane { fill: color-mix(in srgb, var(--violet) 10%, transparent); stroke: var(--violet); stroke-width: .18; stroke-dasharray: .9 .6; }
+.map .warn { fill: color-mix(in srgb, var(--heat) 30%, transparent); stroke: var(--heat); stroke-width: .3; }
+.map .key { fill: color-mix(in srgb, var(--volt) 25%, transparent); stroke: var(--volt); stroke-width: .3; }
+.map .lead { fill: none; stroke: #8d93ab; stroke-width: .14; }
+.map .dot { fill: #8d93ab; }
+
+.bar { display: flex; gap: 3px; margin-bottom: 14px; }
+.bar span { flex: 1; height: 3px; background: var(--line); cursor: pointer; }
+.bar span.done { background: color-mix(in srgb, var(--violet) 45%, var(--line)); }
+.bar span.on { background: var(--violet); }
+.bar span.gap { margin-left: 8px; }
+.nav { display: flex; align-items: center; gap: 10px; }
+.nav button {
+  min-height: 44px; padding: 0 20px; font: 700 12px/1 var(--display); letter-spacing: .08em; text-transform: uppercase;
+  border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; transition: .2s;
+}
+.nav button:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); }
+.nav button.primary { background: var(--volt); border-color: var(--volt); color: var(--on-volt); }
+.nav button.primary:hover:not(:disabled) { filter: brightness(1.08); color: var(--on-volt); border-color: var(--volt); }
+.nav button:disabled { opacity: .3; cursor: default; }
+.count { margin-left: auto; color: var(--muted); font: 700 13px/1 var(--display); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+
+/* no scripts: one long document */
+html:not(.js) .foot, html:not(.js) .chapters { display: none; }
+html:not(.js) body { max-width: 900px; margin: 0 auto; }
+html:not(.js) .copy, html:not(.js) .head { border-right: 0; }
+html:not(.js) .figs { background: none; align-items: flex-start; }
+
+@media (max-width: 900px) {
+  .js body { display: block; height: auto; overflow: visible; }
+  .js article.step { display: block; }
+  .head, .copy, .foot { border-right: 0; padding-inline: 18px; }
+  .figs { padding: 18px; }
+  .foot { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); }
+}
+@media print {
+  :root { color-scheme: light; --bg: #fff; --view: #fff; --panel: #fff; --text: #111; --muted: #444; --faint: #666; --line: #bbb; }
+  .js body { display: block; height: auto; overflow: visible; }
+  .js article.step, .js article.step[hidden] { display: block; break-before: page; }
+  .foot, .chapters { display: none; }
+  .head, .copy { border: 0; }
+  .figs { background: none; }
+  .map .pcb, .map .part { fill: #f1f1f4; }
+  .map .cut, .map .hole { fill: #fff; }
+}
+</style>
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<header class="head">
+  <div class="brand"><img src="data:image/svg+xml;base64,__LOGO__" alt="Ambire"><span>Ice v4 · Assembly guide</span></div>
+  <nav class="chapters" id="chapters" aria-label="Chapters">__CHAPTERS__</nav>
+</header>
+__STEPS__
+<footer class="foot">
+  <div class="bar" id="bar"></div>
+  <div class="nav">
+    <button type="button" id="prev">← Back</button>
+    <button type="button" id="next" class="primary">Next →</button>
+    <span class="count" id="count"></span>
+  </div>
+</footer>
+<script>
+"use strict"
+// One <article class="step"> per slide, written by build.py from guide.md. index.html#3 opens step 3; #start and #after
+// open the two slides without a number. Arrow keys, Page Up/Down and the buttons step through.
+const steps = [...document.querySelectorAll("article.step")]
+const chips = [...document.querySelectorAll("#chapters button")]
+const bar = document.getElementById("bar")
+let idx = 0
+
+steps.forEach((s, i) => {
+  const d = document.createElement("span")
+  if (i && s.dataset.ch !== steps[i - 1].dataset.ch) d.className = "gap"
+  d.title = s.dataset.title
+  d.addEventListener("click", () => go(i))
+  bar.appendChild(d)
+})
+chips.forEach((b) => b.addEventListener("click", () => go(steps.findIndex((s) => s.dataset.ch === b.dataset.ch))))
+
+function fromHash() {
+  const key = decodeURIComponent(location.hash.slice(1))
+  return steps.findIndex((s) => s.dataset.key === key)
+}
+function go(i, { hash = true } = {}) {
+  idx = Math.max(0, Math.min(steps.length - 1, i))
+  steps.forEach((s, k) => { s.hidden = k !== idx })
+  const cur = steps[idx]
+  for (const pane of cur.children) pane.scrollTop = 0
+  chips.forEach((b) => b.setAttribute("aria-current", String(b.dataset.ch === cur.dataset.ch)))
+  ;[...bar.children].forEach((d, k) => { d.classList.toggle("on", k === idx); d.classList.toggle("done", k < idx) })
+  document.getElementById("count").textContent = `${idx + 1} / ${steps.length}`
+  document.getElementById("prev").disabled = idx === 0
+  document.getElementById("next").disabled = idx === steps.length - 1
+  if (hash && location.hash.slice(1) !== cur.dataset.key) history.replaceState(null, "", "#" + cur.dataset.key)
+}
+document.getElementById("prev").addEventListener("click", () => go(idx - 1))
+document.getElementById("next").addEventListener("click", () => go(idx + 1))
+addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("input, textarea")) return
+  if (["ArrowRight", "PageDown"].includes(e.key)) { e.preventDefault(); go(idx + 1) }
+  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(idx - 1) }
+})
+addEventListener("hashchange", () => { const i = fromHash(); if (i >= 0 && i !== idx) go(i, { hash: false }) })
+go(Math.max(0, fromHash()), { hash: false })
+</script>
+</body>
+</html>
