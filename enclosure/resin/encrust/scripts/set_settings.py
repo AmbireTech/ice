@@ -8,6 +8,9 @@
 --lift        one lift stage of this height and speed for every layer (multi_state_used 0, as Anycubic's own profiles);
               the unused two-stage table is set to the same motion in two halves, so no faster stage is left in the file
 --down        the speed of the way back down
+--bottom-lift MM,MM_PER_S,N  a taller or slower lift for the first N layers (a slab): the bottom stages of the two-stage
+              table and those layers' own rows. Which of the two the printer follows, if either, is not known; the
+              layers get the normal lift otherwise
 Changed: layers_controller.conf (exposure_time, zup_height, zup_speed per layer), the user resin in
 anycubic_photon_resins.pwsp, and the time estimate. Every layer image stays as it is. intelli_mode is left alone."""
 import io
@@ -60,11 +63,22 @@ def main():
             if n != 1:
                 raise SystemExit(f"resin file: {n} entries of {stage} under user_resins, expected 1")
         said.append(f"two-stage table: {h / 2:g} mm + {h / 2:g} mm at {v:g} mm/s, down {down:g} mm/s")
+    slab = None
+    if arg("--bottom-lift"):
+        bh, bv, bn = arg("--bottom-lift").split(","); slab = (float(bh), float(bv), int(bn)); down = get("zdown_speed")
+        for stage in ("bott_0", "bott_1"):
+            user, n = re.subn(rf'("{stage}": \{{\s*"down_speed": )[0-9.eE+-]+(,\s*"height": )[0-9.eE+-]+(,\s*"up_speed": )[0-9.eE+-]+',
+                              lambda m: f"{m.group(1)}{down!r}{m.group(2)}{slab[0] / 2!r}{m.group(3)}{slab[1]!r}", user)
+            if n != 1:
+                raise SystemExit(f"resin file: {n} entries of {stage} under user_resins, expected 1")
+        said.append(f"first {slab[2]} layers: lift {slab[0]:g} mm at {slab[1]:g} mm/s")
     for i, p in enumerate(paras):
         e = bt if i < bott else bt - (i - bott + 1) * (bt - exp) / (trans + 1) if i < bott + trans else exp
         p["exposure_time"] = float(np.float32(e))
         if arg("--lift"):
             p["zup_height"], p["zup_speed"] = h, v
+        if slab and i < slab[2]:
+            p["zup_height"], p["zup_speed"] = slab[0], slab[1]
     rest, brest, down = get("off_time"), get("bott_off_time"), get("zdown_speed")
     info = json.loads(z.read("print_info.json"))
     info["print_time"] = int(round(sum(p["exposure_time"] + p["zup_height"] / p["zup_speed"] + p["zup_height"] / down for p in paras)

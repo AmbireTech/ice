@@ -357,3 +357,22 @@ stage is left in the file. `intelli_mode` stays 1, as in Anycubic's profiles and
 printer's switch is what turns intelligent release off. Checked: only the settings entries differ from K, the layer
 images and zip headers are K's; UVtools reads 2.2 s, bottom 5 x 35 s, rests 2 / 30 s, lift 4 + 4 mm at 120 mm/min,
 retract 360 mm/min. Time estimate 2.9 h. Not printed.
+
+## Plate R: Q with the slab's own lift (2026-12-09)
+
+The owner, before printing Q: the slab is far bigger and more solid than what Anycubic's profiles are made for, so
+the lift and the exposure near the bottom deserve their own values; too much bottom exposure and the slab is hard to
+get off the plate, too little and it lets go. R replaces Q (Q was not printed and is out of the print folder):
+
+    set_settings.py K/v2/K_slab.pwsz R/R.pwsz --exposure 2.2 --bottom 4,35 --rest 2.0 --bottom-rest 30 --down 6 --lift 8,2 --bottom-lift 12,1,10
+
+- Bottom 4 x 35 s (Anycubic's layer count for 0.1 mm layers, its nFEP dose) instead of Q's 5; then the 15-layer ramp
+  down to 2.2 s, so the slab's last layer still gets 22.7 s.
+- The ten slab layers ask for a 12 mm lift at 1 mm/s, in their own rows of the layer table and in the two-stage
+  table's bottom stages. The file has `use_indivi_layerpara` 0, as every file so far: whether the printer follows
+  either is not known; if not, the slab layers get the normal 8 mm at 2 mm/s.
+- Everything else as Q: 2.2 s, rest 2 s / 30 s, 8 mm at 2 mm/s, down 6 mm/s, no fast stage anywhere.
+
+Checked as Q; UVtools reads bottom 4 x 35 s, bottom lift 6 + 6 mm at 60 mm/min, lift 4 + 4 mm at 120 mm/min. Time
+estimate 2.9 h. To be printed with Intelligent Release and Off Compensation both unticked. Not printed.
+
