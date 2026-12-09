@@ -1,93 +1,154 @@
-"""Builds index.html, the step-by-step assembly guide, from guide.md.
+"""Builds the animated assembly guide: models.js (the 3D parts) and index.html (the page).
 
-guide.md is the text: one slide per `### N. Title` step (and one per plain `## Title`), its `####` sections are the
-slide's blocks. page.html is the layout. The board maps are drawn here from the files the board and the case are built
-from, read only:
+page.html is the page: its layout, the STEPS list (each step's text, camera and animation) and the
+script that plays them. This script gives it what it draws, all read only:
 
-  board/wallet.kicad_pcb               where the connectors, pads and parts are (text parse, no KiCad needed)
-  docs/v4/enclosure/enclosure.json     where the case holds the glass and the camera's head; the screws
-  jig/frozen.json                      the programming pads and the three holes the jig was ordered for
+  docs/v4/enclosure/*.json             the case halves, the joystick's cap, the pack's tray (GLB), the
+                                       populated board and the pack (KiCad's 3D export), the z stack,
+                                       where the case holds the glass and the camera's head, the screws
+  board/wallet.kicad_pcb               where the connectors and the pack's pads are (text parse, no KiCad)
+  jig/out/base.stl, lid.stl            the programming jig's printed base and lid
+  jig/geometry.py, jig/jig.kicad_pcb   the jig's heights, its spring pins and the parts on its strip
+  scripts/newBoard.py                  the display's and the camera's flex dimensions (compared as text)
+  jig/frozen.json                      the programming pads and the three holes
 
-The board's frame is KiCad's: x east, y south, millimetres from the outline's north-west corner, seen from the front.
-A map of the back is mirrored, so it shows the board as it lies on the bench.
+models.js holds the meshes and is rewritten only when one of them changed; index.html holds the
+numbers (GEO) and stays small. The numbers are in the board's coordinates: x east, y south (KiCad's;
+the page negates y), z from the board's front face toward the screen, millimetres. The meshes are in
+the case's frame, as docs/v4 ships them: the same, with y north.
 
-The numbers guide.md states are checked against those files (FACTS below): if the board or the case moves, the build
-stops and names the sentence to correct.
+What the page and guide.md state as numbers is listed in FACTS and compared with those files: when
+the board or the case moves, the build stops and names the sentence to correct.
 
     python3 build.py
 """
+import array
 import base64
-import html
 import json
 import math
 import re
+import struct
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-GUIDE = HERE / "guide.md"
 TEMPLATE = HERE / "page.html"
 OUT = HERE / "index.html"
+MODELS = HERE / "models.js"
 BOARD = REPO / "board/wallet.kicad_pcb"
-ENCLOSURE = REPO / "docs/v4/enclosure/enclosure.json"
+ENC_DIR = REPO / "docs/v4/enclosure"
+ENCLOSURE = ENC_DIR / "enclosure.json"
 FROZEN = REPO / "jig/frozen.json"
-LOGO = REPO / "firmware/branding/ambire_symbol_white.svg"   # inlined, so the page asks the network for nothing
+JIG_PCB = REPO / "jig/jig.kicad_pcb"
+JIG_STL = {"jigBase": REPO / "jig/out/base.stl", "jigLid": REPO / "jig/out/lid.stl"}
+NEWBOARD = REPO / "scripts/newBoard.py"
+LOGO = REPO / "firmware/branding/ambire_symbol_white.svg"   # inlined: the page loads no local file but models.js
 
-STEP_SECTIONS = ["You need", "Do", "Right when", "Can go wrong", "Open", "Picture", "Sources"]
-SECTION_CLASS = {"You need": "need", "Do": "do", "Right when": "ok", "Can go wrong": "bad", "Open": "open", "Sources": "src"}
+sys.dont_write_bytecode = True          # this build writes models.js and index.html, nothing else
+sys.path.insert(0, str(REPO / "jig"))
+import geometry as JIG  # noqa: E402  (plain numbers, no imports of its own)
 
-# footprints the maps draw: reference -> the pads that are its mounting tabs (the side a flex connector opens on,
-# as scripts/checkFpc.py reads it), or None
+# footprints the page places things on: reference -> the pads that are its mounting tabs (the side a flex
+# connector opens on, as scripts/checkFpc.py reads it), or None
 REFS = {"J_TFT": ("41", "42"), "J_CTP": ("7", "8"), "J_CAM": ("MP",), "J1": None, "SW_AIR": None, "SW_JOY": None,
-        "U11": None, "U4": None, "LS1": None, "J_PK1": None, "J_PK2": None, "J_PK3": None, "J_PK4": None,
+        "U11": None, "U4": None, "J_PK1": None, "J_PK2": None, "J_PK3": None, "J_PK4": None,
         "MH_PK1": None, "MH_PK2": None, "H1": None, "H2": None, "H4": None,
         "TP_3V3": None, "TP_SWDIO": None, "TP_SWCLK": None, "TP_GND": None, "TP_NRST": None,
         "TP_RSWDIO": None, "TP_RSWCLK": None}
 MCU_PADS = ("TP_3V3", "TP_SWDIO", "TP_SWCLK", "TP_GND", "TP_NRST")
+JIG_REFS = ("J_USB", "SW_PWR", "SW_SEL", "D_USB", "D_TGT", "U1")
 
-# docs/design.md, "Display tails" (scripts/newBoard.py holds the same numbers but needs KiCad's Python to import):
-# x of each tail's lane on the board, the touch flex's stiffened block, where it ends on the back
-TFT_TAIL_X = (13.75, 34.25)
-CTP_TAIL_X = (36.5, 43.5)
-CTP_BLOCK = (28.95, 43.5, 54.4)     # x0, x1, its north end (y)
-
-# What guide.md states, each with the place that says it. check_facts() compares them with the files.
+# What guide.md and the page's STEPS state, each with the place that says it. check_facts() compares them
+# with the files.
 FACTS = {
-    "screws": (3, 8, [3.8, 1.6]),                 # step 8 and "Parts": three M2 x 8, head 3.8 x 1.6
-    "panel": [2.6, 4.5, 45.4, 64.41],             # step 3: 2.6 in from the sides, 4.5 from the north edge
-    "cutout": [4.05, 63.41, 43.95, 68.01],        # steps 1, 3, 4
-    "board": (48.0, 87.0),                        # step 1
-    "cavity": 2.7,                                # step 4: between the board's back and the inside of the shell
-    "screw_tip": 1.3,                             # step 8: the tip stops this far under the front face
-    "thread": 4.0,                                # step 8: thread in the bezel
-    "pads_under_glass": 4,                        # steps 2 and 3: of the main MCU's five programming pads
-    "tft_run": 16, "ctp_run": 40,                 # step 4: connector's mouth, north of the cutout
-    "block_end": 9,                               # step 4: the stiffened block ends this far north of the cutout
+    "screws": (3, 8, [3.8, 1.6]),                 # step 8, the opening slide: three M2 x 8, head 3.8 x 1.6
+    "panel": [2.6, 4.5, 45.4, 64.41],             # guide.md step 3: 2.6 in from the sides, 4.5 from the north edge
+    "cutout": [4.05, 63.41, 43.95, 68.01],        # guide.md steps 1, 3, 4
+    "board": (48.0, 87.0),                        # guide.md step 1
+    "cavity": 2.7,                                # guide.md step 4: between the board's back and the inside of the shell
+    "screw_tip": 1.3,                             # guide.md step 8: the tip stops this far under the front face
+    "thread": 4.0,                                # guide.md step 8: thread in the bezel
+    "pads_under_glass": 4,                        # step 2's note: of the main MCU's five programming pads
+    "spring_pins": 7,                             # the jig's spring pins (guide.md step 2)
+    "foam": 0.3,                                  # step 6: the foam tape between the display and the board
+    "tft_run": 16, "ctp_run": 40,                 # guide.md step 4: connector's tabs, north of the cutout
     "opens": {"J_TFT": "south", "J_CTP": "south", "J_CAM": "west"},   # steps 4 and 5
+    "contacts": {"J_TFT": 40, "J_CTP": 6, "J_CAM": 24},               # steps 4 and 5
+}
+
+# The display's and the camera's flexes, from scripts/newBoard.py (which needs KiCad's Python to import): each
+# number here must still stand in that file's text, or the build stops.
+FLEX = {
+    "TFT_LEN": 30.00, "CTP_LEN": 55.85,           # below the panel's outline
+    "TFT_EXIT": 1.26, "CTP_EXIT": 3.22,           # where each flex leaves, above the module's back
+    "TFT_ROOT_IN": 1.90, "TFT_ROOT_W": 39.00, "TFT_ROOT_END": 13.2,
+    "TFT_TAIL_IN": 11.15, "TFT_TAIL_W": 20.50,
+    "CTP_TAIL_IN": 1.90, "CTP_TAIL_W": 7.00, "CTP_FLEX_W": 14.55, "CTP_FLEX_LEN": 23.6,
+    "FOLD_GAP": 0.4,                              # the touch flex folds this far outside the TFT flex
+    "TAIL_BEND": 0.8,                             # a flex turns down this far off the glass's edge
+    "CAM_TAIL": (12.0, 12.5), "CAM_END_DX": 0.65, "CAM_HEAD_H": 5.9,
+}
+FLEX_SOURCE = {
+    "TFT_LEN": r"TFT_LEN, CTP_LEN = 30\.00, 55\.85", "CTP_LEN": r"TFT_LEN, CTP_LEN = 30\.00, 55\.85",
+    "TFT_EXIT": r"TFT_DROP = ADHESIVE_T \+ 1\.26 \+ BOARD_T", "CTP_EXIT": r"CTP_DROP = ADHESIVE_T \+ 3\.22 \+ BOARD_T",
+    "TFT_ROOT_IN": r"TFT_ROOT = \(PANEL\[0\] \+ 1\.90, 39\.00\)", "TFT_ROOT_W": r"TFT_ROOT = \(PANEL\[0\] \+ 1\.90, 39\.00\)",
+    "TFT_ROOT_END": r"TFT_ROOT_END = 13\.2\b",
+    "TFT_TAIL_IN": r"TFT_TAIL = \(PANEL\[0\] \+ 11\.15, 20\.50\)", "TFT_TAIL_W": r"TFT_TAIL = \(PANEL\[0\] \+ 11\.15, 20\.50\)",
+    "CTP_TAIL_IN": r"CTP_TAIL = \(PANEL\[0\] \+ PANEL\[2\] - 1\.90 - 7\.00, 7\.00\)",
+    "CTP_TAIL_W": r"CTP_TAIL = \(PANEL\[0\] \+ PANEL\[2\] - 1\.90 - 7\.00, 7\.00\)",
+    "CTP_FLEX_W": r"CTP_FLEX = \(CTP_TAIL\[0\] \+ CTP_TAIL\[1\] - 14\.55, 14\.55\)", "CTP_FLEX_LEN": r"CTP_FLEX_LEN = 23\.6\b",
+    "FOLD_GAP": r"FOLD_GAP = 0\.4\b", "TAIL_BEND": r"TAIL_BEND, TAIL_CLR = 0\.8, 0\.2",
+    "CAM_TAIL": r"CAM_TAIL = \(12\.0, 12\.5\)", "CAM_END_DX": r"CAM_END_DX = 0\.65\b",
+    "CAM_HEAD_H": None,                           # enclosure/generate.py, checked below
+}
+
+# What the owner said and no file records (2026-12-09): the panel rails are on the board's two long edges, east and
+# west, about 10 mm wide each; the display is glued to the board only once it has settled in the bezel (step 6).
+OWNER = {"rail_edges": "east-west", "rail_width": 10.0}
+
+# What neither the files nor the owner settle, chosen here (README.md lists them; the page draws them as simple shapes).
+CHOICES = {
+    # How the rails are joined is not recorded. Drawn: a routed slot wide enough for the airgap switch's lever, which
+    # stands past the west edge (checked below), and three tabs per rail, clear of the lever and of the two bridges
+    # beside the display cutout.
+    "rails": {"slot": 2.5, "tabs": [12.0, 36.0, 78.0], "tab_w": 3.0},
+    "display_gap": 3.0,          # step 6: the display hangs this far off the board on its tails before the board is pressed on
+    "flex_layer": 0.25,          # a folded flex's layers are drawn this far apart
+    "flex_clear": 0.08,          # a flex lies this far over the tallest part under it
+    "tft_fold_at": 12.9,         # the TFT tail's Z-fold: its first crease, mm from where the flex turns north
+    "ctp_fold_at": 28.0,         # the touch tail's
+    "cam_neck_w": 7.0, "cam_end_w": 12.5, "cam_end_len": 4.0,   # the camera flex: a neck, then the 24-contact end
+    "tape_inset": 2.0,           # the foam tape, one sheet this far inside the glass's outline
+    "weight": [40.0, 60.0, 16.0],   # "about 300 g" as a steel block
 }
 
 
-# ───────────────────────────────────────────────────────────────── the files
+# ───────────────────────────────────────────────────────────────── the board file
 
 
-def footprints(pcb):
-    """{reference: {at, back, pads: [(number, x, y)], box}} in the board's frame, for REFS"""
+def footprints(pcb, refs):
+    """{reference: {at, rot, back, pads: [(number, x, y)], box, fab}} in the board's frame"""
     out = {}
     for block in pcb.read_text().split("\n\t(footprint ")[1:]:
         ref = re.search(r'\(property "Reference" "([^"]+)"', block)
         at = re.search(r"\n\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)", block)
         layer = re.search(r'\n\t\t\(layer "([^"]+)"\)', block)
-        if not (ref and at and layer) or ref.group(1) not in REFS:
+        if not (ref and at and layer) or ref.group(1) not in refs:
             continue
         x, y, rot = float(at.group(1)), float(at.group(2)), math.radians(float(at.group(3) or 0))
-        pads = []
-        for m in re.finditer(r'\n\t\t\(pad "([^"]*)" \w+ \w+\s*\(at ([-\d.]+) ([-\d.]+)', block):
-            px, py = float(m.group(2)), float(m.group(3))
-            pads.append((m.group(1), x + px * math.cos(rot) + py * math.sin(rot), y - px * math.sin(rot) + py * math.cos(rot)))
+        place = lambda px, py: (x + px * math.cos(rot) + py * math.sin(rot), y - px * math.sin(rot) + py * math.cos(rot))
+        pads = [(m.group(1), *place(float(m.group(2)), float(m.group(3))))
+                for m in re.finditer(r'\n\t\t\(pad "([^"]*)" \w+ \w+\s*\(at ([-\d.]+) ([-\d.]+)', block)]
         xs, ys = [p[1] for p in pads] or [x], [p[2] for p in pads] or [y]
-        out[ref.group(1)] = {"at": (x, y), "back": layer.group(1) == "B.Cu", "pads": pads,
-                             "box": (min(xs), min(ys), max(xs), max(ys))}
-    missing = sorted(set(REFS) - set(out))
+        fab = [place(float(px), float(py))
+               for m in re.finditer(r'\(fp_(?:line|rect)\s*\(start ([-\d.]+) ([-\d.]+)\)\s*\(end ([-\d.]+) ([-\d.]+)\)(?:(?!\(fp_)[\s\S])*?\(layer "[FB]\.Fab"\)', block)
+               for px, py in ((m.group(1), m.group(2)), (m.group(3), m.group(4)))]
+        out[ref.group(1)] = {
+            "at": (x, y), "back": layer.group(1) == "B.Cu", "pads": pads, "box": (min(xs), min(ys), max(xs), max(ys)),
+            "fab": (min(p[0] for p in fab), min(p[1] for p in fab), max(p[0] for p in fab), max(p[1] for p in fab)) if fab else None,
+        }
+    missing = sorted(set(refs) - set(out))
     if missing:
         raise RuntimeError(f"{pcb}: footprints not found: {missing}")
     return out
@@ -104,9 +165,9 @@ def opening(fp, ref):
     return "south" if dy > 0 else "north"
 
 
-def mouth(fp, ref):
-    """y of a south-opening connector's mounting tabs: where its tail goes in"""
-    return max(p[2] for p in fp[ref]["pads"] if p[0] in REFS[ref])
+def contact_row(fp, ref):
+    """the contact pads of a flex connector: [(x, y)]"""
+    return [(p[1], p[2]) for p in fp[ref]["pads"] if p[0] not in REFS[ref]]
 
 
 def check_facts(fp, enc, frozen):
@@ -116,16 +177,17 @@ def check_facts(fp, enc, frozen):
         if not ok:
             wrong.append(what)
 
-    near = lambda a, b, tol=0.011: all(abs(p - q) <= tol for p, q in zip(a, b)) and len(a) == len(b)
+    near = lambda a, b, tol=0.011: len(a) == len(b) and all(abs(p - q) <= tol for p, q in zip(a, b))
     s, z = enc["screws"], enc["z"]
     n, length, head = FACTS["screws"]
     expect(len(s["holes"]) == n and s["length"] == length and s["head"] == head,
-           f"screws: the case takes {len(s['holes'])}x M2x{s['length']} (head {s['head']}); guide.md says {n}x M2x{length}")
+           f"screws: the case takes {len(s['holes'])}x M2x{s['length']} (head {s['head']}); the text says {n}x M2x{length}")
     expect(near(enc["panel"], FACTS["panel"]), f"the glass in the case is at {enc['panel']}; guide.md step 3 gives {FACTS['panel']}")
     expect(len(enc["board"]["slots"]) == 1 and near(enc["board"]["slots"][0], FACTS["cutout"]),
-           f"the display cutout is {enc['board']['slots']}; guide.md and the maps assume {FACTS['cutout']}")
+           f"the display cutout is {enc['board']['slots']}; guide.md and the page assume {FACTS['cutout']}")
     expect(near((enc["board"]["w"], enc["board"]["h"]), FACTS["board"]), f"the board is {enc['board']['w']} x {enc['board']['h']}")
     cavity = z["boardBack"] - z["floorIn"]
+    expect(abs(z["panel"][0] - FACTS["foam"]) < 0.011, f"the case leaves {z['panel'][0]} mm under the display; step 6 says {FACTS['foam']} mm of foam tape")
     expect(abs(cavity - FACTS["cavity"]) < 0.05, f"{cavity:.2f} mm behind the board; guide.md step 4 says {FACTS['cavity']}")
     tip = z["top"] - (s["seat"] + s["length"])
     expect(abs(tip - FACTS["screw_tip"]) < 0.05, f"the screw's tip stops {tip:.2f} mm under the front face; guide.md step 8 says {FACTS['screw_tip']}")
@@ -135,412 +197,305 @@ def check_facts(fp, enc, frozen):
     expect(near(sum(sorted(map(tuple, s["holes"])), ()), sum(holes, ())), f"the screws' holes {s['holes']} are not the board's H1, H2, H4 {holes}")
     for name, at in {**frozen["pads"], **frozen["holes"]}.items():
         expect(near(fp[name]["at"], at), f"{name} is at {fp[name]['at']} on the board, {at} in jig/frozen.json")
+    for name, at in {**JIG.PADS, **JIG.HOLES}.items():
+        expect(near(fp[name]["at"], at), f"{name} is at {fp[name]['at']} on the board, {at} in jig/geometry.py")
+    expect(len(JIG.PADS) == FACTS["spring_pins"], f"the jig has {len(JIG.PADS)} spring pins; step 2 says {FACTS['spring_pins']}")
     g = enc["panel"]
     under = [p for p in MCU_PADS if g[0] < fp[p]["at"][0] < g[2] and g[1] < fp[p]["at"][1] < g[3]]
-    expect(len(under) == FACTS["pads_under_glass"], f"{len(under)} of the MCU's pads are under the glass ({under}); guide.md steps 2 and 3 say {FACTS['pads_under_glass']}")
+    expect(len(under) == FACTS["pads_under_glass"], f"{len(under)} of the MCU's pads are under the glass ({under}); step 2 says {FACTS['pads_under_glass']}")
     for ref, side in FACTS["opens"].items():
-        expect(opening(fp, ref) == side, f"{ref} opens {opening(fp, ref)}; guide.md says {side}")
+        expect(opening(fp, ref) == side, f"{ref} opens {opening(fp, ref)}; the text says {side}")
+    for ref, count in FACTS["contacts"].items():
+        expect(len(contact_row(fp, ref)) == count, f"{ref} has {len(contact_row(fp, ref))} contacts; the text says {count}")
     north = FACTS["cutout"][1]
     for ref, key in (("J_TFT", "tft_run"), ("J_CTP", "ctp_run")):
-        run = north - mouth(fp, ref)
-        expect(abs(run - FACTS[key]) < 1.0, f"{ref}'s mouth is {run:.1f} mm north of the cutout; guide.md step 4 says about {FACTS[key]}")
-    expect(abs(north - CTP_BLOCK[2] - FACTS["block_end"]) < 0.5, "the touch flex's stiffened block: step 4's distance")
-    for ref, lane in (("J_TFT", TFT_TAIL_X), ("J_CTP", CTP_TAIL_X)):
-        expect(abs(fp[ref]["at"][0] - sum(lane) / 2) < 0.3, f"{ref} (x {fp[ref]['at'][0]}) is not centred on its tail's lane {lane} (docs/design.md)")
+        run = north - max(p[2] for p in fp[ref]["pads"] if p[0] in REFS[ref])
+        expect(abs(run - FACTS[key]) < 1.0, f"{ref}'s tabs are {run:.1f} mm north of the cutout; guide.md step 4 says about {FACTS[key]}")
+    text = NEWBOARD.read_text()
+    for key, pattern in FLEX_SOURCE.items():
+        if pattern:
+            expect(re.search(pattern, text), f"FLEX[{key!r}] = {FLEX[key]} is no longer what scripts/newBoard.py says (/{pattern}/)")
+    expect(re.search(r"^CAM_HEAD_H = 5\.9\b", (REPO / "enclosure/generate.py").read_text(), re.M),
+           f"FLEX['CAM_HEAD_H'] = {FLEX['CAM_HEAD_H']} is no longer enclosure/generate.py's")
+    expect(abs((g[2] - g[0]) - 42.80) < 0.011, f"the glass is {g[2] - g[0]:.2f} wide; the flexes' places assume Newhaven's 42.80")
     if wrong:
-        raise RuntimeError("guide.md and the board or case files disagree:\n  " + "\n  ".join(wrong))
+        raise RuntimeError("the text and the board or case files disagree:\n  " + "\n  ".join(wrong))
     return {"cavity": cavity, "screw_tip": tip, "thread": thread, "under_glass": under}
 
 
-# ───────────────────────────────────────────────────────────────── the maps
-
-W, H, R = 48.0, 87.0, 4.0
-VIEW = (-33.0, -11.0, 114.0, 108.0)     # x, y, width, height (mm)
-LEFT, RIGHT = -2.0, 50.0                # where the labels beside the board start
-LINE = 2.7                              # label line pitch
+# ───────────────────────────────────────────────────────────────── the 3D export of the board
 
 
-class Map:
-    def __init__(self, face, enc, fp):
-        self.back = face == "back"
-        self.fp = fp
-        self.shapes, self.labels = [], []
-        self.shapes.append(f'<rect class="pcb" x="0" y="0" width="{W}" height="{H}" rx="{R}"/>')
-        self.rect(FACTS["cutout"], "cut")
-        for h in ("H1", "H2", "H4"):
-            self.circle(fp[h]["at"], 1.1, "hole")
-        title = "BACK · parts side, as it lies on the bench" if self.back else "FRONT · display side"
-        self.labels.append(f'<text class="ttl" x="{W / 2}" y="-6.6" text-anchor="middle">{title}</text>')
-        self.labels.append(f'<text class="cmp" x="{W / 2}" y="-2.2" text-anchor="middle">NORTH · camera end</text>')
-        self.labels.append(f'<text class="cmp" x="{W / 2}" y="{H + 4.4}" text-anchor="middle">SOUTH · USB-C end</text>')
-        west, east = ("EAST", "WEST") if self.back else ("WEST", "EAST")
-        self.labels.append(f'<text class="cmp" x="-1.5" y="-2.2" text-anchor="end">{west}</text>')
-        self.labels.append(f'<text class="cmp" x="{W + 1.5}" y="-2.2">{east}</text>')
+class Mesh:
+    """The populated board's fitted parts (docs/v4/enclosure/board.json), as triangle boxes: enough to ask how tall
+    the parts are under a place, and where a part's body ends."""
 
-    def x(self, x):
-        return W - x if self.back else x
+    def __init__(self, data):
+        raw = base64.b64decode(data["bin"])
+        lo, sc = data["lo"], data["scale"]
+        self.tris = []                       # (x0, x1, y0, y1, z0, z1), y south
+        for c in data["chunks"]:
+            if c["role"] != "part":
+                continue
+            v = array.array("H")
+            v.frombytes(raw[c["vo"]:c["vo"] + c["vc"] * 6])
+            i = array.array("H")
+            i.frombytes(raw[c["io"]:c["io"] + c["ic"] * 2])
+            if sys.byteorder != "little":
+                v.byteswap()
+                i.byteswap()
+            xs = [lo[0] + sc[0] * q for q in v[0::3]]
+            ys = [-(lo[1] + sc[1] * q) for q in v[1::3]]
+            zs = [lo[2] + sc[2] * q for q in v[2::3]]
+            for a, b, d in zip(i[0::3], i[1::3], i[2::3]):
+                self.tris.append((min(xs[a], xs[b], xs[d]), max(xs[a], xs[b], xs[d]), min(ys[a], ys[b], ys[d]),
+                                  max(ys[a], ys[b], ys[d]), min(zs[a], zs[b], zs[d]), max(zs[a], zs[b], zs[d])))
 
-    def rect(self, box, cls, grow=0.0):
-        x0, y0, x1, y1 = box[0] - grow, box[1] - grow, box[2] + grow, box[3] + grow
-        self.shapes.append(f'<rect class="{cls}" x="{min(self.x(x0), self.x(x1)):.2f}" y="{y0:.2f}" '
-                           f'width="{x1 - x0:.2f}" height="{y1 - y0:.2f}"/>')
+    def back_top(self, x0, y0, x1, y1):
+        """z of the tallest part on the back in a rectangle (the lowest z of any triangle reaching into it), or None"""
+        zs = [t[4] for t in self.tris if t[0] < x1 and t[1] > x0 and t[2] < y1 and t[3] > y0 and t[4] < -1.02]
+        return min(zs) if zs else None
 
-    def part(self, ref, cls, grow=0.7):
-        self.rect(self.fp[ref]["box"], cls, grow)
-
-    def circle(self, at, r, cls):
-        self.shapes.append(f'<circle class="{cls}" cx="{self.x(at[0]):.2f}" cy="{at[1]:.2f}" r="{r}"/>')
-
-    def text(self, lines, sx, sy, anchor, cls=""):
-        y0 = sy - (len(lines) - 1) * LINE / 2 + 0.75
-        spans = "".join(f'<tspan x="{sx:.2f}" y="{y0 + i * LINE:.2f}">{html.escape(t)}</tspan>' for i, t in enumerate(lines))
-        cls_attr = f' class="{cls}"' if cls else ""
-        self.labels.append(f'<text{cls_attr} text-anchor="{anchor}">{spans}</text>')
-
-    def note(self, at, side, sy, *lines):
-        """a label beside the board (side "L" or "R", at height sy on the page) with a leader to the board point `at`"""
-        px, py = self.x(at[0]), at[1]
-        sx = LEFT if side == "L" else RIGHT
-        self.labels.append(f'<polyline class="lead" points="{px:.2f},{py:.2f} {sx + (1.0 if side == "L" else -1.0):.2f},{sy:.2f} {sx + (0.3 if side == "L" else -0.3):.2f},{sy:.2f}"/>'
-                           f'<circle class="dot" cx="{px:.2f}" cy="{py:.2f}" r="0.32"/>')
-        self.text(lines, sx - 0.4 if side == "L" else sx + 0.4, sy, "end" if side == "L" else "start", "lbl")
-
-    def inside(self, at, *lines, cls=""):
-        self.text(lines, self.x(at[0]), at[1], "middle", cls)
-
-    def svg(self, alt):
-        vb = " ".join(str(v) for v in VIEW)
-        return (f'<svg class="map" viewBox="{vb}" role="img" aria-label="{html.escape(alt, quote=True)}">'
-                + "".join(self.shapes) + "".join(self.labels) + "</svg>")
+    def body(self, x0, y0, x1, y1, taller_than):
+        """(x0, y0, x1, y1, top z) of what stands more than `taller_than` off the back in a rectangle"""
+        hit = [t for t in self.tris if t[0] >= x0 and t[1] <= x1 and t[2] >= y0 and t[3] <= y1 and t[4] < -1.0 - taller_than]
+        if not hit:
+            raise RuntimeError(f"no part taller than {taller_than} mm on the back in x {x0}-{x1}, y {y0}-{y1}")
+        return (min(t[0] for t in hit), min(t[2] for t in hit), max(t[1] for t in hit), max(t[3] for t in hit), min(t[4] for t in hit))
 
 
-def map_bridges(enc, fp, frozen):
-    m = Map("front", enc, fp)
-    c = FACTS["cutout"]
-    m.rect((0, c[1], c[0], c[3]), "warn")
-    m.rect((c[2], c[1], W, c[3]), "warn")
-    m.part("U11", "part", 0.4)
-    m.part("SW_JOY", "part", 0.2)
-    m.part("J1", "ghost")
-    m.part("SW_AIR", "ghost")
-    m.inside((W / 2, 30), "north part:", "hold the board here")
-    m.note((2.0, 65.7), "L", 62.0, "bridge, about 4 mm:", "USB pair, airgap line,", "the radio's lines")
-    m.note((46.0, 65.7), "R", 62.0, "bridge, about 4 mm:", "battery and boost rails")
-    m.note((40.0, 73.0), "R", 72.0, "the chin: it hangs on", "the two bridges")
-    m.note(fp["J1"]["at"], "R", 84.0, "USB-C socket (on the", "back): its mouth is at", "the south edge")
-    m.note(fp["SW_AIR"]["at"], "L", 49.0, "airgap switch (on the", "back): its lever is at", "the west edge")
-    m.note((8.0, 74.0), "L", 73.5, "radio module: its", "antenna is at the", "south edge")
-    m.note((21.0, 83.6), "L", 88.5, "joystick")
-    return m
+def flexes(fp, enc, mesh):
+    """Each flex as the page draws it: where it leaves, where it turns, how high it lies, where its end goes, and the
+    length left over that its fold takes up. y is KiCad's (south positive)."""
+    z, g = enc["z"], enc["panel"]
+    cut = enc["board"]["slots"][0]
+    k, clr = CHOICES["flex_layer"], CHOICES["flex_clear"]
+    back, floor = z["boardBack"], z["floorIn"]
+    glass_s = g[3]
+    out = {}
 
+    # the TFT flex: a 39 mm root off the glass's south edge, then the 20.5 mm tail, into the TFT connector
+    root_x = (g[0] + FLEX["TFT_ROOT_IN"], g[0] + FLEX["TFT_ROOT_IN"] + FLEX["TFT_ROOT_W"])
+    tail_x = (g[0] + FLEX["TFT_TAIL_IN"], g[0] + FLEX["TFT_TAIL_IN"] + FLEX["TFT_TAIL_W"])
+    conn = mesh.body(fp["J_TFT"]["box"][0] - 2.5, fp["J_TFT"]["box"][1] - 1.5, fp["J_TFT"]["box"][2] + 2.5, fp["J_TFT"]["box"][3] + 5.5, 1.2)
+    tft = fold_plan(mesh, "the TFT flex", back, floor, k, clr, length=FLEX["TFT_LEN"], exit_z=z["panel"][0] + FLEX["TFT_EXIT"],
+                    glass_s=glass_s, fold_y=glass_s + FLEX["TAIL_BEND"], tip_y=max(contact_row(fp, "J_TFT")[0][1], conn[1] + 0.3),
+                    mouth_y=conn[3], a=CHOICES["tft_fold_at"], wide=root_x, wide_len=FLEX["TFT_ROOT_END"], narrow=tail_x, cut_n=cut[1])
+    tft.update(conn=[round(v, 3) for v in conn])
+    out["tft"] = tft
 
-def map_jig(enc, fp, frozen):
-    m = Map("front", enc, fp)
-    m.rect(enc["panel"], "ghost")
-    for h in frozen["holes"]:
-        m.circle(fp[h]["at"], 1.9, "hl")
-        m.circle(fp[h]["at"], 1.1, "hole")
-    for p in frozen["pads"]:
-        m.circle(fp[p]["at"], 0.75, "key")
-    m.inside((W / 2, 44), "the display goes here", "in step 3 and covers", "the pads under it")
-    m.note(fp["H1"]["at"], "L", 3.2, "pole")
-    m.note(fp["H2"]["at"], "R", 3.2, "pole")
-    m.note(fp["H4"]["at"], "R", 83.8, "pole")
-    m.note(fp["TP_3V3"]["at"], "R", 12.0, "3.3 V")
-    m.note(fp["TP_SWDIO"]["at"], "R", 16.0, "main MCU's SWDIO")
-    m.note(fp["TP_SWCLK"]["at"], "R", 20.0, "main MCU's SWCLK")
-    m.note(fp["TP_GND"]["at"], "L", 20.74, "ground")
-    m.note(fp["TP_NRST"]["at"], "R", 26.3, "main MCU's reset")
-    m.note(fp["TP_RSWDIO"]["at"], "L", 77.0, "radio's SWDIO")
-    m.note(fp["TP_RSWCLK"]["at"], "L", 83.0, "radio's SWCLK")
-    return m
+    # the touch flex: 14.55 mm wide (its root and the stiffened block), then the 7 mm tail; outside the TFT flex
+    ctp_tail_x = (g[2] - FLEX["CTP_TAIL_IN"] - FLEX["CTP_TAIL_W"], g[2] - FLEX["CTP_TAIL_IN"])
+    block_x = (ctp_tail_x[1] - FLEX["CTP_FLEX_W"], ctp_tail_x[1])
+    fab = fp["J_CTP"]["fab"]
+    if not fab:
+        raise RuntimeError("J_CTP has no Fab outline to draw it from")
+    if mesh.back_top(*fab) is not None:
+        raise RuntimeError("the board's 3D export now has a part at the touch connector: draw that instead of the box (page.html, 'ctpConn')")
+    ctp = fold_plan(mesh, "the touch flex", back, floor, k, clr, length=FLEX["CTP_LEN"], exit_z=z["panel"][0] + FLEX["CTP_EXIT"],
+                    glass_s=glass_s, fold_y=glass_s + FLEX["TAIL_BEND"] + FLEX["FOLD_GAP"],
+                    tip_y=max(contact_row(fp, "J_CTP")[0][1], fab[1] + 0.3), mouth_y=fab[3], a=CHOICES["ctp_fold_at"],
+                    wide=block_x, wide_len=FLEX["CTP_FLEX_LEN"], narrow=ctp_tail_x, cut_n=cut[1],
+                    top_under=tft["zc"] - 2 * k - 0.3)          # its top layer clear of the TFT flex's, which it lies over
+    ctp.update(conn=[*(round(v, 3) for v in fab), back - 2.0])
+    out["ctp"] = ctp
+    for name, f in out.items():
+        if not (cut[1] < f["foldY"] < cut[3] and cut[0] < f["x"][0][1] and f["x"][0][2] < cut[2]):
+            raise RuntimeError(f"{name}: it does not go through the cutout {cut}")
+        if f["zc"] < f["conn"][4] + 0.05:
+            raise RuntimeError(f"{name}: it meets its connector above the connector's top")
 
-
-def map_display(enc, fp, frozen):
-    m = Map("front", enc, fp)
-    g = enc["panel"]
-    m.rect(g, "hl")
-    for h in ("H1", "H2"):
-        m.circle(fp[h]["at"], 1.9, "key")
-        m.circle(fp[h]["at"], 1.1, "hole")
-    m.inside((W / 2, 32), "the glass", f"{g[2] - g[0]:.1f} × {g[3] - g[1]:.1f} mm", cls="lbl")
-    m.note(fp["H1"]["at"], "L", 3.2, "north holes: the glass", "leaves both clear")
-    m.note(fp["H2"]["at"], "R", 3.2, "a screw here passes", "0.3 mm from the glass")
-    m.note((g[2], g[1]), "R", 11.0, "the glass's north edge:", f"{g[1]:.1f} mm from the", "board's north edge")
-    m.note((g[0], 30.0), "L", 30.0, f"{g[0]:.1f} mm in from", "each side edge")
-    m.note((g[0], g[3]), "L", 60.5, "the glass's south edge:", f"{g[3] - FACTS['cutout'][1]:.1f} mm over the cutout")
-    m.note((40.0, 67.0), "R", 67.0, "the cutout: both flexes", "go down through it")
-    return m
-
-
-def map_tails(enc, fp, frozen):
-    m = Map("back", enc, fp)
-    north = FACTS["cutout"][1]
-    m.part("U4", "part", 0.3)
-    m.rect((TFT_TAIL_X[0], mouth(fp, "J_TFT"), TFT_TAIL_X[1], north), "lane")
-    m.rect((CTP_TAIL_X[0], mouth(fp, "J_CTP"), CTP_TAIL_X[1], north), "lane")
-    m.rect((CTP_BLOCK[0], CTP_BLOCK[2], CTP_BLOCK[1], north), "warn")
-    m.part("J_TFT", "hl")
-    m.part("J_CTP", "hl")
-    for p in ("J_PK1", "J_PK2", "J_PK3", "J_PK4"):
-        m.circle(fp[p]["at"], 1.12, "key")
-    for p in ("MH_PK1", "MH_PK2"):
-        m.circle(fp[p]["at"], 2.2, "key")
-    m.inside(fp["U4"]["at"], "main MCU")
-    m.note((42.0, fp["J_CTP"]["at"][1]), "L", 20.0, "touch connector J_CTP:", "6 contacts, flip-top,", "opens south")
-    m.note((40.0, 38.0), "L", 38.0, "the touch tail's lane,", "along the east edge")
-    m.note((40.0, 59.0), "L", 57.0, "the touch flex's", "stiffened block:", "no fold here")
-    m.note((fp["MH_PK1"]["at"][0], 40.93), "R", 36.5, "the pack's four gold pads", "and two steel spacers:", "leave them uncovered")
-    m.note((14.0, fp["J_TFT"]["at"][1]), "R", 47.0, "TFT connector J_TFT:", "40 contacts, opens south")
-    m.note((16.0, 56.0), "R", 56.5, "the TFT tail's lane: fold", "between the cutout and", "the connector")
-    m.note((7.0, 66.0), "R", 67.0, "the cutout: the flexes", "come through here")
-    return m
-
-
-def map_camera(enc, fp, frozen):
-    m = Map("back", enc, fp)
-    m.part("U4", "part", 0.3)
-    m.part("LS1", "part", 0.3)
-    m.rect(enc["camera"], "key")
-    m.part("J_CAM", "hl")
-    m.circle(fp["H1"]["at"], 1.9, "hl")
-    m.circle(fp["H1"]["at"], 1.1, "hole")
-    m.inside(fp["U4"]["at"], "main MCU")
+    # The camera: its head where the shell's window seats it, its flex east into the camera connector. The flex is
+    # longer than its run, and the head stands closer to the connector than a flat fold needs: the rest stands as a
+    # loop between them (up the head's side, over, back down, into the connector), as high as its length makes it.
     cam = enc["camera"]
-    m.note((22.0, 12.0), "L", 14.0, "camera connector J_CAM:", "24 contacts, flip lock,", "opens west (toward", "the camera's head)")
-    m.note(fp["LS1"]["at"], "L", 4.0, "buzzer")
-    m.note(fp["H1"]["at"], "R", 2.0, "north-west hole:", "leave it free")
-    m.note((cam[0] + 1.0, (cam[1] + cam[3]) / 2 + 1.5), "R", 12.5, "the camera's head, lens", "up: where the shell's", "window seats it")
-    return m
-
-
-def map_screws(enc, fp, frozen):
-    m = Map("back", enc, fp)
-    m.rect(enc["camera"], "part")
-    m.part("J1", "part")
-    m.part("SW_AIR", "part")
-    for hx, hy in enc["screws"]["holes"]:
-        m.circle((hx, hy), 1.9, "key")
-        m.circle((hx, hy), 1.1, "hole")
-    m.note(fp["H1"]["at"], "R", 2.0, "screw: north-west,", "beside the camera")
-    m.note(fp["H2"]["at"], "L", 3.2, "screw: north-east")
-    m.note(fp["H4"]["at"], "L", 83.8, "screw: south-east")
-    m.note((enc["camera"][0] + 1.0, 10.5), "R", 12.0, "the camera's head")
-    m.note(fp["SW_AIR"]["at"], "R", 51.0, "airgap switch")
-    m.note(fp["J1"]["at"], "L", 76.0, "USB-C")
-    return m
-
-
-MAPS = {"bridges": map_bridges, "jig": map_jig, "display": map_display, "tails": map_tails,
-        "camera": map_camera, "screws": map_screws}
-
-
-# ───────────────────────────────────────────────────────────────── guide.md
-
-
-def inline(text):
-    """`code` and **bold**, everything else escaped"""
-    parts = text.split("`")
-    if len(parts) % 2 == 0:
-        raise RuntimeError(f"guide.md: unpaired backtick in: {text!r}")
-    out = []
-    for i, p in enumerate(parts):
-        p = html.escape(p, quote=False)
-        out.append(f"<code>{p}</code>" if i % 2 else re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", p))
-    return "".join(out)
-
-
-def blocks(lines, where):
-    """[("p", text) | ("ul", [items]) | ("ol", [items])] from a section's lines"""
-    out = []
-    for raw in lines:
-        line = raw.rstrip()
-        bullet = re.match(r"^(-|\d+\.) +(.*)$", line)
-        if not line.strip():
-            out.append(None)                      # a blank line ends a paragraph
-        elif bullet:
-            kind = "ul" if bullet.group(1) == "-" else "ol"
-            if not out or out[-1] is None or out[-1][0] != kind:
-                out.append((kind, []))
-            out[-1][1].append(bullet.group(2))
-        elif line.startswith(" ") and out and out[-1] and out[-1][0] in ("ul", "ol"):
-            out[-1][1][-1] += " " + line.strip()
-        elif not line.startswith(" "):
-            if out and out[-1] and out[-1][0] == "p":
-                out[-1] = ("p", out[-1][1] + " " + line.strip())
-            else:
-                out.append(("p", line.strip()))
-        else:
-            raise RuntimeError(f"guide.md, {where}: cannot place the line {raw!r}")
-    return [b for b in out if b]
-
-
-def parse(text):
-    """[{key, num, chapter, title, lede: [lines], sections: [(name, [lines])]}] and the chapter names, in order"""
-    slides, chapters, chapter, cur, sec = [], [], None, None, None
-    for line in text.splitlines():
-        if line.startswith("# "):
-            continue
-        m = re.match(r"^## Chapter: (.+)$", line)
-        if m:
-            chapter, cur, sec = m.group(1).strip(), None, None
-            chapters.append(chapter)
-            continue
-        step = re.match(r"^### (\d+)\. (.+)$", line)
-        plain = re.match(r"^## (.+)$", line)
-        if step or plain:
-            if step and chapter is None:
-                raise RuntimeError(f"guide.md: step {step.group(1)} is not under a '## Chapter:' heading")
-            if plain:
-                chapter = plain.group(1).strip()
-                chapters.append(chapter)
-            cur = {"num": int(step.group(1)) if step else None, "chapter": chapter,
-                   "title": (step.group(2) if step else plain.group(1)).strip(), "lede": [], "sections": []}
-            slides.append(cur)
-            sec = None
-            if plain:
-                chapter = None                    # a step must not follow a plain slide without a new chapter
-            continue
-        m = re.match(r"^#### (.+)$", line)
-        if m:
-            if cur is None:
-                raise RuntimeError(f"guide.md: '{line}' is not inside a slide")
-            sec = (m.group(1).strip(), [])
-            cur["sections"].append(sec)
-            continue
-        if line.startswith("#"):
-            raise RuntimeError(f"guide.md: unknown heading {line!r}")
-        if cur is None:
-            continue                              # the file's own preface
-        (sec[1] if sec else cur["lede"]).append(line)
-    nums = [s["num"] for s in slides if s["num"] is not None]
-    if nums != list(range(1, len(nums) + 1)):
-        raise RuntimeError(f"guide.md: the steps are numbered {nums}; they must run 1, 2, 3, ...")
-    plains = [s for s in slides if s["num"] is None]
-    for s in slides:
-        if s["num"] is not None:
-            s["key"] = str(s["num"])
-            names = [n for n, _ in s["sections"]]
-            if names != STEP_SECTIONS:
-                raise RuntimeError(f"guide.md, step {s['num']}: its sections are {names}; every step has {STEP_SECTIONS}")
-        else:
-            s["key"] = "start" if s is plains[0] else "after" if s is plains[-1] and len(plains) > 1 else re.sub(r"\W+", "-", s["title"].lower())
-    return slides, chapters
-
-
-def figures(lines, where, maps):
-    out = []
-    for kind, items in blocks(lines, where):
-        if kind != "ul":
-            raise RuntimeError(f"guide.md, {where}: the Picture section is a list of 'map:', 'photo:' and 'image:' lines")
-        for item in items:
-            what, _, rest = item.partition(":")
-            rest, _, caption = (p.strip() for p in rest.partition("|"))
-            cap = f"<figcaption>{inline(caption)}</figcaption>" if caption else ""
-            if what == "map":
-                if rest not in maps:
-                    raise RuntimeError(f"guide.md, {where}: no map '{rest}' (build.py draws {sorted(maps)})")
-                if not caption:
-                    raise RuntimeError(f"guide.md, {where}: the map '{rest}' needs a caption after '|'")
-                out.append(f'<figure class="map">{maps[rest].svg(caption)}{cap}</figure>')
-            elif what == "photo":
-                out.append(f'<figure class="need"><div class="ph"><b>PHOTO NEEDED</b><span>{inline(rest)}</span></div></figure>')
-            elif what == "image":
-                path = (HERE / rest).resolve()
-                if REPO not in path.parents or not path.is_file():
-                    raise RuntimeError(f"guide.md, {where}: no image at {rest} (paths are relative to assembly-guide/, inside this repo)")
-                if not caption:
-                    raise RuntimeError(f"guide.md, {where}: the image {rest} needs a caption after '|'")
-                out.append(f'<figure class="img"><img src="{html.escape(rest, quote=True)}" alt="{html.escape(caption, quote=True)}">{cap}</figure>')
-            else:
-                raise RuntimeError(f"guide.md, {where}: unknown picture kind '{what}'")
+    conn = mesh.body(fp["J_CAM"]["box"][0] - 3.5, fp["J_CAM"]["box"][1] - 1.5, fp["J_CAM"]["box"][2] + 1.5, fp["J_CAM"]["box"][3] + 1.5, 0.8)
+    if mesh.back_top(cam[0], cam[1], cam[2], cam[3]) is not None:
+        raise RuntimeError("a part stands under the camera's head")
+    row = contact_row(fp, "J_CAM")
+    yc = (min(p[1] for p in row) + max(p[1] for p in row)) / 2
+    length = sum(FLEX["CAM_TAIL"]) / 2
+    tip_x, mouth_x = fp["J_CAM"]["at"][0] + FLEX["CAM_END_DX"], conn[0]
+    half = CHOICES["cam_end_w"] / 2
+    under = mesh.back_top(cam[2], yc - half, mouth_x - 0.05, yc + half)
+    z_root = back - 0.3                                        # the flex leaves the head at its foot
+    z_tip = min(under if under is not None else back, back - 0.4) - clr
+    stub, x2 = 0.1, cam[2] + 0.75                              # x2: the crease before the connector
+    c = tip_x - x2
+    t0 = z_root - z_tip                                        # the tip's layer, from the root's, away from the board
+    top_max = floor + 0.35                                     # the loop stands no nearer the shell's floor than this
+    # the plain loop: up r, east to just short of the connector, straight back down to the crease
+    x1 = mouth_x - 0.15
+    need = lambda r: stub + r + (x1 - cam[2] - stub) + math.hypot(x1 - x2, r - t0) + c
+    lo_r, hi_r = t0, 20.0
+    if need(lo_r) > length:
+        raise RuntimeError(f"the camera flex ({length} mm) is too short for the loop the page draws; lay it flat instead")
+    for _ in range(60):
+        mid = (lo_r + hi_r) / 2
+        lo_r, hi_r = (mid, hi_r) if need(mid) < length else (lo_r, mid)
+    r = lo_r
+    if z_root - r >= top_max:
+        seg = [stub, r, x1 - cam[2] - stub, 0.0, 0.0, math.hypot(x1 - x2, r - t0), c]
+        beta = math.degrees(math.atan2(r - t0, x1 - x2))
+    else:
+        # too tall: the loop's top runs on over the connector's edge and doubles back there, one layer under itself
+        r = z_root - top_max
+        z_b = conn[4] - clr                                    # the doubled-back layer, on the connector's top
+        link, xb = z_b - top_max, mouth_x - 0.1
+        diag = math.hypot(xb - x2, z_tip - z_b)
+        x1 = (length - stub - r - link - diag - c + cam[2] + stub + xb) / 2
+        if link < 0.1 or x1 - xb < 0 or x1 > conn[2] - 0.5:
+            raise RuntimeError(f"the camera flex's loop does not fit between the head, the connector's top and the shell's floor "
+                               f"(layers {link:.2f} apart, over the connector to x {x1:.2f})")
+        seg = [stub, r, x1 - cam[2] - stub, link, x1 - xb, diag, c]
+        beta = math.degrees(math.atan2(z_tip - z_b, xb - x2))
+    out["cam"] = {"len": length, "run": round(tip_x - cam[2], 3), "root": [cam[2], round(yc, 3), round(z_root, 3)],
+                  "seg": [round(v, 3) for v in seg], "ang": [90, -90, -90, -90, round(beta, 2), round(180 - beta, 2)],
+                  "tip": [round(tip_x, 3), round(z_tip, 3)], "mouthX": round(mouth_x, 3), "top": round(z_root - r, 3),
+                  "w": [[0, -CHOICES["cam_neck_w"] / 2, CHOICES["cam_neck_w"] / 2],
+                        [round(length - CHOICES["cam_end_len"], 3), -half, half]],
+                  "headH": FLEX["CAM_HEAD_H"]}
     return out
 
 
-def check_sources(lines, where):
-    """every repo path a Sources line names must exist"""
-    for path in re.findall(r"`([^`]+)`", "\n".join(lines)):
-        if ("/" in path or re.search(r"\.(md|py|json|tsx|txt|sh)$", path)) and not (REPO / path).exists():
-            raise RuntimeError(f"guide.md, {where}: Sources names {path}, which is not in the repo")
+def fold_plan(mesh, name, back, floor, k, clr, *, length, exit_z, glass_s, fold_y, tip_y, mouth_y, a, wide, wide_len, narrow,
+              cut_n, top_under=None):
+    """A display flex on the back. It leaves the glass at exit_z, runs south to fold_y and turns down through the
+    cutout, then north on its top layer, steps down twice in a Z `over` long, and ends at tip_y on its low layer, zc.
+    Each layer lies `clr` over the tallest part under it; `a` is the first crease, from the turn."""
+    s0, run = fold_y - glass_s, fold_y - tip_y
+    zc = back - clr
+    for _ in range(6):                           # the layers' places depend on how high the flex lies
+        drop = exit_z - (zc - 2 * k)
+        over = (length - s0 - drop - 2 * k - run) / 2
+        wide_end = fold_y - (wide_len - s0 - drop)                # on the back: the wide part's north end
+        c1, c2 = fold_y - a, fold_y - a + over                    # the Z: its north crease, its south crease
+        over_part = lambda *rects: min([t for t in (mesh.back_top(*r) for r in rects if r[1] < r[3]) if t is not None] + [back]) - clr
+        top = over_part((wide[0], wide_end, wide[1], cut_n), (narrow[0], c1, narrow[1], wide_end))
+        if top_under is not None:
+            top = min(top, top_under)
+        zc = min(over_part((narrow[0], mouth_y + 0.2, narrow[1], c2)), over_part((narrow[0], c1, narrow[1], c2)) + k, top + 2 * k)
+    if over < 0.3:
+        raise RuntimeError(f"{name}: {2 * over + 2 * k:.2f} mm of slack, nothing to fold")
+    c = run - a + over
+    if c1 < mouth_y + 0.3:
+        raise RuntimeError(f"{name}: its Z-fold's north crease (y {c1:.2f}) is in the connector (mouth y {mouth_y:.2f}): lower CHOICES' fold_at")
+    if c2 > wide_end - 0.2:
+        raise RuntimeError(f"{name}: its Z-fold reaches y {c2:.2f}, into the wide part (ends y {wide_end:.2f}): raise CHOICES' fold_at")
+    if zc - 2 * k < floor + 0.2:
+        raise RuntimeError(f"{name}: its top layer at z {zc - 2 * k:.2f} does not fit under the shell's floor ({floor:.2f})")
+    return {"len": length, "s0": round(s0, 3), "drop": round(drop, 3), "a": a, "over": round(over, 3), "c": round(c, 3),
+            "exitZ": round(exit_z, 3), "zc": round(zc, 3), "y0": glass_s, "foldY": round(fold_y, 3), "tipY": round(tip_y, 3),
+            "mouthY": round(mouth_y, 3), "slack": round(2 * over + 2 * k, 2), "wideEnd": round(wide_end, 3),
+            "creases": [round(c1, 3), round(c2, 3)], "x": [[0, *wide], [wide_len, *narrow]]}
 
 
-def render_section(name, lines, where):
-    cls = SECTION_CLASS.get(name, "info")
-    body = []
-    for kind, content in blocks(lines, where):
-        if kind == "p":
-            body.append(f"<p>{inline(content)}</p>")
-            continue
-        items = []
-        for item in content:
-            is_open = item.startswith("OPEN:")
-            if name == "Open" and not is_open:
-                raise RuntimeError(f"guide.md, {where}: every line of an Open section starts with 'OPEN:' ({item[:50]!r})")
-            if is_open:
-                item = item[len("OPEN:"):].strip()
-            items.append(f'<li>{"<span class=tag>OPEN</span>" if is_open else ""}{inline(item)}</li>')
-        body.append(f"<{kind}>{''.join(items)}</{kind}>")
-    return f'<section class="sec {cls}"><h2>{html.escape(name)}</h2>{"".join(body)}</section>'
+# ───────────────────────────────────────────────────────────────── the jig
 
 
-def render(slides, chapters, maps):
-    arts, opens = [], {}
-    numbered = [c for c in chapters if any(s["chapter"] == c and s["num"] is not None for s in slides)]
-    for s in slides:
-        where = f"step {s['num']}" if s["num"] is not None else f"'{s['title']}'"
-        ch = chapters.index(s["chapter"])
-        figs, copy, n_open = [], [], 0
-        for name, lines in s["sections"]:
-            if name == "Picture":
-                figs = figures(lines, where, maps)
-            else:
-                if name == "Sources":
-                    check_sources(lines, where)
-                n_open += sum(1 for ln in lines if re.match(r"^- OPEN:", ln))
-                copy.append(render_section(name, lines, where))
-        opens[s["key"]] = n_open
-        if s["num"] is not None:
-            chap = f"Chapter {numbered.index(s['chapter']) + 1} · {html.escape(s['chapter'])}"
-            num = f"Step {s['num']:02d}"
-        else:
-            chap, num = html.escape(s["chapter"]), ""
-        badge = f'<span class="opens">{n_open} open</span>' if n_open else ""
-        lede = "".join(f'<p class="lede">{inline(c)}</p>' for k, c in blocks(s["lede"], where) if k == "p")
-        arts.append(
-            f'<article class="step" id="s-{s["key"]}" data-key="{s["key"]}" data-ch="{ch}" data-title="{html.escape(s["title"], quote=True)}">'
-            f'<div class="copy"><div class="chap">{chap}</div><div class="num"><span>{num}</span>{badge}</div>'
-            f'<h1>{inline(s["title"])}</h1>{lede}{"".join(copy)}</div>'
-            f'<div class="figs">{"".join(figs)}</div></article>')
-    tabs = []
-    for i, c in enumerate(chapters):
-        label = f"{numbered.index(c) + 1} · {c}" if c in numbered else c
-        tabs.append(f'<button type="button" data-ch="{i}">{html.escape(label)}</button>')
-    return "\n".join(arts), "".join(tabs), opens
+def stl_triangles(path, to_case):
+    """a binary STL's triangles, each point through to_case(x, y, z), as base64 float32 (9 per triangle)"""
+    raw = path.read_bytes()
+    n = struct.unpack_from("<I", raw, 80)[0]
+    if len(raw) != 84 + 50 * n:
+        raise RuntimeError(f"{path}: not a binary STL")
+    out = array.array("f")
+    for i in range(n):
+        v = struct.unpack_from("<9f", raw, 84 + 50 * i + 12)
+        for j in (0, 3, 6):
+            out.extend(to_case(v[j], v[j + 1], v[j + 2]))
+    if sys.byteorder != "little":
+        out.byteswap()
+    return base64.b64encode(out.tobytes()).decode(), n
+
+
+def jig():
+    """The jig in the page's frame (x east, y north, z from the device's front toward the screen), the device face
+    down on it: the bench is at +z. jig/makeFixture.py's model has a board point (x, y south) at (-x, -y), z up
+    from the base's top face; both maps below are turns, not mirrors."""
+    dev_front = JIG.FOOT_H + JIG.JIG_T + JIG.GAP
+    lid_top = dev_front + JIG.DEVICE_T + JIG.BOSS_H + JIG.LID_T
+    base, n_base = stl_triangles(JIG_STL["jigBase"], lambda x, y, z: (-x, y, dev_front - z))
+    # the lid's STL lies plate down for printing: turned over about X, its top face at z 0
+    lid, n_lid = stl_triangles(JIG_STL["jigLid"], lambda x, y, z: (-x, -y, dev_front - (lid_top - z)))
+    parts = footprints(JIG_PCB, JIG_REFS)
+    geo = {
+        "outline": list(JIG.JIG_OUTLINE), "z": [JIG.GAP, JIG.GAP + JIG.JIG_T], "baseZ": [dev_front, dev_front + JIG.BASE_T],
+        "lidZ": [-JIG.DEVICE_T - JIG.BOSS_H - JIG.LID_T, -JIG.DEVICE_T - JIG.BOSS_H],
+        "pins": [list(v) for v in JIG.PADS.values()], "poles": [list(v) for v in JIG.HOLES.values()],
+        "parts": {r: [round(v, 3) for v in parts[r]["at"]] for r in JIG_REFS},
+    }
+    return geo, {"jigBase": base, "jigLid": lid}, (n_base, n_lid)
+
+
+# ───────────────────────────────────────────────────────────────── the files
 
 
 def main():
     enc = json.loads(ENCLOSURE.read_text())
     frozen = json.loads(FROZEN.read_text())
-    fp = footprints(BOARD)
+    fp = footprints(BOARD, REFS)
     got = check_facts(fp, enc, frozen)
-    maps = {name: draw(enc, fp, frozen) for name, draw in MAPS.items()}
-    slides, chapters = parse(GUIDE.read_text())
-    steps_html, tabs_html, opens = render(slides, chapters, maps)
+    board3d = json.loads((ENC_DIR / "board.json").read_text())
+    flex = flexes(fp, enc, Mesh(board3d))
+    jig_geo, jig_meshes, jig_tris = jig()
+
+    rails = {**CHOICES["rails"], "edges": OWNER["rail_edges"], "width": OWNER["rail_width"]}
+    lever = fp["SW_AIR"]["box"]
+    reach = -board3d["lo"][0]                      # how far the tallest thing on the west edge stands past it
+    if reach > rails["slot"] - 0.2:
+        raise RuntimeError(f"a part stands {reach:.2f} mm past the west edge: the rails' slot ({rails['slot']} mm) is too narrow")
+    cut = enc["board"]["slots"][0]
+    for t in rails["tabs"]:
+        if lever[1] - 2 < t < lever[3] + 2 or cut[1] - 2 < t < cut[3] + 2:
+            raise RuntimeError(f"a rail tab at y {t} is at the airgap switch's lever or at a bridge beside the cutout")
+    over_min = min(flex["tft"]["over"], flex["ctp"]["over"])
+    gap = min(CHOICES["display_gap"], 2 * over_min - 0.2)   # the tails' folds give this much
+    geo = {
+        "generatedFrom": enc["generated_from"],
+        "fp": {r: {"at": [round(v, 3) for v in fp[r]["at"]], "box": [round(v, 3) for v in fp[r]["box"]]} for r in REFS},
+        "flex": flex, "jig": jig_geo, "rails": rails,
+        "layer": CHOICES["flex_layer"], "tapeInset": CHOICES["tape_inset"], "weight": CHOICES["weight"],
+        "displayGap": round(gap, 2),
+    }
+
+    # models.js: the meshes, as the case's page ships them (text), plus the jig's two prints
+    models = {"enclosure": {k: enc[k] for k in ("board", "z", "panel", "viewingArea", "pack", "camera", "screws", "maskBack", "flame")},
+              "scheme": next(s for s in enc["schemes"] if s["id"] == "black"),
+              "board": board3d, "pack": json.loads((ENC_DIR / "pack.json").read_text()), **jig_meshes}
+    for part in ("bezel", "shell", "joycap", "tray"):
+        models[part] = json.loads((REPO / "docs/v4" / enc["parts"][part]).read_text())["glb"]
+    text = "// Written by build.py from docs/v4/enclosure/ and jig/out/: do not edit.\nwindow.AMBIRE_ICE_MODELS = " + \
+        json.dumps(models, separators=(",", ":")) + ";\n"
+    if not MODELS.exists() or MODELS.read_text() != text:
+        MODELS.write_text(text)
+        print(f"wrote {MODELS.relative_to(REPO)}: {len(text) / 1e6:.1f} MB (jig base {jig_tris[0]} triangles, lid {jig_tris[1]})")
+    else:
+        print(f"{MODELS.relative_to(REPO)}: unchanged")
 
     page = TEMPLATE.read_text()
     logo = base64.b64encode(LOGO.read_bytes()).decode()
-    for token, value, times in (("__LOGO__", logo, 2), ("__CHAPTERS__", tabs_html, 1), ("__STEPS__", steps_html, 1)):
+    for token, value, times in (("__LOGO__", logo, 2), ("__GEO__", json.dumps(geo, separators=(",", ":")), 1)):
         if page.count(token) != times:
             raise RuntimeError(f"page.html must hold {token} {times} time(s)")
         page = page.replace(token, value)
     OUT.write_text(page)
-    steps = [s for s in slides if s["num"] is not None]
-    print(f"wrote {OUT.relative_to(REPO)}: {len(page) / 1e3:.0f} kB, {len(steps)} steps on {len(slides)} slides, "
-          f"{sum(opens.values())} OPEN notes ({', '.join(f'{k}: {v}' for k, v in opens.items() if v)})")
+    print(f"wrote {OUT.relative_to(REPO)}: {len(page) / 1e3:.0f} kB")
     print(f"checked against the board and the case: {got['cavity']:.2f} mm behind the board, the screw's tip "
           f"{got['screw_tip']:.2f} mm under the front face, {got['thread']:.2f} mm of thread, "
           f"{len(got['under_glass'])} MCU pads under the glass")
+    for name, what in (("tft", "the TFT flex"), ("ctp", "the touch flex")):
+        f = flex[name]
+        print(f"{what}: turns down at y {f['foldY']}, low layer z {f['zc']}, top layer z {f['zc'] - 2 * CHOICES['flex_layer']:.2f}; "
+              f"{f['slack']} mm of slack -> a Z {f['over']} mm long at y {f['creases'][0]}-{f['creases'][1]}; its wide part ends "
+              f"y {f['wideEnd']}, its end at y {f['tipY']} (connector's mouth y {f['mouthY']})")
+    c = flex["cam"]
+    print(f"the camera flex: {c['len']} mm over a {c['run']} mm run -> a loop to z {c['top']} between the head and the "
+          f"connector's mouth (x {c['mouthX']}), end at x {c['tip'][0]}, z {c['tip'][1]}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RuntimeError as error:
+        sys.exit(f"build.py: {error}")

@@ -5,8 +5,9 @@ Every fact comes from a file in this repo, named under each step. A line that st
 `OPEN:` is something those files do not settle: ask, or find out on the first unit, and
 write the answer here.
 
-This file is the source of `index.html` (`python3 build.py`). Keep the headings as they
-are: the build reads them.
+This is the long written reference. The page (`index.html`) shows each step animated, with
+a few lines of text of its own: the `STEPS` list in `page.html`. Where the two disagree,
+say so and fix both.
 
 ## Before you start
 
@@ -29,7 +30,7 @@ tested procedure.
 - The device board, v4: 48 × 87 mm, assembled by the board maker, still in its panel rails.
 - The display: Newhaven NHD-2.4-240320AF-CSXP-CTP, 2.4 inch, with capacitive touch. It has
   two flex tails: the TFT flex and the touch flex.
-- Foam tape, 0.3 mm thick, for the display.
+- Foam tape, 0.3 mm thick: it glues the display to the board in step 6.
 - The QR camera module: a 24-pin DVP module (GC2145; an OV5640 or OV2640 module fits the
   same connector).
 - The case: the bezel and the shell, printed, washed, cured, supports off.
@@ -64,8 +65,9 @@ tested procedure.
 
 #### You need
 
-- The board as it came from the board maker, in its panel rails. The order asks for rails
-  with fiducials.
+- The board as it came from the board maker, in its panel rails: one along each long edge
+  (east and west), about 10 mm wide (owner, 2026-12-09). The order asks for rails with
+  fiducials.
 
 #### Do
 
@@ -95,8 +97,9 @@ tested procedure.
 
 #### Open
 
-- OPEN: how the rails are joined to the board (V-cut or mouse bites) and on which edges.
-  The order files only say "rails with fiducials"; the board maker adds them.
+- OPEN: how the rails are joined to the board (V-cut or mouse bites). The order files only
+  say "rails with fiducials"; the board maker adds them. The airgap switch's lever stands
+  2.15 mm past the west edge, where the west rail is.
 - OPEN: which tool to break them with, and how to clean the edge.
 - OPEN: `docs/design.md` says to keep the rails on and to fit the case before relying on
   the bridges. This step takes the rails off before everything else. How much handling
@@ -189,6 +192,9 @@ tested procedure.
 
 ### 3. Mount the display, if it is not already mounted; thread its flexes through the cutout
 
+The display is **not** glued in this step. It is glued to the board in step 6, once it has
+settled in the bezel (owner, 2026-12-09).
+
 #### You need
 
 - The flashed board.
@@ -196,38 +202,31 @@ tested procedure.
   the glass and narrowing to a 20.5 mm tail with 40 contacts; and the touch flex, which
   leaves above the TFT flex, starts as a 14.55 mm stiffened block and ends in a 7 mm tail
   with 6 contacts.
-- Foam tape, 0.3 mm.
 
 #### Do
 
-1. If the display is already on the board with both flexes through the cutout, check its
-   place against "Right when" and go to step 4.
-2. Stick the foam tape to the board's front where the glass will lie. The front is bare
-   there.
-3. Hold the display glass up, its flexes at the south edge, over the cutout.
-4. Feed both flexes down through the cutout. The TFT flex folds in the cutout; the touch
+1. If the display is already on the board with both flexes through the cutout, go to
+   step 4.
+2. Hold the display glass up, its flexes at the south edge, over the cutout.
+3. Feed both flexes down through the cutout. The TFT flex folds in the cutout; the touch
    flex folds round the outside of it, further south. Twist neither: on the back, the
    contacts of both must face the board.
-5. Lower the glass onto the tape: 2.6 mm in from the board's west and east edges, its
-   north edge 4.5 mm from the board's north edge, its south edge 1.0 mm over the cutout.
+4. Lay the display on the board's front, loose. Do not stick it down: the bezel sets the
+   glass's place in step 6.
 
 #### Right when
 
-- Both north holes are clear of the glass. A screw there passes 0.3 mm from the glass's
-  north edge.
-- The glass is square to the board, the same distance in from both sides.
 - Both flexes come out on the back untwisted, the TFT flex nearer the glass and the touch
   flex outside it.
 - The touch flex's stiffened block is through the cutout and can lie flat on the back.
+- The display is loose on the board: nothing holds it but its flexes.
 
 #### Can go wrong
 
-- The glass too far north. The board was laid out for a display 3.5 mm further north; the
-  case holds it here. Further north, the two north screws meet the glass.
 - A twisted flex: its contacts face away from the board, or its pin order is reversed.
 - The stiffened block caught in the cutout. Do not crease it: it carries the touch
   controller.
-- Tape over the cutout or over a hole.
+- The display left hanging on its flexes while the board is handled.
 - After this step the jig cannot reach the main MCU's programming pads: they are under the
   glass.
 
@@ -236,18 +235,14 @@ tested procedure.
 - OPEN: does the display come mounted? The order set carries a line for it (`LCD1`, fitted
   by hand after reflow, flexes into their connectors, latches closed), placed where the
   board was laid out for it: 3.5 mm north of where the case holds it. Whether the boards
-  on the bench came with it, and where it sits on them, is not recorded.
-- OPEN: which foam tape, and where the strips go.
-- OPEN: how to hit the place within the case's clearances (0.3 mm round the glass, 0.3 mm
-  round the board). No placement aid is described. The bezel locates the glass, so seating
-  the display in the bezel before the tape grabs may be the way; untried.
-- OPEN: the front silkscreen's guide for the glass is at this place only on boards made
-  from the board file of 2026-12-01 or later; on earlier boards it is 3.5 mm further north.
-  Which boards are on the bench is not recorded.
+  on the bench came with it, whether it is stuck down on them, and where it sits, is not
+  recorded. A display that came stuck down cannot be placed by the bezel in step 6.
+- OPEN: steps 4 and 5 are done with the display loose. How to hold the board and the
+  display together meanwhile is not written down.
 
 #### Picture
 
-- map: display | Front face: where the case holds the glass, the cutout both flexes go through, and the two north holes the glass must leave clear.
+- map: display | Front face: where the case will hold the glass (step 6), the cutout both flexes go through, and the two north holes the glass must leave clear.
 - photo: The display going on, flexes entering the cutout, seen from the south end.
 
 #### Sources
@@ -262,7 +257,8 @@ tested procedure.
 
 #### You need
 
-- The board with the display on, lying glass down on something soft and clean.
+- The board with the display on it (loose, not glued), lying glass down on something soft
+  and clean.
 
 #### Do
 
@@ -385,21 +381,30 @@ tested procedure.
 
 #### You need
 
-- The board with the display on, both tails folded and latched, the camera fitted.
+- The board with the display on it, loose: both tails folded and latched, the camera
+  fitted.
+- Foam tape, 0.3 mm thick.
 - The bezel and the shell, with no cured resin left in the three screw holes.
 
 #### Do
 
 1. Lay the bezel face down on something soft.
-2. Lower the board into it, display first: the glass into the bezel's pocket, the chin
-   toward the bezel's chin.
-3. Let the joystick's stem find its hole in the bezel's chin. The radio module and the
-   other parts on the chin's front go into the pocket in the bezel's chin.
-4. Press lightly round the glass until it sits against the bezel's lip.
+2. Lower the display into it first: the glass into the bezel's pocket. Let it settle
+   against the bezel's lip. The board stays off it, on the tails' slack.
+3. Now glue the display to the board (owner, 2026-12-09: only after it has settled in the
+   bezel): the foam tape between the display's back and the board's front.
+4. Lower the board onto the display's back, the chin toward the bezel's chin. Let the
+   joystick's stem find its hole in the bezel's chin. The radio module and the other parts
+   on the chin's front go into the pocket in the bezel's chin.
+5. Press the board down onto the tape.
 
 #### Right when
 
 - The glass is in its pocket all round, flat against the lip.
+- The board is stuck to the display's back, level.
+- The glass is 2.6 mm in from the board's west and east edges, its north edge 4.5 mm from
+  the board's north edge, its south edge 1.0 mm over the cutout. Both north holes are clear
+  of the glass: a screw there passes 0.3 mm from the glass's north edge.
 - The joystick's stem is in the middle of its hole and moves freely.
 - The board's three holes sit over the bezel's three screw holes.
 
@@ -407,23 +412,28 @@ tested procedure.
 
 - A pocket that is too tight. A print broke while the display was pressed into it. If the
   glass does not go in with light pressure, stop.
-- The display stuck to the board away from its place: the glass then holds the board off
-  centre in the bezel, and the holes do not line up.
+- The board pressed on before the glass has settled, or off centre: the holes then do not
+  line up. The board was laid out for a display 3.5 mm further north; the case holds it
+  here. Further north, the two north screws meet the glass.
+- Tape over the cutout or over a hole.
 - A tail or the camera's flex trapped between the board and the bezel.
 
 #### Open
 
 - OPEN: the files give another order for this step. `docs/design.md` and
-  `enclosure/generate.py` lay the board in the shell first, on its standoffs, and then
-  bring the bezel to it. This guide follows the owner's list: display first. Which one is
-  done on the bench is not written down.
-- OPEN: whether the display should be seated in the bezel before or after it is taped to
-  the board (see step 3).
+  `enclosure/generate.py` stick the screen to the board first, lay the board in the shell
+  on its standoffs, and then bring the bezel to it. This guide follows the owner: the
+  display into the bezel first, glued to the board there, then the shell.
+- OPEN: which foam tape, where the strips go, and whether it goes onto the display's back
+  or onto the board's front first (and when its liner comes off).
+- OPEN: the front silkscreen's guide for the glass is at the case's place only on boards
+  made from the board file of 2026-12-01 or later; on earlier boards it is 3.5 mm further
+  north. Which boards are on the bench is not recorded.
 
 #### Picture
 
-- photo: The bezel face down, the board being lowered in display first.
-- photo: The board seated in the bezel, seen from the back: glass in its pocket, joystick's stem in its hole.
+- photo: The bezel face down, the display settled in its pocket, the board still off it on its tails.
+- photo: The board pressed onto the display in the bezel, seen from the back: joystick's stem in its hole.
 
 #### Sources
 
