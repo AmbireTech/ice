@@ -187,10 +187,12 @@ their connectors. Only low parts sit under any of them (`checkFpc.py` checks all
   pins have 2.0 mm flanges): the MCU's SWD under the panel, the radio's SWDIO/SWCLK at the
   chin's west edge beside the module's SWD pins. The programming jig
   ([../jig/README.md](../jig/README.md)) lands on all of them at once, before assembly.
-  Four of the MCU's pads (3.3 V, SWDIO, SWCLK, reset) end up under the display: the foam
-  tape that glues the display to the board (3M) is what insulates them from the display's
-  back, so it must cover all four (owner, 2026-12-10). The three at the west edge are
-  0.9 mm inside the glass's edge.
+  Four of the MCU's pads (3.3 V, SWDIO, SWCLK, reset) end up under the display, and so
+  does one ground pad of each north hole's via ring. After flashing, the four are sealed
+  with UV-cure solder mask, wiped thin; the tape that glues the display to the board
+  (3M) covers them too (owner, 2026-12-10). The three at the west edge are 0.9 mm inside
+  the glass's edge. Newhaven's datasheet does not say whether the display's back is
+  connected to anything.
 - **The pack's contacts** (v4: four plain pads between two steel spacers) lie east-west
   on the back, south of the MCU and over the display connector, which moved 5.5 mm south for it (its tail's slot 2.5 mm, so
   the tail keeps 3.0 mm of slack). The MCU's south-side signals pass it on the front

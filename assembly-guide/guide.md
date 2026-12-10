@@ -128,6 +128,7 @@ tested procedure.
 - The radio's image, `firmware/radio/out/ambire_p0/zephyr.hex`, built with
   `firmware/radio/build.sh`.
 - A jig that already runs its probe firmware (`jig/README.md`, "First use").
+- UV-cure solder mask and a UV lamp.
 
 #### Do
 
@@ -144,6 +145,11 @@ tested procedure.
 8. Flash it:
    `firmware/swd.py --probe cmsis-dap radio-flash firmware/radio/out/ambire_p0/zephyr.hex`
 9. TARGET 3V3 to OFF. Weight and lid off, board out.
+10. Seal the four programming pads the display will cover (owner, 2026-12-10): 3.3 V,
+    SWDIO and SWCLK in a column at the west edge, and the reset pad alone further east.
+    Put UV-cure solder mask on each, wipe it thin and flat, and cure it under the lamp.
+    Only once both flashes have verified: the jig cannot reach a sealed pad. Leave the
+    ground pad beside the column and the radio's two pads on the chin bare.
 
 #### Right when
 
@@ -151,6 +157,7 @@ tested procedure.
 - `flash` ends with "written and verified".
 - `radio-info` says debug access is open and names an nRF52840; `radio-flash` ends with
   "radio flashed and verified".
+- The four pads are covered, the mask is hard and flat: nothing stands up from the board.
 
 #### Can go wrong
 
@@ -163,6 +170,12 @@ tested procedure.
   switch is on AIR, or the main MCU's firmware has not switched the radio on.
 - `radio-info` says locked: `radio-recover` erases and unlocks the radio.
 - TARGET 3V3 left on while the board runs from USB or from its pack. Keep it off then.
+- A pad left bare. The display's back lies over these four and over two ground pads at
+  its north edge: touching 3.3 V and ground it shorts the rail, touching reset and ground
+  or reset and SWCLK it holds the device in reset.
+- A blob of mask. The display sits off the board by the tape's thickness only, 0.3 mm at
+  most: it would rock on anything taller.
+- A board that has to go back on the jig later: scrape the mask off the pads first.
 
 #### Open
 
@@ -220,6 +233,7 @@ settled in the bezel (owner, 2026-12-09).
   flex outside it.
 - The touch flex's stiffened block is through the cutout and can lie flat on the back.
 - The display is loose on the board: nothing holds it but its flexes.
+- The four programming pads under it were sealed in step 2.
 
 #### Can go wrong
 
@@ -392,11 +406,12 @@ settled in the bezel (owner, 2026-12-09).
 2. Lower the display into it first: the glass into the bezel's pocket. Let it settle
    against the bezel's lip. The board stays off it, on the tails' slack.
 3. Now glue the display to the board (owner, 2026-12-09: only after it has settled in the
-   bezel): the foam tape between the display's back and the board's front. The tape is
-   also what insulates the programming pads under the display (owner, 2026-12-10): it
-   must cover all four. Three are in a column at the west edge (3.3 V, SWDIO, SWCLK),
-   their outer edges 0.9 mm inside the glass's west edge; the reset pad is alone further
-   east. So the tape goes to within 0.5 mm of the glass's west edge.
+   bezel): the foam tape between the display's back and the board's front. The
+   programming pads under the display were sealed in step 2; the tape over them is the
+   second barrier (owner, 2026-12-10), so it covers all four. Three are in a column at
+   the west edge (3.3 V, SWDIO, SWCLK), their outer edges 0.9 mm inside the glass's west
+   edge; the reset pad is alone further east. So the tape goes to within 0.5 mm of the
+   glass's west edge.
 4. Lower the board onto the display's back, the chin toward the bezel's chin. Let the
    joystick's stem find its hole in the bezel's chin. The radio module and the other parts
    on the chin's front go into the pocket in the bezel's chin.
@@ -421,8 +436,8 @@ settled in the bezel (owner, 2026-12-09).
   line up. The board was laid out for a display 3.5 mm further north; the case holds it
   here. Further north, the two north screws meet the glass.
 - Tape over the cutout or over a hole.
-- Tape that stops short of the west edge: the three programming pads there stay bare
-  under the display's back.
+- Tape that stops short of the west edge: the three programming pads there then have
+  only their solder mask between them and the display's back.
 - A tail or the camera's flex trapped between the board and the bezel.
 
 #### Open
