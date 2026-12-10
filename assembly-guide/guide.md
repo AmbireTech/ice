@@ -202,16 +202,23 @@ settled in the bezel (owner, 2026-12-09).
   the glass and narrowing to a 20.5 mm tail with 40 contacts; and the touch flex, which
   leaves above the TFT flex, starts as a 14.55 mm stiffened block and ends in a 7 mm tail
   with 6 contacts.
+- Thin insulating tape.
 
 #### Do
 
-1. If the display is already on the board with both flexes through the cutout, go to
+1. Insulate the programming pads the display will lie on (owner, 2026-12-10): tape over
+   the four of the main MCU's pads that end up under the glass. Three are in a column at
+   the west edge (3.3 V, SWDIO, SWCLK; 4 mm in, 15 to 20 mm from the north edge), the
+   reset pad is alone further east (33 mm in, 26 mm from the north edge). The ground pad
+   beside the column is outside the glass. If the display is already on the board, lift
+   it on its flexes' slack to reach them.
+2. If the display is already on the board with both flexes through the cutout, go to
    step 4.
-2. Hold the display glass up, its flexes at the south edge, over the cutout.
-3. Feed both flexes down through the cutout. The TFT flex folds in the cutout; the touch
+3. Hold the display glass up, its flexes at the south edge, over the cutout.
+4. Feed both flexes down through the cutout. The TFT flex folds in the cutout; the touch
    flex folds round the outside of it, further south. Twist neither: on the back, the
    contacts of both must face the board.
-4. Lay the display on the board's front, loose. Do not stick it down: the bezel sets the
+5. Lay the display on the board's front, loose. Do not stick it down: the bezel sets the
    glass's place in step 6.
 
 #### Right when
@@ -220,6 +227,7 @@ settled in the bezel (owner, 2026-12-09).
   flex outside it.
 - The touch flex's stiffened block is through the cutout and can lie flat on the back.
 - The display is loose on the board: nothing holds it but its flexes.
+- The four programming pads under the glass are covered with insulating tape.
 
 #### Can go wrong
 
@@ -229,6 +237,7 @@ settled in the bezel (owner, 2026-12-09).
 - The display left hanging on its flexes while the board is handled.
 - After this step the jig cannot reach the main MCU's programming pads: they are under the
   glass.
+- A programming pad left bare under the display's back.
 
 #### Open
 
@@ -237,6 +246,9 @@ settled in the bezel (owner, 2026-12-09).
   board was laid out for it: 3.5 mm north of where the case holds it. Whether the boards
   on the bench came with it, whether it is stuck down on them, and where it sits, is not
   recorded. A display that came stuck down cannot be placed by the bezel in step 6.
+- OPEN: which insulating tape, and how thick it may be under the display. The foam tape
+  of step 6, as the page draws it (one sheet 2 mm inside the glass's outline), covers the
+  reset pad but not the three at the west edge: their centres are 0.5 mm outside it.
 - OPEN: steps 4 and 5 are done with the display loose. How to hold the board and the
   display together meanwhile is not written down.
 
@@ -251,6 +263,7 @@ settled in the bezel (owner, 2026-12-09).
 - `docs/v4/enclosure/enclosure.json` (`panel`: where the case holds the glass)
 - `production/build_jlc_files.py` and `production/order/ORDER-REMARK.txt` (the display on the order)
 - `scripts/newBoard.py` (the flexes' widths; the silkscreen guide moved 2026-12-01)
+- `jig/frozen.json` (where the programming pads are)
 - `enclosure/generate.py` (`PANEL_SOUTH`, `SCREW_GLASS`, `SCREEN_CLR`)
 
 ### 4. Z-fold the display tails to take up the slack
@@ -391,12 +404,13 @@ settled in the bezel (owner, 2026-12-09).
 1. Lay the bezel face down on something soft.
 2. Lower the display into it first: the glass into the bezel's pocket. Let it settle
    against the bezel's lip. The board stays off it, on the tails' slack.
-3. Now glue the display to the board (owner, 2026-12-09: only after it has settled in the
+3. Check that the insulating tape of step 3 is still over the four programming pads.
+4. Now glue the display to the board (owner, 2026-12-09: only after it has settled in the
    bezel): the foam tape between the display's back and the board's front.
-4. Lower the board onto the display's back, the chin toward the bezel's chin. Let the
+5. Lower the board onto the display's back, the chin toward the bezel's chin. Let the
    joystick's stem find its hole in the bezel's chin. The radio module and the other parts
    on the chin's front go into the pocket in the bezel's chin.
-5. Press the board down onto the tape.
+6. Press the board down onto the tape.
 
 #### Right when
 
