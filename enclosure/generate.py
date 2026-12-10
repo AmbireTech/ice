@@ -215,6 +215,14 @@ FIT = 0.15
 # bezel's slot and went in with force (owner, print #10.2). Its inner side stays at FIT: a bezel
 # that prints smaller than the back tightens the outer side and loosens the inner one.
 TONGUE_T, TONGUE_H, TONGUE_CLR = 1.3, 1.8, 0.2
+# Locating ribs (owner, 2026-12-10: the bezel stood out along the north edge, the back along
+# the south, nail-catching). The joint let the bezel slide 0.20 mm north and 0.15 south, and
+# nothing pushed it back after the north hook went in, so it sat wherever the swing left it.
+# Two ribs on the tongue's outer face at each end, beside the hook and the corners, leave the
+# skirt LOCATE_CLR: the bezel seats within that of flush. Their top is a 45 deg lead-in, so
+# pressing the south end down cams the bezel into place; the fits' clearances are unchanged.
+LOCATE_CLR = 0.05
+LOCATE_W = 2.0
 # The bezel's skirt (its outer wall round the tongue) is 0.8-1.0 mm thick, and it holds the
 # pocket the bezel prints sealed against the film: the first resin print (2026-11-14) tore
 # it off at its root. A 45 deg fillet that deep where the skirt meets the slot's ceiling,
@@ -1186,6 +1194,26 @@ def main():
     shell -= (rr_prism(*outline(b, GAP + WALL + 1)[:4], outline(b, GAP + WALL + 1)[4], z_chamfer, z_chamfer + 1)
               - rr_prism_drafted(*tongue_o[:4], tongue_o[4], z_chamfer, z_chamfer + 1, 45)
               - rr_prism(*in_o[:4], in_o[4], z_chamfer - 1, z_chamfer + 2) - hook_span)
+    # Locating ribs (LOCATE_CLR): on the tongue's straight north and south faces, centred
+    # between the corner's round and the hook's span, the same x at both ends.
+    rib_h = TONGUE_CLR - LOCATE_CLR
+    straight0 = tongue_o[0] + tongue_o[4]             # where the tongue's west corner round ends
+    hook_x0 = W / 2 - hl / 2 - hc - 0.5               # the hook's span (hook_span's west end)
+    rib_xc = (straight0 + hook_x0) / 2
+    if hook_x0 - straight0 < LOCATE_W + 2.0:
+        raise SystemExit(f"no room for a {LOCATE_W} mm locating rib between the tongue's corner and the hook")
+    grown = outline(b, GAP + TONGUE_T + rib_h)
+    rib_ring = (rr_prism(*grown[:4], grown[4], z_split, z_chamfer - rib_h)
+                + rr_prism_drafted(*grown[:4], grown[4], z_chamfer - rib_h, z_chamfer, 45))
+    t_face = GAP + TONGUE_T
+    ribs = None
+    for xc in (rib_xc, W - rib_xc):
+        for y0_, y1_ in ((-t_face - rib_h - 0.1, -t_face + 0.3), (H + t_face - 0.3, H + t_face + rib_h + 0.1)):
+            r_ = box(xc - LOCATE_W / 2, y0_, xc + LOCATE_W / 2, y1_, z_split, z_chamfer) & rib_ring
+            ribs = r_ if ribs is None else ribs + r_
+    shell += ribs
+    report.append(f"locating ribs: 4, {LOCATE_W} mm wide at x {rib_xc:.2f} and {W - rib_xc:.2f} on the tongue's north and "
+                  f"south faces, {rib_h:.2f} mm proud, {LOCATE_CLR} mm to the skirt; 45 deg lead-in at the top")
     # ── parts allowed into the floor (USB-C): a pocket over each ──
     for ref in PROTRUDE:
         v = parts[ref]
@@ -1670,6 +1698,13 @@ def main():
     clash = (shell & bezel).volume
     if clash > 0.01:
         raise SystemExit(f"the shell and the bezel overlap by {clash:.3f} mm3 assembled")
+    # The locating ribs: the bezel slides LOCATE_CLR north or south and no further.
+    for dy, way in ((1, "north"), (-1, "south")):
+        free = (shell & (Pos(0, dy * (LOCATE_CLR - 0.02), 0) * bezel)).volume
+        stop = (shell & (Pos(0, dy * (LOCATE_CLR + 0.03), 0) * bezel)).volume
+        if free > 0.001 or stop < 0.001:
+            raise SystemExit(f"the locating ribs do not stop the bezel {LOCATE_CLR} mm {way} "
+                             f"({free:.4f} mm3 overlap inside it, {stop:.4f} past it)")
     # The north hook by the swing: the bezel's north edge, shifted north just past the ridge,
     # lowers onto the shell free of it at every height; seated and shifted north by its play
     # at the south, it cannot lift (the ridge still holds).
