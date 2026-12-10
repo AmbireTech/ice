@@ -47,8 +47,5 @@ Both packs: 70 × 70.4 mm panel, 2 layers, 1.0 mm, purple.
 
 ## Open
 
-- Pack · v4 b was uploaded on 2026-11-20 at 09:18, before `6739ed7` (2026-11-21) turned the
-  + AAA clip 180° in the CPL to match JLC's library. Check that clip's orientation on these
-  packs unless JLC's placement review corrected it.
 - No Ice order since 2026-11-20: the order sets recut after it (e.g. `25e4128`) have not
   been ordered.
