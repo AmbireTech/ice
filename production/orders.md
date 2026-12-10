@@ -44,8 +44,3 @@ Both packs: 70 × 70.4 mm panel, 2 layers, 1.0 mm, purple.
 | `W2026110300432305` | v4 · bare + pack · v4 a | 401.39 | 31.07 | 554.99 |
 | `W2026110203225639` | Jig | 89.80 | 24.55 | 152.61 |
 | `W2026101800160488` | Proto 0 | 291.90 | 29.56 | 395.96 |
-
-## Open
-
-- No Ice order since 2026-11-20: the order sets recut after it (e.g. `25e4128`) have not
-  been ordered.
