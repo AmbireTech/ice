@@ -119,7 +119,7 @@ CHOICES = {
     "tft_fold_at": 12.9,         # the TFT tail's Z-fold: its first crease, mm from where the flex turns north
     "ctp_fold_at": 28.0,         # the touch tail's
     "cam_neck_w": 7.0, "cam_end_w": 12.5, "cam_end_len": 4.0,   # the camera flex: a neck, then the 24-contact end
-    "tape_inset": 2.0,           # the foam tape, one sheet this far inside the glass's outline
+    "tape_inset": 0.5,           # the foam tape, one sheet this far inside the glass's outline: it insulates the programming pads under the glass, the nearest 0.9 mm in
     "weight": [40.0, 60.0, 16.0],   # "about 300 g" as a steel block
 }
 
