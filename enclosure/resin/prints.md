@@ -45,6 +45,12 @@ misleading: looked at from the side it looks less crooked, yet it is crooked in 
 than the Anycubic (this replaces "straight edges, no warping" for 12-elegoo and "near perfect" for #16). It was
 always like this, not only since the slicing agent's files.
 
+Owner, 2026-12-10: the case is almost perfect, but along the top (north) edge, where the halves meet, the front
+half stands further out than the back (less than 1 mm), a visible step (photo of the back, the yellow print).
+Model `c7fd5bb`, its compensation and plate S's layers put the halves flush there (to 0.04 mm); the joint let
+the front slide 0.20 mm north. `e47a18b` adds four locating ribs on the back's tongue (0.05 mm left): the owner
+agreed to try it on the next print.
+
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
 Two prints got "the back too thin": #1 (it split round the magnetic connector) and #4 (at the pack's
