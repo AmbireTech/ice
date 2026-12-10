@@ -443,3 +443,42 @@ Two changes at once, on purpose. U (2.5 s alone) was cut first and is kept in th
 Checked: V differs from U in 1022 bytes (the waits), U from T in 3067 (the exposures), same size; UVtools reads
 2.5 s, bottom 25 s x 3, waits 2 / 1.2 s, 15 transition layers. Delivered as `2026-12-10 V saturn 2.5 wait 2.goo`.
 Owner, 2026-12-10: printing it now, labelled **24g-2**; no result yet.
+
+## Plate W: S with the locating ribs (2026-12-10)
+
+On print 24 the owner saw the front stand out along the top edge. The model of `e47a18b` adds four locating ribs on
+the back's tongue (2 mm wide, 0.15 mm proud, on its north and south faces) so the front seats flush; the bezel's STL
+is byte-identical. W is S with that back half and nothing else: K's pose, K's support points, S's slab and settings.
+From `enclosure/resin`, with `work/slicer-eval/final2/` left out of the paths:
+
+    W/src/profile = J/in/profile with reference_shell.stl = ../out/shell.stl of e47a18b
+    encrust/scripts/corner_inputs.py W/src W/in --bezel 45,100 --shell 45,80
+    encrust/scripts/place_all.py W/in/shell_placed.stl encrust/supports_reference_weight.toml K/points.json shell W/base/shell.encrust   # and bezel
+    encrust slice W/base/shell.encrust W/base/bezel.encrust --printer anycubic-photon-mono-m7-pro --material encrust/resin_print11.toml --no-anti-alias -o W/base/plate.pwsz
+    PROFILE=W/in/profile encrust/scripts/run_stack.sh W/base/plate.pwsz W/v2 ref "Encrust 0.9.0" W
+    encrust/scripts/add_slab.py W/v2/ref.pwsz W/v2/slab.pwsz
+    encrust/scripts/set_settings.py W/v2/slab.pwsz W/R.pwsz --exposure 2.2 --bottom 4,35 --rest 2.0 --bottom-rest 30 --down 6 --lift 8,2 --bottom-lift 12,1,10
+    encrust/scripts/set_settings.py W/R.pwsz W/W.pwsz --exposure 2.5
+
+(`W/make_w.sh` runs the chain, `W/compare_w.py` the comparison.) The same chain run with the old back half gives
+K's projects, `K_ref`, `K_slab`, R and S byte for byte, so whatever differs below comes from the model.
+
+- The pose is K's (same `profile.json`); the bezel's placed STL and Encrust project equal K's. All 44 / 36 points were
+  handled as in K: the same 42 / 28 stood, the same nudges and the same points left out; the back's 42 contacts are
+  at K's coordinates.
+- Zip: same members, same headers. Equal to S: settings and layer table (`layers_controller.conf`), resin file,
+  software info, previews. Different: `print_info.json` (volume 26.7750 -> 26.7766 ml, and the cost from it; print
+  time unchanged), and in `scene.slice` / `calc_layer_volumes.data` the area records of the 75 layers that changed.
+- Pixels: 1024 layers each; 75 differ, in four runs of 17-18 layers (87-103, 337-353, 719-736, 969-985), one per rib;
+  the slab's layers and the bezel's window are identical to S's in every layer. 39 705 pixels differ, 39 702 added
+  (about 9 925 per rib: 0.41 mm3, the rib's volume), 3 removed. Mapped back to the back half's model frame
+  (`pwsz.to_model`), 39 698 lie within 0.3 mm of the rib boxes. The other 7 are single pixels on the tongue's north and
+  south faces (on the old surface, 4-28 mm along), which the new model splits into other triangles around the ribs;
+  none is on a support.
+- UVtools: 2 islands and 1 suction cup, as S. Resin traps 31 against 30: the one new trap is 8 px2 in one layer (733),
+  a 1-2 px hairline at the root of the north-west rib's east end; one trap at layers 164-169, where W's pixels equal
+  S's, is grouped differently (W's grouping is what UVtools listed for K). `check.py` reads as for K: 42 / 28 contacts,
+  no support group off the plate, the bezel's north hook the only island.
+
+Not checked: the ribs' fit after printing, or anything in the printer. To be printed as S: Intelligent Release and Off
+Compensation unticked. Delivered as `2026-12-10 W locating ribs.pwsz`. Not printed.
