@@ -423,3 +423,23 @@ Anycubic's resin. So 1.8 s at twice their layer height was lean, and the 2 s / 3
 counterpart in them. Checked: the file is the size of 20-elegoo's and differs from it in 4073 bytes (the header and
 each layer's exposure); UVtools reads 2.2 s, bottom 25 s x 3, waits 0 / 1.2 s, 15 transition layers. Delivered as
 `2026-12-10 T saturn 2.2 only.goo`. Not printed.
+
+## Plate V for the Saturn: T at 2.5 s with a 2 s wait (2026-12-10)
+
+Print 24 (plate S, Anycubic) was perfect; 24-elegoo (plate T) printed with a brittle slab that barely unstuck and a
+warp near the USB-C. The owner: "fix the elegoo and lets reprint". V gives the Saturn the two parts of the Anycubic's
+recipe that have a counterpart on it:
+
+    SATURN_RESIN=encrust/resin_saturn_25.toml make_goo.sh U_saturn K/sat_in K/sat_stage -1.23 -4.05 U.goo
+    goo_slab.py U.goo U_slab.goo --layers 10;  cp U_slab.goo V_slab.goo;  goo_bottom_rest.py V_slab.goo 1.2 2.0
+
+- Exposure 2.5 s: the one step that took the Anycubic from "some edge warp" (#23) to perfect (#24).
+- A 2 s wait before each normal layer's exposure: of the two Saturn prints at 2.2 s, the one with it (23-elegoo) had
+  the straighter edges. 23-elegoo also failed across a wall, cause unknown; if V fails the same way, the wait is it.
+- Bottom layers as T and 20-elegoo (25 s x 3, 1.2 s wait): nothing in the file explains T's brittle slab, so they
+  are left where the slab had come off in one piece.
+
+Two changes at once, on purpose. U (2.5 s alone) was cut first and is kept in the work folder, not delivered.
+Checked: V differs from U in 1022 bytes (the waits), U from T in 3067 (the exposures), same size; UVtools reads
+2.5 s, bottom 25 s x 3, waits 2 / 1.2 s, 15 transition layers. Delivered as `2026-12-10 V saturn 2.5 wait 2.goo`.
+Not printed.
