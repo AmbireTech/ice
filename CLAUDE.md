@@ -18,8 +18,9 @@ Ambire internals into GridCore's.
   BQ25172 NiMH-only charger, buzzer in the north-east corner, radio antenna pointing
   south. The blocks the owner hand-routed north of the slots are kept; the chin was
   re-placed and routed with humanizedKicadAutoRouter plus hand fixes (see
-  `docs/power-aaa.md`, `docs/design.md`). Proto 0 (ordered 2026-10-18, LiPo pouch) is
-  in git history before 2026-10-22.
+  `docs/power-aaa.md`, `docs/design.md`). Proto 0 (ordered 2026-10-17, LiPo pouch) is
+  in git history before 2026-10-22. Every JLC order (batch, order codes, order-set commit,
+  how to tell the boards apart): `production/orders.md`; add a row with each new order.
 - Since 2026-10-25 the cell is on the **back** (flat front),
   and the radio module on the **front** (antenna still south): `docs/cell-placement.md`.
   The owner calls this board **v3**; routing is done (2026-10-25) and the order set recut.

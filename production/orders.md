@@ -1,31 +1,54 @@
 # JLC orders
 
-Every board ordered from JLC for Ice, newest first. Add a row when an order is placed:
-the batch number (W…) from JLC's order history or the order e-mail, and the commit the
-order set was cut from.
+Everything ordered from JLC for Ice, newest first. The data comes from the JLC account's
+order history (read 2026-12-10). The account is shared with GridCore, whose orders are left
+out. When you place an order, add a row with the batch number (W…), JLC's order codes and
+the commit the order set was cut from.
 
 `../../carrier/production/jlc_order.py W<batch>` (in the parent checkout) looks up one
-order through JLC's Open API: file name, order date, quantity, status. The API cannot
-list orders, so the batch number has to be written here.
+order through JLC's Open API. It needs the batch number because the API cannot list orders.
 
-| Board | How to tell it apart | Ordered | JLC batch | Order set | Qty |
-|---|---|---|---|---|---|
-| **v4 · display** (device) | Display fitted at JLC. Joystick in the chin. Back: the pack's steel spacers have a hole in the middle; the camera connector is the flip-lock Jushuo AFC01 | 2026-11-20 | | `11a892e` | |
-| **v4 · pack** | The pack board: two AAA clips, magnetic pogo male (Xinyangze C5126845) | 2026-11-21 | | `6739ed7` | |
-| **v4 · bare** (device) | No display from JLC. Joystick in the chin. Back: the pack's steel spacers have no hole in the middle (1.5 mm tall); the camera connector is the Jushuo AFC07 | 2026-11-02 | | `e630b0b` | |
-| **Jig** | Programming jig: 62 × 93 mm, an RP2040 and spring pins, no display cutout | 2026-11-01 | | `c593d1c` | |
-| **Proto 0** (device) | No joystick: one side-press power button. A LiPo pouch under the screen on a JST PH connector. Radio antenna points west | 2026-10-18 | | `e2418dd` | 3 |
+Dates are local time. The order set is the last commit of `production/order` (or
+`pack-order`, `jig-order`, `enclosure/out`) before JLC received the upload.
 
-Proto 0 and the two v4 device batches differ at the bottom: proto 0 has no joystick, v4 has
-the joystick centred in the chin. The two v4 batches differ by the display, the spacers'
-hole and the camera connector.
+## Main board
+
+| Board | How to tell it apart | Ordered | JLC batch | JLC order | Order set | PCBs / assembled |
+|---|---|---|---|---|---|---|
+| **v4 · display** | Display fitted at JLC. Joystick in the chin. Back: the pack's steel spacers have a hole in the middle; the camera connector is the flip-lock Jushuo AFC01 | 2026-11-20 | `W2026112015192662` | `Y89`, `SMT026112061268` | `11a892e` | 5 / 4 |
+| **v4 · bare** | No display from JLC. Joystick in the chin. Back: the pack's steel spacers have no hole in the middle (1.5 mm tall); the camera connector is the Jushuo AFC07 | 2026-11-02 | `W2026110300432305` | `Y74`, `SMT026110264245` | `e630b0b` | 5 / 4 |
+| **Proto 0** | No joystick: one side-press power button. A LiPo pouch under the screen on a JST PH connector. Radio antenna points west | 2026-10-17 | `W2026101800160488` | `Y61`, `SMT026101761908` | `a28efe2` | 5 / 4 |
+
+All three: 4 layers, 1.0 mm, ENIG, purple solder mask, white silkscreen. Proto 0's panel is
+70 × 85 mm, v4's 70 × 87 mm. Proto 0 and v4 differ at the bottom: proto 0 has no joystick,
+and v4 has the joystick centred in the chin. The two v4 batches differ by the display, the
+spacers' hole and the camera connector.
+
+## Other boards and parts
+
+| What | How to tell it apart | Ordered | JLC batch | JLC order | Order set | Qty |
+|---|---|---|---|---|---|---|
+| **Pack · v4 b** (came with v4 · display) | Two AAA clips, the magnetic pogo male (Xinyangze C5126845); OSP finish | 2026-11-20 | `W2026112015192662` | `Y90`, `SMT026112061272` | `d61a545` | 5 PCBs / 4 assembled |
+| **Case, resin** (JLC3DP) | `shell.stl` and `bezel.stl`, SLA 8001 resin, in translucent and in transparent | 2026-11-14 | `W2026111502314201` | `D2026111531500017`, `…019`, `…022`, `…025` | `381a3cf` | 5 of each part in each colour |
+| **Pack · v4 a** (came with v4 · bare) | The contacts before the magnetic male: single pins, magnets in a printed frame; ENIG finish | 2026-11-02 | `W2026110300432305` | `Y75`, `SMT026110264254` | `f8683e6` | 5 PCBs / 4 assembled |
+| **Jig** | Programming jig: 62 × 93 mm, 1.6 mm, green, leaded HASL; an RP2040 and spring pins | 2026-11-01 | `W2026110203225639` | `Y71`, `SMT026110162529` | `c593d1c` | 5 PCBs / 5 assembled |
+
+Both packs: 70 × 70.4 mm panel, 2 layers, 1.0 mm, purple.
+
+## Cost per batch (USD, including shipping, duties and taxes)
+
+| Batch | What | Parts | Shipping | Total |
+|---|---|---|---|---|
+| `W2026112015192662` | v4 · display + pack · v4 b | 328.36 | 32.11 | 507.00 |
+| `W2026111502314201` | Case, resin | 51.20 | 24.30 | 105.55 |
+| `W2026110300432305` | v4 · bare + pack · v4 a | 401.39 | 31.07 | 554.99 |
+| `W2026110203225639` | Jig | 89.80 | 24.55 | 152.61 |
+| `W2026101800160488` | Proto 0 | 291.90 | 29.56 | 395.96 |
 
 ## Open
 
-- Batch numbers: none recorded yet. Copy them from JLC's order history.
-- The dates and commits come from the repo's order-set commits, not from JLC. Check them
-  against the batch numbers (W + JLC date and time, UTC+8).
-- Not known: whether a pack board went in with the 2026-11-02 batch, and how many of each
-  v4 board were ordered.
-- Order sets recut after 2026-11-21 (e.g. `25e4128`, 2026-11-25) are not known to have
+- Pack · v4 b was uploaded on 2026-11-20 at 09:18, before `6739ed7` (2026-11-21) turned the
+  + AAA clip 180° in the CPL to match JLC's library. Check that clip's orientation on these
+  packs unless JLC's placement review corrected it.
+- No Ice order since 2026-11-20: the order sets recut after it (e.g. `25e4128`) have not
   been ordered.
