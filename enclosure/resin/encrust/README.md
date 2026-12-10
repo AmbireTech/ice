@@ -393,3 +393,33 @@ settings have no counterpart: the Saturn tilts the vat and its release is preset
 equal N's Saturn file (which was compared with the Anycubic plate); per-layer records read 35 s / 30 s rest on
 layers 0-3, the ramp 32.95 .. 4.25 s, then 2.2 s with 2 s rest; UVtools and Encrust's reader agree; UVtools: 1 island,
 21 resin traps, 1 suction cup. Delivered as `2026-12-09 R nfep profile saturn.goo`. Not printed.
+
+## Plate S: R at 2.5 s (2026-12-10)
+
+Print #23 (plate R, intelligent release and Off Compensation off) survived: the owner's "straightest I've seen, but
+still some edge warp". One change, the exposure, which the owner asked about:
+
+    set_settings.py R/R.pwsz S/S.pwsz --exposure 2.5
+
+R's 2.2 s is the number of Anycubic's *fast* profile, its leanest: by the cure curve in its profiles 2.2 s cures
+54 um beyond a 0.1 mm layer, where its normal nFEP profile (1.8 s at 0.05 mm) cures 64 um beyond its layer. 2.5 s
+cures 79 um beyond. Checked: against R only the exposure entries differ (the settings, the layer table with its ramp
+35 .. 4.53 s, the time); layer images and zip headers are R's. Time estimate 3.0 h. To be printed as R: Intelligent
+Release and Off Compensation unticked. Delivered as `2026-12-10 S exposure 2.5.pwsz`. Not printed.
+
+## Plate T for the Saturn: 20-elegoo's settings at 2.2 s (2026-12-10)
+
+The Saturn's print of R's settings (23-elegoo) failed across the wall next to the display, where 20-elegoo (1.8 s,
+bottom 25 s x 3, no wait) had printed, fragile. Three things had changed at once: exposure, the bottom layers, the
+waits. T is 20-elegoo's file with the exposure alone raised, to tell whether the exposure is what broke it:
+
+    SATURN_RESIN=encrust/resin_saturn_22.toml make_goo.sh T_saturn K/sat_in K/sat_stage -1.23 -4.05 T.goo
+    goo_slab.py T.goo T_slab.goo --layers 10
+
+Elegoo's own profiles for this printer (in the ELEGOO SatelLite app, `resources/resin/material/*.data`; 104 for
+the Saturn 4 Ultra 16K, every one at 0.05 mm) give its ABS-like resins 1.8 or 2.3 s, bottom 5 x 27-42 s, 10
+transition layers, no wait on normal layers and 1.2 s on the bottom ones. None is for 0.1 mm layers or for
+Anycubic's resin. So 1.8 s at twice their layer height was lean, and the 2 s / 30 s waits of 23-elegoo have no
+counterpart in them. Checked: the file is the size of 20-elegoo's and differs from it in 4073 bytes (the header and
+each layer's exposure); UVtools reads 2.2 s, bottom 25 s x 3, waits 0 / 1.2 s, 15 transition layers. Delivered as
+`2026-12-10 T saturn 2.2 only.goo`. Not printed.
