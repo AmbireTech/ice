@@ -170,3 +170,26 @@ Reading of print 22 with this: with intelligent release off the printer ran our 
 row of the table at once: the least bottom exposure and bottom rest under a 3500 mm2 slab, a short lift with a fast
 second stage, the least normal exposure. With intelligent release on, the printer's own lift covered for that.
 Which row failed the print is not known.
+
+## Prints 23 and 24: the Anycubic comes out perfect (2026-12-10)
+
+Owner's words are in `prints.md`. Same plate throughout (K's layers: both halves on the same corner, the 1 mm slab).
+
+| Print | Printer | What ran | Owner |
+|---|---|---|---|
+| 23 | Anycubic, intelligent release and Off Compensation off | Anycubic's nFEP profile at 0.1 mm: 2.2 s, bottom 35 s x 4, rest 2 s / 30 s, lift 8 mm at 2 mm/s | the straightest he had seen, still some edge warp |
+| 24 | Anycubic, same switches | the same, **2.5 s** | **perfect** |
+| 23-elegoo | Saturn | 2.2 s, bottom 35 s x 4, wait 2 s / 30 s | failed across the wall next to the display; edges kinda straight |
+| 24-elegoo | Saturn | 2.2 s, bottom 25 s x 3, wait 0 / 1.2 s | printed; slab brittle and hard to unstick; a warp near the USB-C |
+
+What this settles and what it does not:
+
+- On the Anycubic the defect went with settings alone, as the owner required: intelligent release off, so that the
+  file's settings run, Anycubic's own nFEP values in place of the CHITUBOX-descended ones (#23), then 0.3 s more
+  exposure (#24). #23 to #24 is the one single-setting step in this whole history, and it removed the remaining warp.
+- Which of #23's settings did the larger part (rest 0.5 to 2 s, the single slow lift, 1.8 to 2.2 s, intelligent
+  release itself) was never separated; one print each.
+- On the Saturn, 2.2 s is not what broke 23-elegoo: 24-elegoo printed at 2.2 s. The two Saturn prints at 2.2 s differ
+  in the waits and the bottom layers, and the one with the waits had the straighter edges, the one without has the
+  warp near the USB-C. That points at the wait before each exposure, or at more exposure as on the Anycubic; not
+  tested. The slab's brittleness on 24-elegoo is not explained by its file: its bottom settings are 20-elegoo's.
