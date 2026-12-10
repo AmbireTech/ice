@@ -442,4 +442,4 @@ recipe that have a counterpart on it:
 Two changes at once, on purpose. U (2.5 s alone) was cut first and is kept in the work folder, not delivered.
 Checked: V differs from U in 1022 bytes (the waits), U from T in 3067 (the exposures), same size; UVtools reads
 2.5 s, bottom 25 s x 3, waits 2 / 1.2 s, 15 transition layers. Delivered as `2026-12-10 V saturn 2.5 wait 2.goo`.
-Not printed.
+Owner, 2026-12-10: printing it now, labelled **24g-2**; no result yet.
