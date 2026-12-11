@@ -107,9 +107,20 @@ from build123d import (
 HERE = Path(__file__).resolve().parent.parent
 BOARD = Path(os.environ.get("ENCLOSURE_BOARD", HERE / "board/wallet.kicad_pcb"))   # a copy for trials
 OUT = HERE / "enclosure/out"
+# A print variant, not the model: the back's outer wall this much further out at its north and
+# south ends (draft kept), nothing else changed. On the Anycubic the front prints stretched
+# lengthwise (print #24, owner's calipers 2026-12-11: 0.6 mm longer than the back at the seam,
+# its window 1.3 mm long) and its display pocket is already tight, so the back meets it instead.
+# The Saturn prints the front to size: its plates keep 0. Written to ENCLOSURE_OUT, never out/.
+BACK_ENDS_OUT = float(os.environ.get("BACK_ENDS_OUT", "0"))
 ORDER = HERE / "production/order"            # the device board's order set (production/make_order.sh)
 PACK_ORDER = HERE / "production/pack-order"  # the pack board's (production/boardOrder.py)
 WEB = HERE / "docs/v4/enclosure"   # v4 (the battery pack): the /v4/ page; docs/enclosure (proto 0), docs/v2 (proto 1, front cell) and docs/v3 (cell on the back) are frozen
+if BACK_ENDS_OUT:
+    if not os.environ.get("ENCLOSURE_OUT"):
+        raise SystemExit("BACK_ENDS_OUT is a print variant: give ENCLOSURE_OUT, it never writes out/ or the page")
+    OUT = Path(os.environ["ENCLOSURE_OUT"]).resolve()
+    WEB = OUT / "web"
 sys.path.insert(0, str(HERE / "art"))
 import flame as flame_art  # noqa: E402  (art/flame.py, shared with scripts/silkFlame.py)
 import joycap  # noqa: E402  (enclosure/joycap.py: the joystick's printed cap)
@@ -215,14 +226,6 @@ FIT = 0.15
 # bezel's slot and went in with force (owner, print #10.2). Its inner side stays at FIT: a bezel
 # that prints smaller than the back tightens the outer side and loosens the inner one.
 TONGUE_T, TONGUE_H, TONGUE_CLR = 1.3, 1.8, 0.2
-# Locating ribs (owner, 2026-12-10: the bezel stood out along the north edge, the back along
-# the south, nail-catching). The joint let the bezel slide 0.20 mm north and 0.15 south, and
-# nothing pushed it back after the north hook went in, so it sat wherever the swing left it.
-# Two ribs on the tongue's outer face at each end, beside the hook and the corners, leave the
-# skirt LOCATE_CLR: the bezel seats within that of flush. Their top is a 45 deg lead-in, so
-# pressing the south end down cams the bezel into place; the fits' clearances are unchanged.
-LOCATE_CLR = 0.05
-LOCATE_W = 2.0
 # The bezel's skirt (its outer wall round the tongue) is 0.8-1.0 mm thick, and it holds the
 # pocket the bezel prints sealed against the film: the first resin print (2026-11-14) tore
 # it off at its root. A 45 deg fillet that deep where the skirt meets the slot's ceiling,
@@ -1074,7 +1077,10 @@ def main():
                   f"({draft_back:.1f} / {draft_front:.1f} deg), wall {WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2:.2f} mm at its thinnest")
 
     # ── shell ──
-    shell = rr_prism_drafted(*out_o[:4], out_o[4], z_split, z_floor_out, draft_back)
+    back_o = (out_o[0], out_o[1] - BACK_ENDS_OUT, out_o[2], out_o[3] + BACK_ENDS_OUT, out_o[4])
+    shell = rr_prism_drafted(*back_o[:4], back_o[4], z_split, z_floor_out, draft_back)
+    if BACK_ENDS_OUT:
+        report.append(f"print variant: the back's outer wall {BACK_ENDS_OUT} mm further out at its north and south ends")
     shell = fillet(shell.edges().group_by(Axis.Z)[0], BACK_FILLET)
     # the outside, for rounding the openings' rims: all but the parting face (the bezel covers it)
     shell_skin = [f for f in shell.faces() if f.bounding_box().min.Z < z_split - 1e-6]
@@ -1194,26 +1200,6 @@ def main():
     shell -= (rr_prism(*outline(b, GAP + WALL + 1)[:4], outline(b, GAP + WALL + 1)[4], z_chamfer, z_chamfer + 1)
               - rr_prism_drafted(*tongue_o[:4], tongue_o[4], z_chamfer, z_chamfer + 1, 45)
               - rr_prism(*in_o[:4], in_o[4], z_chamfer - 1, z_chamfer + 2) - hook_span)
-    # Locating ribs (LOCATE_CLR): on the tongue's straight north and south faces, centred
-    # between the corner's round and the hook's span, the same x at both ends.
-    rib_h = TONGUE_CLR - LOCATE_CLR
-    straight0 = tongue_o[0] + tongue_o[4]             # where the tongue's west corner round ends
-    hook_x0 = W / 2 - hl / 2 - hc - 0.5               # the hook's span (hook_span's west end)
-    rib_xc = (straight0 + hook_x0) / 2
-    if hook_x0 - straight0 < LOCATE_W + 2.0:
-        raise SystemExit(f"no room for a {LOCATE_W} mm locating rib between the tongue's corner and the hook")
-    grown = outline(b, GAP + TONGUE_T + rib_h)
-    rib_ring = (rr_prism(*grown[:4], grown[4], z_split, z_chamfer - rib_h)
-                + rr_prism_drafted(*grown[:4], grown[4], z_chamfer - rib_h, z_chamfer, 45))
-    t_face = GAP + TONGUE_T
-    ribs = None
-    for xc in (rib_xc, W - rib_xc):
-        for y0_, y1_ in ((-t_face - rib_h - 0.1, -t_face + 0.3), (H + t_face - 0.3, H + t_face + rib_h + 0.1)):
-            r_ = box(xc - LOCATE_W / 2, y0_, xc + LOCATE_W / 2, y1_, z_split, z_chamfer) & rib_ring
-            ribs = r_ if ribs is None else ribs + r_
-    shell += ribs
-    report.append(f"locating ribs: 4, {LOCATE_W} mm wide at x {rib_xc:.2f} and {W - rib_xc:.2f} on the tongue's north and "
-                  f"south faces, {rib_h:.2f} mm proud, {LOCATE_CLR} mm to the skirt; 45 deg lead-in at the top")
     # ── parts allowed into the floor (USB-C): a pocket over each ──
     for ref in PROTRUDE:
         v = parts[ref]
@@ -1698,13 +1684,6 @@ def main():
     clash = (shell & bezel).volume
     if clash > 0.01:
         raise SystemExit(f"the shell and the bezel overlap by {clash:.3f} mm3 assembled")
-    # The locating ribs: the bezel slides LOCATE_CLR north or south and no further.
-    for dy, way in ((1, "north"), (-1, "south")):
-        free = (shell & (Pos(0, dy * (LOCATE_CLR - 0.02), 0) * bezel)).volume
-        stop = (shell & (Pos(0, dy * (LOCATE_CLR + 0.03), 0) * bezel)).volume
-        if free > 0.001 or stop < 0.001:
-            raise SystemExit(f"the locating ribs do not stop the bezel {LOCATE_CLR} mm {way} "
-                             f"({free:.4f} mm3 overlap inside it, {stop:.4f} past it)")
     # The north hook by the swing: the bezel's north edge, shifted north just past the ridge,
     # lowers onto the shell free of it at every height; seated and shifted north by its play
     # at the south, it cannot lift (the ridge still holds).
