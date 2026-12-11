@@ -205,16 +205,18 @@ the multisig, is the better scheme on paper. In practice it breaks down twice:
 - **Secure elements (owner, 2026-12-11): we ship with the SE050 and the OPTIGA
   Trust M.** Both are on the board. The OPTIGA guards the PIN with Trezor's own
   code; the SE050 adds its randomness to new seeds.
-- **A future revision can swap the OPTIGA for the TROPIC01**, leaving the SE050
-  and the TROPIC01. Trezor's own code covers the PIN on the TROPIC01 too, and
-  the TROPIC01 is the only one of the three with an open, auditable design. The
-  swap needs:
+- **A future revision can swap the SE050 for the TROPIC01**, leaving the OPTIGA
+  and the TROPIC01: the pair Trezor ships in the Safe 7, so Trezor's own code
+  covers the PIN on both chips and we port nothing. The TROPIC01 is the only
+  one of the three with an open, auditable design. The SE050's own strength,
+  secp256k1 keys inside the chip, is unused under this key model, and using it
+  for the PIN would be our own port. The swap needs:
   - a source for the bare chip (2026-11-15: distributors listed only an
     evaluation board);
-  - a new land and an SPI bus on the board (the other two are on I2C);
-  - a test of the TROPIC01 guarding the PIN without the OPTIGA. Trezor ships it
-    only beside the OPTIGA (Safe 7), though the two are separate build
-    switches.
-- Using the SE050 for the PIN would be our own port, so it is not planned.
+  - a new land and an SPI bus on the board (the other two are on I2C).
+- The OPTIGA's supply stays the weak point either way (LCSC flags our ordering
+  code as no longer manufactured). If it dries up, the fallback is the TROPIC01
+  guarding the PIN alone: a separate build switch in Trezor's code, but not a
+  configuration Trezor ships, so it needs its own test.
 - Unchanged: on-device Safe transaction decoding, the airgap switch, QR
   signing, the clear case.
