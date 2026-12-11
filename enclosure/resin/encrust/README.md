@@ -482,3 +482,37 @@ K's projects, `K_ref`, `K_slab`, R and S byte for byte, so whatever differs belo
 
 Not checked: the ribs' fit after printing, or anything in the printer. To be printed as S: Intelligent Release and Off
 Compensation unticked. Delivered as `2026-12-10 W locating ribs.pwsz`. Not printed.
+
+## Plate Y for the Saturn: V with the back on its north-east corner (2026-12-11)
+
+On the Saturn the back comes out bent where, in K's pose, the wall beyond the USB-C opening and the wall beyond the
+airgap window start in mid-air; in J's pose those walls grow from the floor. Y is V with that one change: the back
+in J's pose and with J's points, the bezel in K's (45,100, the same in J and K) with K's points. Model: HEAD's
+`../out/shell.stl` and `bezel.stl`, the same geometry as J's, K's and V's halves. From `enclosure/resin`, with
+`work/slicer-eval/final2/` left out of the paths (`Y_saturn/make_y.sh` runs the chain, `Y_saturn/compare_y.py` the
+comparison with V):
+
+    Y_saturn/src/profile = J/in/profile with reference_shell.stl = ../out/shell.stl
+    encrust/scripts/corner_inputs.py Y_saturn/src Y_saturn/in --bezel 45,100 --shell -135,80
+    encrust/scripts/place_all.py Y_saturn/in/shell_placed.stl encrust/supports_reference_weight.toml Y_saturn/points.json shell Y_saturn/base/shell.encrust   # and bezel
+    Y_saturn/sat_in, Y_saturn/sat_stage: the back and its points moved by -11.75, +13.5 mm, the bezel left
+    SATURN_RESIN=encrust/resin_saturn_25.toml make_goo.sh Y_saturn/goo Y_saturn/sat_in Y_saturn/sat_stage -1.23 -4.05 Y.goo
+    goo_slab.py Y.goo Y_slab.goo --layers 10;  cp Y_slab.goo Y_final.goo;  goo_bottom_rest.py Y_final.goo 1.2 2.0
+
+(`points.json`: the key `shell` of `J/points.json`, `bezel` of `K/points.json`.) The points stood exactly as in J's
+and K's plates: 42 of 46 on the back (the same 4 left blocked) and 28 of 36 on the bezel; on the Saturn all 42 / 28
+stood again, none moved.
+
+- Staging differs from K's 9.5 mm toward the bezel: in J's pose the back's low-corner feet reach 5.4 mm past its end
+  toward the bezel, and side by side its shadow touched the bezel's, so `goo_slab.py` drew one slab under both
+  (4624 mm2). Moved 2.25 mm further and 13.5 mm across the plate, each half keeps its own slab, 3.3 mm apart
+  (V: 2.0); slab box x 4.09-207.87 of 211.68 mm, y 32.5-71.3 of 118.37 (V: x 3.75-207.87, y 44.9-74.5).
+  First layer 3705 mm2 (V: 3477), largest slab layer 4108 (V: 3868).
+- Settings equal to V's: header (2.5 s, bottom 25 s x 3, 15 transition layers, waits 2.0 / 1.2 s, 0.1 mm) and every
+  layer's own record (z, exposure, wait), 1024 layers each.
+- The bezel stands where V has it: inside its slab's region, every layer image equals V's, pixel for pixel.
+- UVtools: 2 islands (the bezel's north hook, as V; and 3 px on the back at layer 816 that joins the body 0.1 mm
+  higher, as in J), 17 resin traps (V: 21), 1 suction cup (V: 1).
+
+Not checked: anything in the printer; the header's volume and time describe the file without the slab, as in V.
+Delivered as `2026-12-11 Y saturn back on NE corner.goo`. Not printed.
