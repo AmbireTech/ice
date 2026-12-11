@@ -516,3 +516,16 @@ stood again, none moved.
 
 Not checked: anything in the printer; the header's volume and time describe the file without the slab, as in V.
 Delivered as `2026-12-11 Y saturn back on NE corner.goo`. Not printed.
+
+## Plate X: S with the back 0.3 mm longer at each end, for the Anycubic (2026-12-11)
+
+Owner's calipers on print 24 (`prints.md`): the front prints 0.6 mm longer than the back at the seam and its window
+1.3 mm long, while the display already sits tight in its pocket, so the front cannot be shrunk. X is S with the back
+from `BACK_ENDS_OUT=0.3 ENCLOSURE_OUT=X/model enclosure/generate.py` (the back's outer wall 0.3 mm further out at its
+north and south ends below the seam, draft kept; tongue, hook, fills and pocket unchanged; plate W's ribs are gone
+from the model, `9adba6d`), then W's chain (`X/make_x.sh X/plate X/model/shell.stl X`): K's pose and points (42 / 28
+contacts), the slab, R's settings, 2.5 s. The back's lowest corner moved with its end, so the back sits 0.21 mm
+higher and 0.21 mm along x on the plate (1025 layers, S 1024); the bezel differs from S by 20 pixels. In the file the
+back's north end, just under the seam, reaches y 3.182 (S 2.883); its width is S's. Delivered as
+`2026-12-11 X back ends 0.3 anycubic.pwsz` (md5 0813b4fc57a80fe94cf75dfba06aff6e), to be printed as #24, Intelligent
+Release and Off Compensation unticked. Not printed.
