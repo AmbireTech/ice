@@ -7,6 +7,7 @@
     firmware/swd.py state [--halt]       # halt, where it is (symbolised), fault registers, RSOD info
     firmware/swd.py gdb                  # interactive gdb with every stage's symbols
     firmware/swd.py reset
+    firmware/swd.py radio-power          # selector on MCU: halt the MCU, radio power on (RADIO_OFF low)
     firmware/swd.py radio-info           # the nRF52840 radio, on its own SWD pads (TP_RSWDIO/TP_RSWCLK)
     firmware/swd.py radio-recover        # erase-all + unlock through Nordic's CTRL-AP (APPROTECT)
     firmware/swd.py radio-flash app.hex  # write, verify, reset
@@ -64,6 +65,8 @@ SECKEYR, SECSR, SECCR = 0x5002200C, 0x50022024, 0x5002202C  # FLASH secure key/s
 CHUNK = SECTOR = 8 * 1024  # one piece per flash sector: an empty sector is a pure erase
 # The power latch (ambire_p0.h POWER_HOLD: PE5), secure GPIOE; GPIOE's clock is AHB2ENR1 bit 4
 HOLD_GPIO, HOLD_PIN, HOLD_PORT_BIT = 0x52021000, 5, 4
+# The radio's power switch (ambire_p0.h RADIO_OFF: PB2, low = on), secure GPIOB; AHB2ENR1 bit 1
+RADIO_OFF_GPIO, RADIO_OFF_PIN, RADIO_OFF_PORT_BIT = 0x52020400, 2, 1
 
 # T3T2 memory map (models/T3T2/memory.h), secure aliases
 BOARDLOADER_START = 0x0C004000
@@ -541,8 +544,40 @@ shutdown"""
               "is running. First boot: the boardloader programs the rest of the option bytes and restarts.")
 
     # --- radio (nRF52840 module, on its own SWD pads) -----------------------
-    # The radio's supply is on only while the airgap switch is off AIR and the
-    # firmware allows it ([ambire_radio] or the BLE driver): check the RADIO light.
+    # The radio's supply is on only while the airgap switch is off AIR and RADIO_OFF
+    # is low: the board's radio light (D_RADIO, on RADIO_3V3) shows it. Only the
+    # firmware drives RADIO_OFF low, and on a board without the display the bootloader
+    # never reaches it: it stops on "Touch screen panel was not loaded properly" (an
+    # upstream check; Trezor's manufacturing-mode exception is T3T1/T3W1 only) and
+    # restarts every 10 s. radio-power, with the selector on MCU, halts the MCU and
+    # drives RADIO_OFF low itself; the core stays halted, so the radio stays powered
+    # until the board loses power (TARGET 3V3 off, jig unplugged).
+    def radio_power(self):
+        log, got = self.run(f"""init
+set id [lindex [[target current] read_memory {DBGMCU_IDCODE:#x} 32 1] 0]
+echo [format "@@ idcode %08X" $id]
+if {{($id & 0xFFF) == 0x482}} {{
+  halt
+  mmw {RCC_NS + SECURE_OFFSET + 0x8C:#x} {1 << HOLD_PORT_BIT | 1 << RADIO_OFF_PORT_BIT:#x} 0
+  mww {HOLD_GPIO + 0x18:#x} {1 << HOLD_PIN:#x}
+  mmw {HOLD_GPIO:#x} {1 << 2 * HOLD_PIN:#x} {2 << 2 * HOLD_PIN:#x}
+  mww {RADIO_OFF_GPIO + 0x18:#x} {1 << RADIO_OFF_PIN + 16:#x}
+  mmw {RADIO_OFF_GPIO:#x} {1 << 2 * RADIO_OFF_PIN:#x} {2 << 2 * RADIO_OFF_PIN:#x}
+  echo [format "@@ odr %08X" [lindex [[target current] read_memory {RADIO_OFF_GPIO + 0x14:#x} 32 1] 0]]
+  echo [format "@@ dhcsr %08X" [lindex [[target current] read_memory 0xE000EDF0 32 1] 0]]
+}}
+shutdown""", check=False)
+        idcode = got.get("idcode")
+        if idcode is None or int(idcode, 16) & 0xFFF != 0x482:
+            print(log[-1500:], file=sys.stderr)
+            die(f"no STM32U5 on SWD (IDCODE {idcode}): the jig's selector must be on MCU")
+        odr, dhcsr = int(got["odr"], 16), int(got["dhcsr"], 16)
+        if odr & 1 << RADIO_OFF_PIN or not dhcsr & 1 << 17:
+            print(log[-1500:], file=sys.stderr)
+            die(f"RADIO_OFF not held low (GPIOB ODR {odr:#010x}, DHCSR {dhcsr:#010x})")
+        print("MCU halted, RADIO_OFF low: with the airgap switch off AIR the radio light is on. "
+              "Selector to RADIO, then radio-info / radio-flash. Keep the board powered until then.")
+
     def radio_info(self):
         log, got = self.run("""init
 echo "@@ lock [expr {[catch {[dap names] apreg 1 0xc} v] ? {?} : $v}]"
@@ -560,7 +595,8 @@ shutdown""", check=False)
         part = got.get("part")
         if part is None or part.startswith("ERR"):
             print(log[-1500:], file=sys.stderr)
-            die("could not read the radio's FICR: no power (RADIO light off?), wiring, or APPROTECT")
+            die("could not read the radio's FICR: no power (radio light off? run radio-power with the "
+                "selector on MCU, airgap switch off AIR), wiring, or APPROTECT")
         variant = int(got["variant"], 16).to_bytes(4, "big").decode("ascii", "replace")
         print(f"part nRF{part.lstrip('0')}  variant {variant}  first flash word {got['flash0']}"
               f" ({'erased' if got['flash0'] == 'FFFFFFFF' else 'programmed'})")
@@ -723,7 +759,7 @@ shutdown""", check=False)
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["info", "trustzone", "flash", "state", "gdb", "reset", "setup",
-                                        "radio-info", "radio-recover", "radio-flash"])
+                                        "radio-power", "radio-info", "radio-recover", "radio-flash"])
     ap.add_argument("image", nargs="?")
     ap.add_argument("--probe", default=os.environ.get("SWD_PROBE", "stlink"), choices=[*PROBES, *GPIO_PROBES])
     ap.add_argument("--khz", type=int, default=1000)
@@ -757,6 +793,8 @@ def main():
     elif args.command == "reset":
         swd.run("init; reset run; shutdown")
         print("reset")
+    elif args.command == "radio-power":
+        swd.radio_power()
     elif args.command == "radio-info":
         swd.radio_info()
     elif args.command == "radio-recover":

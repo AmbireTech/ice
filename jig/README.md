@@ -59,13 +59,30 @@ poles, touching its pads with almost no force.
 3. **The MCU:** selector to **MCU**, then for example
 
    ```sh
-   firmware/swd.py --probe cmsis-dap info
-   firmware/swd.py --probe cmsis-dap flash
+   firmware/swd.py --probe cmsis-dap --board ambire_v4 info
+   firmware/swd.py --probe cmsis-dap --board ambire_v4 trustzone   # blank chip, once
+   firmware/swd.py --probe cmsis-dap --board ambire_v4 flash
    ```
 
-4. **The radio** (after the MCU's firmware runs: the MCU switches the radio's power on):
-   selector to **RADIO**, then `firmware/swd.py --probe cmsis-dap radio-info` and
-   `radio-flash`.
+4. **The radio.** Its power comes on only when the MCU drives RADIO_OFF low, and without
+   the display the MCU never gets there: the bootloader stops on "Touch screen panel was
+   not loaded properly" and restarts every 10 s. So, still on **MCU**, with the airgap
+   switch off AIR:
+
+   ```sh
+   firmware/swd.py --probe cmsis-dap --board ambire_v4 radio-power
+   ```
+
+   It halts the MCU and switches the radio on; the board's radio light comes on. Then
+   selector to **RADIO**, without switching TARGET 3V3 off or unplugging the jig (either
+   restarts the MCU and cuts the radio's power):
+
+   ```sh
+   firmware/swd.py --probe cmsis-dap --board ambire_v4 radio-info
+   firmware/swd.py --probe cmsis-dap --board ambire_v4 radio-flash firmware/radio/out/ambire_p0/zephyr.hex
+   ```
+
+   `radio-recover` first if `radio-info` reports the radio locked.
 5. TARGET 3V3 to OFF, weight and lid off, board out.
 
 Keep TARGET 3V3 **off** whenever the board runs from its own battery pack or its own USB.
