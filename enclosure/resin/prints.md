@@ -38,6 +38,7 @@ reported go here; not every sliced file was printed.
 | 23-elegoo (the Elegoo twin of #23) | 2026-12-09 | ? | `e6b7db7` | Elegoo Saturn 4 Ultra 16K; taken to be `2026-12-09 R nfep profile saturn.goo`: the same plate as 20-elegoo (same layer count and volume in the file), 0.1 mm layers at **2.2 s** (bottom **35 s x 4**, 15 transition layers), wait before each exposure **2 s** (bottom 30 s); 20-elegoo had 1.8 s, 25 s x 3, 0 s (bottom 1.2 s) | **Failed across the wall next to the display.** Owner: this does not make sense, because the last Elegoo print was perfect although sketchy (photos to follow). Owner, 2026-12-10: failed, but kinda straight edges. The Saturn print was a bit faster than expected, maybe even faster than the Anycubic, which is normally not the norm |
 | 24 | 2026-12-10 (reported) | ? | `7007336` | Anycubic; taken to be `2026-12-10 S exposure 2.5.pwsz` (the file opened for the owner as the next print; to be printed as #23, Intelligent Release and Off Compensation unticked): #23's file with the exposure alone raised, **2.5 s** (bottom 35 s x 4, 15 transition layers, rest 2 s / bottom 30 s, lift 8 mm at 2 mm/s, the slab layers asking 12 mm at 1 mm/s, down 6 mm/s) | **Perfect** |
 | 24-elegoo | 2026-12-10 (reported) | ? | `7007336` | Elegoo Saturn 4 Ultra 16K; `2026-12-10 T saturn 2.2 only.goo` (the app was restarted with it at the owner's request): 20-elegoo's settings with the exposure alone raised, **2.2 s** (bottom 25 s x 3, 15 transition layers, wait 0 s / bottom 1.2 s) | Some issues: the bottom slab is brittle (before, it used to be able to fall off as one; now it barely unsticks, and unsticks in little pieces), and it has a warp near the USB-C |
+| 24g-2 (owner's label) | 2026-12-10/11 | ? | `7007336` | Elegoo Saturn 4 Ultra 16K; `2026-12-10 V saturn 2.5 wait 2.goo`: T at **2.5 s** with a **2 s** wait before each layer (bottom 25 s x 3, wait 1.2 s) | The same kind of issue as 24-elegoo (owner, 2026-12-11). Measured, see below: the front to size, the back pulled in toward its USB-C side |
 
 Owner, 2026-12-04, on all the prints together: all have the same exact crooked straight edges, regardless of printer,
 regardless of exposure. The overexposed one is a bit better. The Elegoo seems a bit better overall, but that is
@@ -50,6 +51,22 @@ half stands further out than the back (less than 1 mm), a visible step (photo of
 Model `c7fd5bb`, its compensation and plate S's layers put the halves flush there (to 0.04 mm); the joint let
 the front slide 0.20 mm north. `e47a18b` adds four locating ribs on the back's tongue (0.05 mm left): the owner
 agreed to try it on the next print.
+
+Owner, 2026-12-11, calipers (plastic) on each half separately at the seam edge, the outer wall just at the rim.
+W1-W3: across, 10 mm from the top (north), the middle, 10 mm from the bottom. L1-L3: top to bottom, 10 mm in from
+the west side, the middle, 10 mm in from the east side. Model: W 53.8, L 92.8.
+
+| Print | Half | W1 | W2 | W3 | L1 | L2 | L3 |
+|---|---|---|---|---|---|---|---|
+| #24 (taken to be) | back | 52.9 | 53.0 | 53.9 | 92.8 | 92.8 | 92.6 |
+| | front | 53.1 | 52.9 | 53.8 | 93.4 | 93.6 | 93.2 |
+| 24g-2 | back | 53.2 | 53.9 | 54.0 | 92.9 | 92.1 | 91.5 |
+| | front | 53.9 | 54.0 | 53.6 | 92.9 | 92.9 | 92.9 |
+
+An earlier single reading of #24 (middle only): front 93.2 x 53.6, back 92.7 x 53.1; the front's width did not
+repeat (52.9 the second time). L3 is 1 mm east of the USB-C opening (x 27.3-39.9 at the seam, open through the
+back), W2 beside the north end of the airgap window (west wall, y about -45 to -57). The ribs only stop a slide:
+they cannot fix these differences.
 
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
