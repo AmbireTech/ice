@@ -202,8 +202,19 @@ the multisig, is the better scheme on paper. In practice it breaks down twice:
 - The secure elements' job is now PIN-guess limiting, device authenticity and
   extra randomness. Holding secp256k1 keys inside the chip, the reason the
   SE050 was picked, is no longer a criterion.
-- Which secure elements stay (OPTIGA Trust M, SE050, TROPIC01) is open.
-  Trezor's own code covers the PIN on the OPTIGA and the TROPIC01; on the SE050
-  it would be our port.
+- **Secure elements (owner, 2026-12-11): we ship with the SE050 and the OPTIGA
+  Trust M.** Both are on the board. The OPTIGA guards the PIN with Trezor's own
+  code; the SE050 adds its randomness to new seeds.
+- **A future revision can swap the OPTIGA for the TROPIC01**, leaving the SE050
+  and the TROPIC01. Trezor's own code covers the PIN on the TROPIC01 too, and
+  the TROPIC01 is the only one of the three with an open, auditable design. The
+  swap needs:
+  - a source for the bare chip (2026-11-15: distributors listed only an
+    evaluation board);
+  - a new land and an SPI bus on the board (the other two are on I2C);
+  - a test of the TROPIC01 guarding the PIN without the OPTIGA. Trezor ships it
+    only beside the OPTIGA (Safe 7), though the two are separate build
+    switches.
+- Using the SE050 for the PIN would be our own port, so it is not planned.
 - Unchanged: on-device Safe transaction decoding, the airgap switch, QR
   signing, the clear case.
