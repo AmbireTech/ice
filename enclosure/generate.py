@@ -1593,6 +1593,20 @@ def main():
         chin = lambda z0, z1: sum((box(xa, yn, xb, in_o[3] + 1, z0, z1) for xa, xb, yn in cols[1:]),
                                   box(cols[0][0], cols[0][2], cols[0][1], in_o[3] + 1, z0, z1))
         bezel -= rr_prism(*in_o[:4], in_o[4], z_split - 1, depth) & chin(z_split - 2, depth + 1)
+        # Between the ribbons' window and the chin's pocket a wall under PRINT_MIN_WALL is a skin
+        # (0.19 mm across the whole width): it shows as a sliver on the print and fails a print
+        # service's thickness check (owner, 2026-12-11, JLC). It locates nothing (the glass's
+        # south stop is the east column's fill), so the two openings join under the pocket's ceiling.
+        skin = 0.0
+        for sx0, sy0, sx1, sy1 in b["slots"]:
+            ys = sy1 + RIBBON_CLR
+            for xa, xb, yn in cols:
+                lo_, hi_ = max(xa, sx0 - RIBBON_CLR), min(xb, sx1 + RIBBON_CLR)
+                if hi_ > lo_ and 0 < yn - ys < PRINT_MIN_WALL:
+                    bezel -= box(lo_, ys - 0.01, hi_, yn + 0.01, z_split - 1, depth)
+                    skin = max(skin, yn - ys)
+        if skin:
+            report.append(f"the {skin:.2f} mm skin between the ribbons' window and the chin's pocket removed")
         # its ceiling meets the walls in a 45 deg chamfer, cut back over every part's keep-out
         c_ = POCKET_CHAMFER
         ring = ((rr_prism(*in_o[:4], in_o[4], depth - c_, depth + 0.01)
