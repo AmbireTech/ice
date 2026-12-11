@@ -207,9 +207,11 @@ the clips from underneath.
   regulating when its input is above 3.3 V (two lithium cells), which is why it was
   chosen. At twice the voltage it draws half the current from the cells.
 - **Reverse-cell FET:** stays. The cells can still go into the pack's clips backwards.
-- **Power key** (the joystick's centre press, through a PNP from the cells): unchanged.
-  With the pack off, the device runs from USB only: it stays on while plugged in, and the
-  centre press does nothing (no select, no power off; unplug to turn it off). Intended.
+- **Power key** (the joystick's centre press, through a PNP): the PNP is fed from the cells
+  or 3.3 V, whichever is higher, through a BAT54C (`D_PWRJ`, 2026-11-25). With the pack off,
+  the device runs from USB only: the centre press still selects, but a hold does not switch
+  it off while plugged in (unplug to turn it off). Boards ordered before 2026-11-25 lack
+  `D_PWRJ`: on them the press does nothing with the pack off.
 
 **Firmware:** read each cell on its own: plus minus mid-point, and mid-point minus minus.
 Refuse to charge unless both cells look NiMH and match each other, so a pack with one
