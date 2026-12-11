@@ -186,7 +186,8 @@ class Swd:
     def base(self):
         if self._probe is None:
             self._probe = self.gpio_probe() if self.host else PROBES[self.args.probe]
-        radio = self.args.command.startswith("radio-")
+        # radio-power talks to the MCU (it switches the radio on), the other radio-* to the radio
+        radio = self.args.command in ("radio-info", "radio-recover", "radio-flash")
         a = ["openocd", *self._probe, "-f", "target/nrf52.cfg" if radio else "target/stm32u5x.cfg"]
         if not self.host:  # bit-banged GPIO runs as fast as it can; no clock to set
             a += ["-c", f"adapter speed {self.args.khz}"]
@@ -553,31 +554,7 @@ shutdown"""
     # drives RADIO_OFF low itself; the core stays halted, so the radio stays powered
     # until the board loses power (TARGET 3V3 off, jig unplugged).
     def radio_power(self):
-        # The chip restarts under us on a fresh board (the boardloader's first boot writes the
-        # option bytes and resets; the red screen restarts every 10 s): a halt that lands in a
-        # reset ends the script early, so try again.
-        for attempt in range(5):
-            log, got = self._radio_power_once()
-            if "odr" in got or got.get("idcode") is None or int(got["idcode"], 16) & 0xFFF != 0x482:
-                break
-            print(f"attempt {attempt + 1}: the MCU restarted before RADIO_OFF was set, retrying")
-            time.sleep(1)
-        idcode = got.get("idcode")
-        if idcode is None or int(idcode, 16) & 0xFFF != 0x482:
-            print(log[-1500:], file=sys.stderr)
-            die(f"no STM32U5 on SWD (IDCODE {idcode}): the jig's selector must be on MCU")
-        if "odr" not in got:
-            print(log[-1500:], file=sys.stderr)
-            die("could not halt the MCU and set RADIO_OFF (OpenOCD log above)")
-        odr, dhcsr = int(got["odr"], 16), int(got["dhcsr"], 16)
-        if odr & 1 << RADIO_OFF_PIN or not dhcsr & 1 << 17:
-            print(log[-1500:], file=sys.stderr)
-            die(f"RADIO_OFF not held low (GPIOB ODR {odr:#010x}, DHCSR {dhcsr:#010x})")
-        print("MCU halted, RADIO_OFF low: with the airgap switch off AIR the radio light is on. "
-              "Selector to RADIO, then radio-info / radio-flash. Keep the board powered until then.")
-
-    def _radio_power_once(self):
-        return self.run(f"""init
+        log, got = self.run(f"""init
 set id [lindex [[target current] read_memory {DBGMCU_IDCODE:#x} 32 1] 0]
 echo [format "@@ idcode %08X" $id]
 if {{($id & 0xFFF) == 0x482}} {{
@@ -591,6 +568,19 @@ if {{($id & 0xFFF) == 0x482}} {{
   echo [format "@@ dhcsr %08X" [lindex [[target current] read_memory 0xE000EDF0 32 1] 0]]
 }}
 shutdown""", check=False)
+        idcode = got.get("idcode")
+        if idcode is None or int(idcode, 16) & 0xFFF != 0x482:
+            print(log[-1500:], file=sys.stderr)
+            die(f"no STM32U5 on SWD (IDCODE {idcode}): the jig's selector must be on MCU")
+        if "odr" not in got:
+            print(log[-1500:], file=sys.stderr)
+            die("could not halt the MCU and set RADIO_OFF (OpenOCD log above)")
+        odr, dhcsr = int(got["odr"], 16), int(got["dhcsr"], 16)
+        if odr & 1 << RADIO_OFF_PIN or not dhcsr & 1 << 17:
+            print(log[-1500:], file=sys.stderr)
+            die(f"RADIO_OFF not held low (GPIOB ODR {odr:#010x}, DHCSR {dhcsr:#010x})")
+        print("MCU halted, RADIO_OFF low: with the airgap switch off AIR the radio light is on. "
+              "Selector to RADIO, then radio-info / radio-flash. Keep the board powered until then.")
 
     def radio_info(self):
         log, got = self.run("""init
