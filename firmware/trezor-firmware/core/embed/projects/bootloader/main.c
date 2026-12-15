@@ -151,6 +151,12 @@ static void display_touch_init(secbool manufacturing_mode,
 #ifdef USE_TOUCH
   secbool touch_init_ok = secfalse;
   touch_init_ok = touch_init();
+#ifdef AMBIRE_TOUCH_OPTIONAL
+  // Ambire boards are flashed on the jig before the display goes on: without
+  // the touch panel the bootloader must still start the firmware, which
+  // powers the radio for its flash.
+  manufacturing_mode = sectrue;
+#endif
   if (manufacturing_mode != sectrue) {
     ensure(touch_init_ok, "Touch screen panel was not loaded properly.");
   }

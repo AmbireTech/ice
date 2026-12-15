@@ -11,6 +11,10 @@ panel = "io/display_panel_dem240320b1"
 # The Ambire flame in place of the Trezor logo (welcome screen, bootloader too)
 [ambire_branding]
 
+# The bootloader starts the firmware without a touch panel: boards are flashed
+# on the jig before the display goes on, and the firmware powers the radio.
+[ambire_touch_optional]
+
 # A raycaster maze behind 7 quick taps on the home screen (firmware only)
 [ambire_game]
 

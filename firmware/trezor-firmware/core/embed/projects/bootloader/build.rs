@@ -57,6 +57,10 @@ fn main() -> Result<()> {
             lib.add_source("workflow/wf_unlock_bootloader.c");
         }
 
+        if cfg!(feature = "ambire_touch_optional") {
+            lib.add_define("AMBIRE_TOUCH_OPTIONAL", Some("1"));
+        }
+
         if cfg!(feature = "disable_animation") {
             lib.add_define("DISABLE_ANIMATION", Some("1"));
         }

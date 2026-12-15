@@ -56,6 +56,7 @@ layout_bolt = ["trezor_lib/layout_bolt"]
 layout_caesar = ["trezor_lib/layout_caesar"]
 layout_delizia = ["trezor_lib/layout_delizia"]
 ambire_branding = ["trezor_lib/ambire_branding"]
+ambire_touch_optional = []
 layout_eckhart = ["trezor_lib/layout_eckhart"]
 
 display_mono = ["trezor_lib/display_mono"]
