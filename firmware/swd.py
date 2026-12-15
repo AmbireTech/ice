@@ -12,9 +12,9 @@
     firmware/swd.py radio-recover        # erase-all + unlock through Nordic's CTRL-AP (APPROTECT)
     firmware/swd.py radio-flash app.hex  # write, verify, reset
 
-Options (before or after the command): --probe stlink|cmsis-dap|jlink|rpi|beagley|beagle (default stlink,
+Options (before or after the command): --probe cmsis-dap|stlink|jlink|rpi|beagley|beagle (default cmsis-dap: the jig,
 or $SWD_PROBE), --khz N (SWD clock, default 1000: flying leads), --under-reset (hold NRST
-while connecting; needs TP_NRST wired), --board NAME (default ambire_p0).
+while connecting; needs TP_NRST wired), --board NAME (default ambire_v4: the jig's board).
 
 No probe: a Linux board's GPIO is one (--probe rpi|beagle --host user@HOST, or $SWD_HOST).
 OpenOCD runs on that board over SSH (`setup` installs it there), gdb here talks to it over
@@ -765,11 +765,11 @@ def main():
     ap.add_argument("command", choices=["info", "trustzone", "flash", "state", "gdb", "reset", "setup",
                                         "radio-power", "radio-info", "radio-recover", "radio-flash"])
     ap.add_argument("image", nargs="?")
-    ap.add_argument("--probe", default=os.environ.get("SWD_PROBE", "stlink"), choices=[*PROBES, *GPIO_PROBES])
+    ap.add_argument("--probe", default=os.environ.get("SWD_PROBE", "cmsis-dap"), choices=[*PROBES, *GPIO_PROBES])
     ap.add_argument("--khz", type=int, default=1000)
     ap.add_argument("--host", default=os.environ.get("SWD_HOST"), help="--probe rpi: the Pi, user@host")
     ap.add_argument("--under-reset", action="store_true")
-    ap.add_argument("--board", default="ambire_p0")
+    ap.add_argument("--board", default="ambire_v4")
     ap.add_argument("--halt", action="store_true", help="state: leave the core halted")
     ap.add_argument("--at", type=lambda v: int(v, 0), default=BOARDLOADER_START,
                     help="flash: address to write the image at (default: the boardloader's)")

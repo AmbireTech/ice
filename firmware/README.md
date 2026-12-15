@@ -63,7 +63,7 @@ The jig and `swd.py` are for blank chips, the bootloader itself and the radio.
 ## Flash a blank board
 
 `swd.py` drives OpenOCD and gdb (`brew install open-ocd arm-none-eabi-gdb`).
-It takes an ST-Link by default (`--probe cmsis-dap|jlink` for others).
+Its defaults are the jig: `--probe cmsis-dap`, `--board ambire_v4` (`--probe stlink|jlink` and `--board ambire_p0` for others).
 
 ```sh
 firmware/swd.py info        # the chip, its option bytes, what is in flash, the boot command

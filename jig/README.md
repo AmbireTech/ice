@@ -11,7 +11,7 @@ debugprobe firmware, which speaks CMSIS-DAP. It also powers the board while it i
 programmed. The USB-C, the two switches and the two lights sit on a strip beside the
 board, where they stay in reach and in sight.
 
-The repo's SWD tool works with it as it is: `firmware/swd.py --probe cmsis-dap …`.
+The repo's SWD tool works with it as it is: `firmware/swd.py …`.
 
 **Ordered on 2026-11-01** (the Gerbers of c593d1c). From then on the device board's
 programming pads and its holes H1, H2, H4 are **frozen** where `jig/frozen.json` has them:
@@ -59,9 +59,9 @@ poles, touching its pads with almost no force.
 3. **The MCU:** selector to **MCU**, then for example
 
    ```sh
-   firmware/swd.py --probe cmsis-dap --board ambire_v4 info
-   firmware/swd.py --probe cmsis-dap --board ambire_v4 trustzone   # blank chip, once
-   firmware/swd.py --probe cmsis-dap --board ambire_v4 flash
+   firmware/swd.py info
+   firmware/swd.py trustzone   # blank chip, once
+   firmware/swd.py flash
    ```
 
 4. **The radio.** Its power comes on only when the MCU drives RADIO_OFF low, and without
@@ -70,7 +70,7 @@ poles, touching its pads with almost no force.
    switch off AIR:
 
    ```sh
-   firmware/swd.py --probe cmsis-dap --board ambire_v4 radio-power
+   firmware/swd.py radio-power
    ```
 
    It halts the MCU and switches the radio on; the board's radio light comes on. Then
@@ -78,8 +78,8 @@ poles, touching its pads with almost no force.
    restarts the MCU and cuts the radio's power):
 
    ```sh
-   firmware/swd.py --probe cmsis-dap --board ambire_v4 radio-info
-   firmware/swd.py --probe cmsis-dap --board ambire_v4 radio-flash firmware/radio/out/ambire_p0/zephyr.hex
+   firmware/swd.py radio-info
+   firmware/swd.py radio-flash firmware/radio/out/ambire_p0/zephyr.hex
    ```
 
    `radio-recover` first if `radio-info` reports the radio locked.
