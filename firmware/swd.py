@@ -68,6 +68,7 @@ CHUNK = SECTOR = 8 * 1024  # one piece per flash sector: an empty sector is a pu
 HOLD_GPIO, HOLD_PIN, HOLD_PORT_BIT = 0x52021000, 5, 4
 # The radio's power switch (ambire_p0.h RADIO_OFF: PB2, low = on), secure GPIOB; AHB2ENR1 bit 1
 RADIO_OFF_GPIO, RADIO_OFF_PIN, RADIO_OFF_PORT_BIT = 0x52020400, 2, 1
+STM32_DPIDR, NRF_DPIDR = 0x0BE12477, 0x2BA01477  # SWD DP IDs: which chip the selector reaches
 AIRGAP_PIN = 15  # ambire_v4.h AIRGAP_SENSE: PB15, on RADIO_OFF's port; high = AIR
 RADIO_HEX = HERE / "radio" / "out" / "ambire_p0" / "zephyr.hex"
 
@@ -638,6 +639,13 @@ shutdown""", check=False)
         image = Path(image or RADIO_HEX).resolve()
         if not image.is_file():
             die(f"no radio image at {image}")
+        who = self.radio_answers()
+        if who == "mcu":
+            die("the MCU answers, not the radio: the jig's selector must be on RADIO")
+        if who == "locked":
+            die("the radio is locked (APPROTECT): radio-recover first")
+        if who is not True:
+            die("no radio on SWD: no power (radio light off? radio-power with the selector on MCU), or wiring")
         target = image
         if self.host:
             remote = f"/tmp/ambire-radio{image.suffix}"
@@ -665,18 +673,24 @@ shutdown""", check=False)
         return got["uid"]
 
     def radio_answers(self):
-        """True once the radio's FICR reads, or "locked" when only its CTRL-AP answers."""
+        """True once the nRF52840 itself answers (FICR INFO.PART), "locked" when only its
+        CTRL-AP does, "mcu" when the STM32 answers instead (selector still on MCU: the STM32
+        reads the FICR's address too, so the part number and the DP's ID decide)."""
         self.radio = True
-        _, got = self.run("""init
+        log, got = self.run("""init
 echo "@@ lock [expr {[catch {[dap names] apreg 1 0xc} v] ? {?} : $v}]"
 if {![catch {set part [lindex [[target current] read_memory 0x10000100 32 1] 0]}]} {
   echo [format "@@ part %08X" $part]
 }
 shutdown""", check=False)
-        if "part" in got:
+        if f"DPIDR {STM32_DPIDR:#010x}" in log:
+            return "mcu"
+        if got.get("part") == "00052840":
             return True
         lock = got.get("lock", "?").strip()
-        return "locked" if lock != "?" and int(lock, 0) == 0 else False
+        if f"DPIDR {NRF_DPIDR:#010x}" in log and lock != "?" and int(lock, 0) == 0:
+            return "locked"
+        return False
 
     def wait_for(self, prompt, check, every=1.0):
         print(prompt, flush=True)
@@ -702,7 +716,8 @@ shutdown""", check=False)
                     shown = why
                 time.sleep(1)
             print("Radio powered.")
-            r = self.wait_for("== Selector to RADIO ==", self.radio_answers, every=0.5)
+            r = self.wait_for("== Selector to RADIO ==",
+                              lambda: (a := self.radio_answers()) != "mcu" and a, every=0.5)
             if r == "locked":
                 print("radio locked (APPROTECT): erasing and unlocking it")
                 self.radio_recover()
