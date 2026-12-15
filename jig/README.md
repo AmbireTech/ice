@@ -58,14 +58,15 @@ says when to touch a switch.
 
 1. Lay the board **face down** on the jig, its three corner holes over the three poles'
    pins. Put the lid on (its three holes over the same pins) and the weight on the lid.
-2. **TARGET 3V3** ON, selector on **MCU**, the board's airgap switch on **ONLINE**.
+2. **TARGET 3V3** ON, selector on **MCU**. The airgap switch can be either way.
    The script sets TrustZone on a blank chip, flashes the MCU, then holds the radio's
    power on itself (without the display the firmware never starts to do it).
-3. At "Selector to RADIO", move the selector. The script flashes the radio.
+3. If it says "Flip the airgap switch", flip it (it reads the switch, so you need not know
+   which side is which). At "Selector to RADIO", move the selector. It flashes the radio.
 4. At "done", TARGET 3V3 OFF, next board, back to step 1.
 
-Leave the airgap switch alone once a board is on: flipping it can restart the MCU, which
-lets go of the radio's power. If it is on AIR, the script says so and waits.
+Flipping the airgap switch can restart the MCU, which lets go of the radio's power; the
+script notices and switches the radio on again.
 A locked radio is erased and unlocked on the way. The single steps are still there
 (`info`, `trustzone`, `flash`, `radio-power`, `radio-info`, `radio-flash`).
 

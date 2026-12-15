@@ -585,7 +585,7 @@ shutdown""", check=False)
             print(log[-1500:], file=sys.stderr)
             return "could not halt the MCU and set RADIO_OFF (OpenOCD log above)"
         if int(got["idr"], 16) >> AIRGAP_PIN & 1:
-            return "the airgap switch is on AIR: flip it to ONLINE"
+            return "== Flip the airgap switch == (it is on AIR, which keeps the radio off)"
         time.sleep(1)
         _, got = self.run(f"""init
 echo [format "@@ moder %08X" [lindex [[target current] read_memory {RADIO_OFF_GPIO:#x} 32 1] 0]]
@@ -604,7 +604,7 @@ shutdown""", check=False)
         why = self.radio_power_step()
         if why:
             die(why)
-        print("MCU halted, RADIO_OFF low, airgap switch ONLINE: the radio light is on. "
+        print("MCU halted, RADIO_OFF low, airgap switch off AIR: the radio light is on. "
               "Selector to RADIO, then radio-info / radio-flash. Keep the board powered until then.")
 
     def radio_info(self):
@@ -689,7 +689,7 @@ shutdown""", check=False)
         done = None
         while True:
             uid = self.wait_for(
-                "\n== Board on the jig, TARGET 3V3 ON, selector MCU, airgap switch ONLINE ==",
+                "\n== Board on the jig, TARGET 3V3 ON, selector MCU ==",
                 lambda: (u := self.mcu_uid()) and u != done and u)
             print(f"MCU {uid}")
             self.trustzone()
