@@ -53,37 +53,21 @@ poles, touching its pads with almost no force.
 
 ## Programming a board
 
+Start `firmware/swd.py` once and leave it running: it does every board the same way and
+says when to touch a switch.
+
 1. Lay the board **face down** on the jig, its three corner holes over the three poles'
    pins. Put the lid on (its three holes over the same pins) and the weight on the lid.
-2. Slide **TARGET 3V3** to ON. The red light shows the board is powered.
-3. **The MCU:** selector to **MCU**, then for example
+2. **TARGET 3V3** ON, selector on **MCU**, the board's airgap switch on **ONLINE**.
+   The script sets TrustZone on a blank chip, flashes the MCU, then holds the radio's
+   power on itself (without the display the firmware never starts to do it).
+3. At "Selector to RADIO", move the selector. The script flashes the radio.
+4. At "done", TARGET 3V3 OFF, next board, back to step 1.
 
-   ```sh
-   firmware/swd.py info
-   firmware/swd.py trustzone   # blank chip, once
-   firmware/swd.py flash
-   ```
-
-4. **The radio.** Its power comes on only when the MCU drives RADIO_OFF low, and without
-   the display the MCU never gets there: the bootloader stops on "Touch screen panel was
-   not loaded properly" and restarts every 10 s. So, still on **MCU**, with the airgap
-   switch off AIR:
-
-   ```sh
-   firmware/swd.py radio-power
-   ```
-
-   It halts the MCU and switches the radio on; the board's radio light comes on. Then
-   selector to **RADIO**, without switching TARGET 3V3 off or unplugging the jig (either
-   restarts the MCU and cuts the radio's power):
-
-   ```sh
-   firmware/swd.py radio-info
-   firmware/swd.py radio-flash firmware/radio/out/ambire_p0/zephyr.hex
-   ```
-
-   `radio-recover` first if `radio-info` reports the radio locked.
-5. TARGET 3V3 to OFF, weight and lid off, board out.
+Leave the airgap switch alone once a board is on: flipping it can restart the MCU, which
+lets go of the radio's power. If it is on AIR, the script says so and waits.
+A locked radio is erased and unlocked on the way. The single steps are still there
+(`info`, `trustzone`, `flash`, `radio-power`, `radio-info`, `radio-flash`).
 
 Keep TARGET 3V3 **off** whenever the board runs from its own battery pack or its own USB.
 

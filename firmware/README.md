@@ -66,9 +66,10 @@ The jig and `swd.py` are for blank chips, the bootloader itself and the radio.
 Its defaults are the jig: `--probe cmsis-dap`, `--board ambire_v4` (`--probe stlink|jlink` and `--board ambire_p0` for others).
 
 ```sh
+firmware/swd.py             # the jig, board after board: TrustZone, MCU, radio (jig/README.md)
 firmware/swd.py info        # the chip, its option bytes, what is in flash, the boot command
 firmware/swd.py trustzone   # once per chip: TZEN = 1, SECBOOTADD0 = 0x0C004000
-firmware/swd.py flash       # out/ambire_p0/combined-firmware.bin, written and verified
+firmware/swd.py flash       # out/ambire_v4/combined-firmware.bin, written and verified
 firmware/swd.py flash out/ambire_p0/bootloader.bin --at 0x0c016000 --live
                             # the bootloader only, into a running device: halts it
                             # instead of resetting

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Bring up, flash and inspect the board over SWD (OpenOCD + arm-none-eabi-gdb).
 
+    firmware/swd.py                      # the jig, board after board: TrustZone, MCU, radio (= jig)
     firmware/swd.py info                 # chip, option bytes, what is in flash, pins, boot command
     firmware/swd.py trustzone            # blank chip: TZEN = 1, SECBOOTADD0 = boardloader
     firmware/swd.py flash [image.bin]    # combined image (default: out/<board>/combined-firmware.bin)
@@ -67,6 +68,8 @@ CHUNK = SECTOR = 8 * 1024  # one piece per flash sector: an empty sector is a pu
 HOLD_GPIO, HOLD_PIN, HOLD_PORT_BIT = 0x52021000, 5, 4
 # The radio's power switch (ambire_p0.h RADIO_OFF: PB2, low = on), secure GPIOB; AHB2ENR1 bit 1
 RADIO_OFF_GPIO, RADIO_OFF_PIN, RADIO_OFF_PORT_BIT = 0x52020400, 2, 1
+AIRGAP_PIN = 15  # ambire_v4.h AIRGAP_SENSE: PB15, on RADIO_OFF's port; high = AIR
+RADIO_HEX = HERE / "radio" / "out" / "ambire_p0" / "zephyr.hex"
 
 # T3T2 memory map (models/T3T2/memory.h), secure aliases
 BOARDLOADER_START = 0x0C004000
@@ -130,6 +133,8 @@ class Swd:
         elif not shutil.which("openocd"):
             die("openocd not found (brew install open-ocd)")
         self._probe = None
+        # radio-power talks to the MCU (it switches the radio on), the other radio-* to the radio
+        self.radio = args.command in ("radio-info", "radio-recover", "radio-flash")
         self._pins = []  # (gpiochip, line) of the probe board's SWD pins
 
     def ssh(self, cmd, **kw):
@@ -186,8 +191,7 @@ class Swd:
     def base(self):
         if self._probe is None:
             self._probe = self.gpio_probe() if self.host else PROBES[self.args.probe]
-        # radio-power talks to the MCU (it switches the radio on), the other radio-* to the radio
-        radio = self.args.command in ("radio-info", "radio-recover", "radio-flash")
+        radio = self.radio
         a = ["openocd", *self._probe, "-f", "target/nrf52.cfg" if radio else "target/stm32u5x.cfg"]
         if not self.host:  # bit-banged GPIO runs as fast as it can; no clock to set
             a += ["-c", f"adapter speed {self.args.khz}"]
@@ -553,7 +557,12 @@ shutdown"""
     # restarts every 10 s. radio-power, with the selector on MCU, halts the MCU and
     # drives RADIO_OFF low itself; the core stays halted, so the radio stays powered
     # until the board loses power (TARGET 3V3 off, jig unplugged).
-    def radio_power(self):
+    def radio_power_step(self):
+        """Halt the MCU, drive RADIO_OFF low, read the airgap switch (AIRGAP_SENSE, PB15:
+        high = AIR, which keeps the radio's power switch off whatever RADIO_OFF says).
+        One second later, check that the MCU is still halted with RADIO_OFF driven: a
+        restart (seen when the airgap switch is flipped) releases it. Returns None when
+        that all holds, else what went wrong."""
         log, got = self.run(f"""init
 set id [lindex [[target current] read_memory {DBGMCU_IDCODE:#x} 32 1] 0]
 echo [format "@@ idcode %08X" $id]
@@ -564,22 +573,38 @@ if {{($id & 0xFFF) == 0x482}} {{
   mmw {HOLD_GPIO:#x} {1 << 2 * HOLD_PIN:#x} {2 << 2 * HOLD_PIN:#x}
   mww {RADIO_OFF_GPIO + 0x18:#x} {1 << RADIO_OFF_PIN + 16:#x}
   mmw {RADIO_OFF_GPIO:#x} {1 << 2 * RADIO_OFF_PIN:#x} {2 << 2 * RADIO_OFF_PIN:#x}
-  echo [format "@@ odr %08X" [lindex [[target current] read_memory {RADIO_OFF_GPIO + 0x14:#x} 32 1] 0]]
-  echo [format "@@ dhcsr %08X" [lindex [[target current] read_memory 0xE000EDF0 32 1] 0]]
+  mmw {RADIO_OFF_GPIO:#x} 0 {3 << 2 * AIRGAP_PIN:#x}
+  sleep 2
+  echo [format "@@ idr %08X" [lindex [[target current] read_memory {RADIO_OFF_GPIO + 0x10:#x} 32 1] 0]]
 }}
 shutdown""", check=False)
         idcode = got.get("idcode")
         if idcode is None or int(idcode, 16) & 0xFFF != 0x482:
+            return "no MCU on SWD: the jig's selector must be on MCU"
+        if "idr" not in got:
             print(log[-1500:], file=sys.stderr)
-            die(f"no STM32U5 on SWD (IDCODE {idcode}): the jig's selector must be on MCU")
-        if "odr" not in got:
-            print(log[-1500:], file=sys.stderr)
-            die("could not halt the MCU and set RADIO_OFF (OpenOCD log above)")
-        odr, dhcsr = int(got["odr"], 16), int(got["dhcsr"], 16)
-        if odr & 1 << RADIO_OFF_PIN or not dhcsr & 1 << 17:
-            print(log[-1500:], file=sys.stderr)
-            die(f"RADIO_OFF not held low (GPIOB ODR {odr:#010x}, DHCSR {dhcsr:#010x})")
-        print("MCU halted, RADIO_OFF low: with the airgap switch off AIR the radio light is on. "
+            return "could not halt the MCU and set RADIO_OFF (OpenOCD log above)"
+        if int(got["idr"], 16) >> AIRGAP_PIN & 1:
+            return "the airgap switch is on AIR: flip it to ONLINE"
+        time.sleep(1)
+        _, got = self.run(f"""init
+echo [format "@@ moder %08X" [lindex [[target current] read_memory {RADIO_OFF_GPIO:#x} 32 1] 0]]
+echo [format "@@ dhcsr %08X" [lindex [[target current] read_memory 0xE000EDF0 32 1] 0]]
+shutdown""", check=False)
+        moder, dhcsr = int(got.get("moder", "0"), 16), int(got.get("dhcsr", "0"), 16)
+        if moder >> 2 * RADIO_OFF_PIN & 3 != 1 or not dhcsr & 1 << 17:
+            return f"the MCU restarted and let the radio go (GPIOB MODER {moder:#010x}, DHCSR {dhcsr:#010x})"
+        return None
+
+    # Without the display the bootloader never starts the firmware, which is what drives
+    # RADIO_OFF low. radio-power, with the selector on MCU, halts the MCU and drives
+    # RADIO_OFF low itself; the core stays halted, so the radio stays powered until the
+    # board loses power (TARGET 3V3 off, jig unplugged).
+    def radio_power(self):
+        why = self.radio_power_step()
+        if why:
+            die(why)
+        print("MCU halted, RADIO_OFF low, airgap switch ONLINE: the radio light is on. "
               "Selector to RADIO, then radio-info / radio-flash. Keep the board powered until then.")
 
     def radio_info(self):
@@ -610,7 +635,7 @@ shutdown""", check=False)
         print("\n".join(l for l in log.splitlines() if "nRF52" in l or "rror" in l or "erase" in l.lower()))
 
     def radio_flash(self, image):
-        image = Path(image or "").resolve()
+        image = Path(image or RADIO_HEX).resolve()
         if not image.is_file():
             die(f"no radio image at {image}")
         target = image
@@ -625,6 +650,65 @@ shutdown""", check=False)
             print(log[-2500:], file=sys.stderr)
             die("radio flash not verified (log above)")
         print(f"radio flashed and verified in {time.monotonic() - t:.0f} s")
+
+    # --- the jig: board after board ----------------------------------------
+    def mcu_uid(self):
+        """The STM32's UID, or None while nothing answers (no board, selector on RADIO)."""
+        self.radio = False
+        _, got = self.run(f"""init
+echo [format "@@ idcode %08X" [lindex [[target current] read_memory {DBGMCU_IDCODE:#x} 32 1] 0]]
+echo [format "@@ uid %08X%08X%08X" {{*}}[[target current] read_memory {UID:#x} 32 3]]
+shutdown""", check=False)
+        idcode = got.get("idcode")
+        if idcode is None or int(idcode, 16) & 0xFFF != 0x482 or "uid" not in got:
+            return None
+        return got["uid"]
+
+    def radio_answers(self):
+        """True once the radio's FICR reads, or "locked" when only its CTRL-AP answers."""
+        self.radio = True
+        _, got = self.run("""init
+echo "@@ lock [expr {[catch {[dap names] apreg 1 0xc} v] ? {?} : $v}]"
+if {![catch {set part [lindex [[target current] read_memory 0x10000100 32 1] 0]}]} {
+  echo [format "@@ part %08X" $part]
+}
+shutdown""", check=False)
+        if "part" in got:
+            return True
+        lock = got.get("lock", "?").strip()
+        return "locked" if lock != "?" and int(lock, 0) == 0 else False
+
+    def wait_for(self, prompt, check, every=1.0):
+        print(prompt, flush=True)
+        while not (r := check()):
+            time.sleep(every)
+        return r
+
+    def jig(self):
+        """Every board the same way, no commands in between: put it on, follow the prompts."""
+        done = None
+        while True:
+            uid = self.wait_for(
+                "\n== Board on the jig, TARGET 3V3 ON, selector MCU, airgap switch ONLINE ==",
+                lambda: (u := self.mcu_uid()) and u != done and u)
+            print(f"MCU {uid}")
+            self.trustzone()
+            self.flash(None)
+            time.sleep(3)  # first boot: the boardloader programs option bytes and restarts
+            shown = None
+            while why := self.radio_power_step():
+                if why != shown:
+                    print(f"  {why}", flush=True)
+                    shown = why
+                time.sleep(1)
+            print("Radio powered.")
+            r = self.wait_for("== Selector to RADIO ==", self.radio_answers, every=0.5)
+            if r == "locked":
+                print("radio locked (APPROTECT): erasing and unlocking it")
+                self.radio_recover()
+            self.radio_flash(None)
+            done = uid
+            print(f"== Board {uid} done: TARGET 3V3 OFF, next board ==")
 
     # --- state / gdb --------------------------------------------------------
     def elfs(self):
@@ -762,7 +846,7 @@ shutdown""", check=False)
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["info", "trustzone", "flash", "state", "gdb", "reset", "setup",
+    ap.add_argument("command", nargs="?", default="jig", choices=["jig", "info", "trustzone", "flash", "state", "gdb", "reset", "setup",
                                         "radio-power", "radio-info", "radio-recover", "radio-flash"])
     ap.add_argument("image", nargs="?")
     ap.add_argument("--probe", default=os.environ.get("SWD_PROBE", "cmsis-dap"), choices=[*PROBES, *GPIO_PROBES])
@@ -782,7 +866,9 @@ def main():
                     help="flash: resume, skipping the pieces below this address")
     args = ap.parse_args()
     swd = Swd(args)
-    if args.command == "setup":
+    if args.command == "jig":
+        swd.jig()
+    elif args.command == "setup":
         swd.setup()
     elif args.command == "info":
         swd.info()
