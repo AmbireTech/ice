@@ -43,18 +43,23 @@ service. Calipers on our prints (prints.md): width varies up to 1.0 mm along one
 up to 1.4 mm across one half, and the tray (back) and the open frame (front) distort differently.
 The books say nothing on this (`rules/designers-books.md`); what follows is the web research.
 
-**What it is**
-- **Walls bending, not the part shrinking.** A 1.5-1.9 % spread inside one part equals the
-  resin's whole free linear shrinkage (1.3-1.7 %, from the maker's 3.9-4.9 % by volume [A:A2])
-  and is 3-5 times the in-plane shrinkage measured on the sister resin (0.36-0.44 % [A:P1]).
-  A strain difference of 0.1 % between the two faces of a 2.6 mm wall bows it about 0.4 mm over
-  93 mm (beam formula of [F:S49] / [A:P4]; the arithmetic is ours). **No scale factor and no
-  size offset on one half removes a bend**: plate X's +0.3 mm made #25's top edge flush and
-  showed up again at the bottom edge and the top corners.
-- **The 100.9 % XY scale is probably too high.** Where our parts are not pulled in they read
-  53.9-54.0 = 53.8 x 1.009 x 0.996. The scale was fitted to pulled-in dimensions. Refit it on a
-  flat coupon: scale first, then an offset for exposure bleed (0.159 to 0.017 mm on an Anycubic
-  LCD printer with ABS-Like Pro 2 [A:P1]).
+**What it is** (corrected by the owner, 2026-12-16)
+- **Owner's observation, which overrides the research's picture: the long edges are straight.**
+  No edge is visibly bent except at the very end, just before the 90 degree corners. The
+  research files explain the caliper spread as long walls bowing (a beam formula, 0.4 mm of bow
+  per wall): that picture is contradicted for this case. Do not use it.
+- What the caliper table says with straight edges: on the Anycubic (#24) the halves agree in
+  width at every station (within 0.2 mm) and differ in **length by 0.6-0.8 mm at all three
+  stations** (front longer): a size difference between the halves. Each half is also about
+  0.9 mm wider at the bottom station (W3, 10 mm from the bottom corners) than at the other two.
+  On the Elegoo (24g-2) the back is narrower at the top station only and its length falls
+  1.4 mm from west to east; the front is right.
+- So an offset on one half is a legitimate tool for the length difference: plate X's +0.3 mm
+  made #25's top edge flush (and overshot at the bottom edge).
+- One scale for both halves cannot fix it: the halves differ from each other at the same scale.
+- Whether 100.9 % XY is right is open. The sister resin measured 0.36-0.44 % in-plane shrinkage
+  on flat coupons [A:P1], but which of our readings is the "true" size is not known. Refit on a
+  flat coupon (scale first, then an offset for exposure bleed) before trusting or changing it.
 
 **Is it the resin? Not as a special cause** (moderate evidence; nobody has measured ABS-Like 2.0)
 - Its quoted shrinkage is the lowest of Anycubic's line and below what Siraya (about 6 %) and
@@ -66,8 +71,7 @@ The books say nothing on this (`rules/designers-books.md`); what follows is the 
   over 100 mm [A:U13]; a Formlabs user whose Anycubic M7 parts in ABS-Like 3.0 were "ok after
   removing them from the build plate" and warped after wash and cure [A:U10].
 - In the same resin our Elegoo front came out within 0.4 mm, and #24 was "Perfect".
-- What the resin class does contribute: every acrylate of this kind bends a thin wall whose two
-  faces cure unequally, and keeps moving for days after a short post-cure (5 min of post-cure:
+- What the resin class does contribute: every acrylate of this kind keeps moving for days after a short post-cure (5 min of post-cure:
   error roughly doubled over 28 days; 60 min: much less [A:P8]). Cured ABS-Like Pro 2 takes up
   4.29 % of its mass in IPA, the standard resin little [A:P3].
 
@@ -78,13 +82,16 @@ The books say nothing on this (`rules/designers-books.md`); what follows is the 
   0.06 / 0.7 / 0.6 %, curl 1 / 10 / 10 %, green modulus 1700 / 620 / 310 MPa, green creep
   0.5 / 3.7 / 11.5 [F:S15]. The platform lowers into the vat: nothing peels [F:S1]. JLC quotes
   +-0.2 mm under 100 mm. **None of it transfers**: those resins do not cure at 405 nm [F:S12].
-- **Formlabs: process, not low shrinkage.** Formlabs Grey is a urethane dimethacrylate in a
-  group measured at 7.66-11.2 % by volume [F:S50], as much as or more than ours. What differs:
-  exposure validated per resin, post-cure shrinkage compensated in the slicer, orientation at
-  45 degrees with dense even supports, low peel force, cure on a turntable lit from all sides
-  [F:S19, F:S22, F:S27, F:S30, F:S31]. Formlabs describes our defects on its own printers
-  ("H-bar shrinkage" on "boxy or C-shaped parts", curling, "bat-winging") and fixes them with
-  orientation and supports [F:S30]. Form 4 quotes +-0.2 % at 31-80 mm, +-0.3 % at 81-150 mm.
+- **Formlabs: the owner's perfect print was in Clear resin** (printer model not recorded). Clear
+  is a methacrylate resin (V5: methacrylate oligomers 10-15 %, monomers 65-85 %, from a
+  reseller-hosted safety sheet seen as a search snippet only, not opened), the same family as
+  the consumer resins and not JLC's epoxy class. No shrinkage figure was found for Clear; the
+  7.66-11.2 % by volume in the research is for a group that includes Formlabs Grey [F:S50], not
+  Clear. What differs in the process: exposure validated per resin, post-cure shrinkage
+  compensated in the slicer, orientation at 45 degrees with dense even supports, low peel force,
+  cure on a turntable lit from all sides [F:S19, F:S22, F:S27, F:S30, F:S31]. Formlabs describes
+  distortion of "boxy or C-shaped parts" on its own printers and fixes it with orientation and
+  supports [F:S30]. Form 4 quotes +-0.2 % at 31-80 mm, +-0.3 % at 81-150 mm.
 
 **Candidate causes on our printers, by strength of evidence** (none tested on this geometry)
 1. **Green cure state**: a part that leaves the vat soft and under-converted has about 35 % of
@@ -97,7 +104,7 @@ The books say nothing on this (`rules/designers-books.md`); what follows is the 
    parts are worse [F:S30, F:S36].
 4. **Peel**: 2-20 N measured [F:S48]; plausible, unsupported for a thin part on end, and the
    tilt-release Saturn distorts too.
-- Too small to make a 1 mm bend: light non-uniformity (0.05-0.2 mm [A:P1]); vat temperature
+- Too small to make a 1 mm difference: light non-uniformity (0.05-0.2 mm [A:P1]); vat temperature
   (both printers heat the vat: 25 C and 30 C [F:S41, F:S43]); a short clean IPA wash.
 
 **Our own log points at 1 and 2**
@@ -108,7 +115,7 @@ The books say nothing on this (`rules/designers-books.md`); what follows is the 
 
 **Tests, cheapest first**
 - Free: the same caliper stations on the part before post-cure and after it. It says whether
-  the bend arrives in the print (1, 3, 4) or in the cure (2).
+  the size difference arrives in the print (1, 3, 4) or in the cure (2).
 - Settings only: more exposure (3.0 s at 0.1 mm), the trend the log already shows; and a
   post-cure that is even: short doses, turned, both faces lit, parts dry.
 - Resin against process, one print: same file, printer, wash and cure, another resin. No

@@ -73,8 +73,11 @@ they cannot fix these differences.
 
 Owner, 2026-12-16: the dimensional issues were **not reproduced on a Formlabs printer** ("a formlabs print is
 PERFECT") **nor by JLC's SLA service**. The owner's reading: the only factor common to every bad print is the
-Anycubic resin. Not recorded here: which Formlabs printer and resin, which JLC resin, which model commit, how
-either was oriented. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"
+Anycubic resin. The Formlabs print was in **Clear resin**. Not recorded here: which Formlabs printer, which JLC
+resin, which model commit, how either was oriented.
+
+Owner, 2026-12-16, on the prints with the seam step: no edge is actually bent except at the very end, just
+before the 90 degree corners; otherwise the long edges are straight. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"
 (sources in `sla-enclosure/research/`).
 
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.

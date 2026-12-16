@@ -1,5 +1,9 @@
 # Anycubic ABS-Like Resin 2.0: dimensional behaviour, and whether it explains the case distortion
 
+> Owner, 2026-12-16, after this was written: the long edges of the prints are straight (a bend only at the very
+> end, before the 90 degree corners), and the Formlabs print was in Clear resin. The reading of the caliper table
+> as long walls bowing (beam formula) is therefore contradicted; the Formlabs figures below are for Grey. See SKILL.md.
+
 Research run 2026-12-16. Tags: **M** manufacturer claim, **P** peer-reviewed / measured, **R** reviewer test,
 **U** user report, **S** seller listing. Source ids (e.g. [A1]) are in the source table at the end. Every source
 listed was opened in this run; what would not open is under "Could not open". Section 5 was researched by a

@@ -1,5 +1,9 @@
 # Why a two-part case prints right on Formlabs and at JLC3DP, and distorted on desktop LCD printers
 
+> Owner, 2026-12-16, after this was written: the long edges of the prints are straight (a bend only at the very
+> end, before the 90 degree corners), and the Formlabs print was in Clear resin. The reading of the caliper table
+> as long walls bowing (beam formula) is therefore contradicted; the Formlabs figures below are for Grey. See SKILL.md.
+
 Research run 2026-12-16. Every source cited was opened in this run (source table at the end; tags
 M = manufacturer or vendor claim, P = peer-reviewed or measured study, U = user report, R = reviewer test).
 "Uniform" = an error a scale factor or offset removes. "Non-uniform" = a shape change that no scale removes.
