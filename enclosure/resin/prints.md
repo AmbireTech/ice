@@ -71,6 +71,12 @@ repeat (52.9 the second time). L3 is 1 mm east of the USB-C opening (x 27.3-39.9
 back), W2 beside the north end of the airgap window (west wall, y about -45 to -57). The ribs only stop a slide:
 they cannot fix these differences.
 
+Owner, 2026-12-16: the dimensional issues were **not reproduced on a Formlabs printer** ("a formlabs print is
+PERFECT") **nor by JLC's SLA service**. The owner's reading: the only factor common to every bad print is the
+Anycubic resin. Not recorded here: which Formlabs printer and resin, which JLC resin, which model commit, how
+either was oriented. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"
+(sources in `sla-enclosure/research/`).
+
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
 Two prints got "the back too thin": #1 (it split round the magnetic connector) and #4 (at the pack's

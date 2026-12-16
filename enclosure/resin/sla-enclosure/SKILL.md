@@ -1,6 +1,6 @@
 ---
 name: sla-enclosure
-description: Resin (MSLA) printing of the Ambire case - diagnosing warp, bend after post-cure, sagging edges, plate release, broken thin walls, tight fits, trapped resin and tackiness, with rules extracted from the stereolithography literature. Use when a case print fails or is reported, when changing the case's walls, fits, bosses or holes, or when advising on orientation, supports, wash or post-cure.
+description: Resin (MSLA) printing of the Ambire case - diagnosing halves that do not match (seam step), warp, bend after post-cure, sagging edges, plate release, broken thin walls, tight fits, trapped resin and tackiness, with rules extracted from the stereolithography literature and web research on the resin and on why Formlabs and JLC print the case right. Use when a case print fails or is reported, when changing the case's walls, fits, bosses or holes, or when advising on orientation, supports, exposure, wash, post-cure or a resin change.
 ---
 
 # SLA enclosure: what the books say about our failures
@@ -27,9 +27,97 @@ the literature.
   Handbook; `SLAguide` = resin_3d_printing_guide.pdf; `LizaWallachKloskiNickK` = Kloski, Make:
   Getting Started with 3D Printing; `JoanHorvath_RichCamero` = Horvath, Mastering 3D Printing;
   `3D_Printing_Failures_2` = Aranda, 3D Printing Failures; others by author name.
-- The owner slices in CHITUBOX. Never generate supports or print files from this.
+- Print files come from the Encrust pipeline (`enclosure/resin/encrust/`), never from this skill.
+- **Web research (2026-12-16)** is in `research/`: `[F:Sn]` = source Sn of
+  `research/formlabs-jlc-vs-lcd.md`, `[A:xn]` = source of `research/anycubic-resin.md`. Each
+  file lists only pages opened in that run, tagged M (maker claim), P (measured / peer-reviewed),
+  R (reviewer test), U (user report), and ends with what could not be opened or established.
+  Three were re-opened and confirmed here: the Avnet enclosure test [A:R1], Anycubic's product
+  page [A:A1], the shrinkage range of the model-resin study [F:S50].
 
 ## Diagnosis by failure
+
+### The halves do not match; size varies along one part (seam step: #24, 24g-2, #25)
+Owner, 2026-12-16: the same model is **perfect from a Formlabs printer** and right from JLC's SLA
+service. Calipers on our prints (prints.md): width varies up to 1.0 mm along one half, length
+up to 1.4 mm across one half, and the tray (back) and the open frame (front) distort differently.
+The books say nothing on this (`rules/designers-books.md`); what follows is the web research.
+
+**What it is**
+- **Walls bending, not the part shrinking.** A 1.5-1.9 % spread inside one part equals the
+  resin's whole free linear shrinkage (1.3-1.7 %, from the maker's 3.9-4.9 % by volume [A:A2])
+  and is 3-5 times the in-plane shrinkage measured on the sister resin (0.36-0.44 % [A:P1]).
+  A strain difference of 0.1 % between the two faces of a 2.6 mm wall bows it about 0.4 mm over
+  93 mm (beam formula of [F:S49] / [A:P4]; the arithmetic is ours). **No scale factor and no
+  size offset on one half removes a bend**: plate X's +0.3 mm made #25's top edge flush and
+  showed up again at the bottom edge and the top corners.
+- **The 100.9 % XY scale is probably too high.** Where our parts are not pulled in they read
+  53.9-54.0 = 53.8 x 1.009 x 0.996. The scale was fitted to pulled-in dimensions. Refit it on a
+  flat coupon: scale first, then an offset for exposure bleed (0.159 to 0.017 mm on an Anycubic
+  LCD printer with ABS-Like Pro 2 [A:P1]).
+
+**Is it the resin? Not as a special cause** (moderate evidence; nobody has measured ABS-Like 2.0)
+- Its quoted shrinkage is the lowest of Anycubic's line and below what Siraya (about 6 %) and
+  Sunlu (6-8 %) quote [A:A1, A:C1; Sunlu's sheet in `research/resin-alternatives.md`].
+- The same symptom is reported in other resins on desktop LCD printers: a two-half enclosure on
+  four LCD printers in four resins, Siraya Blu and Build included: "not one of the dozens of
+  resin test parts printed without failure", some warped, "warping aside, tolerances fell within
+  +/- 0.05 mm" [A:R1]; Sunlu ABS-Like container halves [A:U12]; Elegoo ABS-Like 3.0 at 0.6 mm
+  over 100 mm [A:U13]; a Formlabs user whose Anycubic M7 parts in ABS-Like 3.0 were "ok after
+  removing them from the build plate" and warped after wash and cure [A:U10].
+- In the same resin our Elegoo front came out within 0.4 mm, and #24 was "Perfect".
+- What the resin class does contribute: every acrylate of this kind bends a thin wall whose two
+  faces cure unequally, and keeps moving for days after a short post-cure (5 min of post-cure:
+  error roughly doubled over 28 days; 60 min: much less [A:P8]). Cured ABS-Like Pro 2 takes up
+  4.29 % of its mass in IPA, the standard resin little [A:P3].
+
+**Why the other two get it right**
+- **JLC: another chemistry and no peel.** Industrial 355 nm laser resins are epoxy/acrylate
+  hybrids (inferred for JLC from the Somos safety sheets [F:S10, F:S11]; JLC does not say).
+  Epoxy against acrylate against urethane acrylate, measured by 3D Systems: linear shrinkage
+  0.06 / 0.7 / 0.6 %, curl 1 / 10 / 10 %, green modulus 1700 / 620 / 310 MPa, green creep
+  0.5 / 3.7 / 11.5 [F:S15]. The platform lowers into the vat: nothing peels [F:S1]. JLC quotes
+  +-0.2 mm under 100 mm. **None of it transfers**: those resins do not cure at 405 nm [F:S12].
+- **Formlabs: process, not low shrinkage.** Formlabs Grey is a urethane dimethacrylate in a
+  group measured at 7.66-11.2 % by volume [F:S50], as much as or more than ours. What differs:
+  exposure validated per resin, post-cure shrinkage compensated in the slicer, orientation at
+  45 degrees with dense even supports, low peel force, cure on a turntable lit from all sides
+  [F:S19, F:S22, F:S27, F:S30, F:S31]. Formlabs describes our defects on its own printers
+  ("H-bar shrinkage" on "boxy or C-shaped parts", curling, "bat-winging") and fixes them with
+  orientation and supports [F:S30]. Form 4 quotes +-0.2 % at 31-80 mm, +-0.3 % at 81-150 mm.
+
+**Candidate causes on our printers, by strength of evidence** (none tested on this geometry)
+1. **Green cure state**: a part that leaves the vat soft and under-converted has about 35 % of
+   its shrinkage still to come [F:S16] and creeps [F:S15]. Our settings: 2.5 s at 0.1 mm; the
+   maker gives 2 s at 0.05 mm and nothing for 0.1 mm [A:A1]; the calibration study chose 3 s at
+   0.05 mm for the sister resin [A:P1].
+2. **Post-cure delivering the rest unevenly**: about 4 min, unheated, the tray's floor shading
+   its inside, the frame lit from both sides [F:S49, F:S52, F:S34, F:S37].
+3. **On end, tall, on supports**: each layer's shrinkage pulls across an open section; taller
+   parts are worse [F:S30, F:S36].
+4. **Peel**: 2-20 N measured [F:S48]; plausible, unsupported for a thin part on end, and the
+   tilt-release Saturn distorts too.
+- Too small to make a 1 mm bend: light non-uniformity (0.05-0.2 mm [A:P1]); vat temperature
+  (both printers heat the vat: 25 C and 30 C [F:S41, F:S43]); a short clean IPA wash.
+
+**Our own log points at 1 and 2**
+- On the Anycubic at 0.1 mm the edges got straighter with every step in exposure: 1.8 s (#21,
+  "still a bit crooked"), 2.2 s (#23, "the straightest I've seen"), 2.5 s (#24, "Perfect"); owner
+  on 2026-12-04: "the overexposed one is a bit better".
+- #10 looked straight off the printer and was bent after post-cure.
+
+**Tests, cheapest first**
+- Free: the same caliper stations on the part before post-cure and after it. It says whether
+  the bend arrives in the print (1, 3, 4) or in the cure (2).
+- Settings only: more exposure (3.0 s at 0.1 mm), the trend the log already shows; and a
+  post-cure that is even: short doses, turned, both faces lit, parts dry.
+- Resin against process, one print: same file, printer, wash and cure, another resin. No
+  third-party resin has independent evidence of fixing this; with maker data only: Liqcreate
+  Premium Model (linear 0.5 % printing + 0.5 % cure, scaling published for the M7 Pro).
+  `research/resin-alternatives.md` has the table.
+- For parts that must mate out of the box, the one reviewer who tested enclosures concludes
+  "a commercial laser SLA 3D printer will produce good results and will be more reliable than
+  MSLA" [A:R1]: JLC is that route.
 
 ### The back bends after post-cure (print #10: straight off the printer)
 Causes the text supports, and what tells them apart:
@@ -111,8 +199,12 @@ both sides and one as usual. Stiffening ribs on the slab are the design-side lev
 | `rules/fits-accuracy.md` | 47 | scale compensation, line width, tolerances, holes, inserts |
 | `rules/orientation-surface.md` | 47 | stair-stepping, layer thickness, surface finish |
 | `rules/wash-trapped-resin.md` | 67 | wash bath, solvents, trapped resin, drain holes, sequence |
+| `rules/designers-books.md` | 36 | Loy 2023 and Muralidhara 2021 (added 2026-12-16): general design-for-AM rules, 13 of them from powder bed or filament; nothing on mismatched halves |
+| `research/formlabs-jlc-vs-lcd.md` | 60 sources | why Formlabs and JLC print the case right: chemistry, process table, ranked causes, tests |
+| `research/anycubic-resin.md` | | Anycubic ABS-Like 2.0 and its sisters: maker data, measurements, user reports, ageing, wash |
+| `research/resin-alternatives.md` | | other resins: quoted shrinkage, evidence, price, EU stock, profiles for our printers |
 
-Each file ends with a Diagnosis and a Gaps section.
+Each rules file ends with a Diagnosis and a Gaps section.
 
 ## What the books do not answer
 
@@ -120,6 +212,11 @@ Support tip size, spacing and density at 0.05-0.1 mm layers; tilt angle for a fl
 lift and exposure settings; nFEP peel; IPA wash and UV cure times for ABS-like resin; fit
 clearances; minimum wall for clean support removal; layer-line causes on LCD printers. These
 come from the print log and from one-change-at-a-time test prints.
+
+Not established by the web research either: any measured behaviour of ABS-Like Resin 2.0; a
+controlled resin-against-resin comparison on a thin-walled part; which Formlabs printer and
+resin and which JLC resin printed our good parts, and how they were oriented; an epoxy hybrid
+resin for 405 nm LCD printers.
 
 ## Rebuilding or extending
 
