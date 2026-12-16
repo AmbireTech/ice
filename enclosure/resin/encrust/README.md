@@ -529,3 +529,23 @@ higher and 0.21 mm along x on the plate (1025 layers, S 1024); the bezel differs
 back's north end, just under the seam, reaches y 3.182 (S 2.883); its width is S's. Delivered as
 `2026-12-11 X back ends 0.3 anycubic.pwsz` (md5 0813b4fc57a80fe94cf75dfba06aff6e), to be printed as #24, Intelligent
 Release and Off Compensation unticked. Not printed.
+
+## Plate Z for the Saturn: V with X's back (2026-12-16)
+
+The owner, on print #25 (plate X, Anycubic): "since it came out so well, can you open it in saturn". Z is V (24g-2:
+K's Saturn staging, `resin_saturn_25.toml`, 10-layer slab, waits 1.2 / 2.0 s) with X's back, the outer wall 0.3 mm
+further out at its north and south ends, and X's stood points; the bezel is K's, as in V and X.
+`work/slicer-eval/final2/Z_saturn/make_z.sh` runs it:
+
+    Z_saturn/sat_in, Z_saturn/sat_stage: X/plate/in and X/plate/base, the back and its points moved by -9.5, 0 mm
+    SATURN_RESIN=encrust/resin_saturn_25.toml make_goo.sh Z_saturn/goo Z_saturn/sat_in Z_saturn/sat_stage -1.23 -4.05 Z.goo
+    goo_slab.py Z.goo Z_slab.goo --layers 10;  cp Z_slab.goo Z_final.goo;  goo_bottom_rest.py Z_final.goo 1.2 2.0
+
+All 42 / 28 points stood, none moved. Against V (`Y_saturn/compare_y.py`, log `Z_saturn/compare_v.log`): every header
+setting equal; 1025 layers (V: 1024; the 1025th lights 0.011 mm2, as X on the Anycubic); in the bezel's region one
+layer differs, by 34 pixels (0.007 mm2); two slabs 2.25 mm apart (V: 2.03), slab box x 3.36-207.87 of 211.68 mm.
+
+The 0.3 mm per end was sized on the Anycubic's print #24 (its front 0.6 mm longer than its back). On the Saturn's
+24g-2 the front was to size and the back short toward its USB-C side only (92.9 / 92.1 / 91.5 against the front's
+92.9): by those readings Z's back comes out about 0.6 mm long on the west side and 0.8 short on the east.
+Delivered as `2026-12-16 Z saturn back ends 0.3.goo`. Not printed.
