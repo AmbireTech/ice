@@ -25,6 +25,12 @@ switching angle instead of the switch's own stem. It prints upside down, the pad
 the plate, with no supports: the plate holds its largest layers, everything above narrows
 (flare, sleeve), the socket opens upward, and the chamfer and the dimple are 45 deg.
 (Standing on its sleeve, an 11 mm2 foot carried the 50 mm2 pad: the resin peel tore at it.)
+
+The socket is a blind 2 mm hole: resin stays in it through the print and the wash and half
+cures there (owner, 2026-12-18: the cap printed perfect, its hole full of half-cured resin).
+So it is vented: slots through the sleeve at the socket's blind end, in line with the post's
+corners (where the wall is thinnest and no crush rib sits), flush with the blind end so nothing
+is left above them. They open below the bezel's face, inside the well, out of sight.
 """
 
 from __future__ import annotations
@@ -57,6 +63,9 @@ HEAD_BAND = 0.5         # its straight edge above the flare
 CHAMFER = 0.4           # 45 deg outer edge (prints as the first layers' overhang: 45 deg)
 DIMPLE_R, DIMPLE_DEPTH = 0.8, 0.3   # a 45 deg centre dimple to find the push by feel
 MIN_WALL = 0.8          # two 0.4 mm perimeters
+# Vents: VENTS slots VENT_W wide through the sleeve, from the socket's blind end VENT_H toward
+# its mouth; the sleeve keeps a whole ring SOCKET_DEPTH - VENT_H tall round the mouth.
+VENTS, VENT_W, VENT_H = 2, 0.9, 0.8
 
 # ── the bezel's well round it ───────────────────────────────────────────────
 # The hole and the well 0.2 mm wider each side than first printed (owner, 2026-11-25: the cap
@@ -97,9 +106,12 @@ def bezel_well(x: float, y: float, z_top: float):
     return Pos(x, -y, z_top - WELL_DEPTH / 2 + 0.005) * Cone(HOLE_D / 2, HOLE_D / 2 + WELL_DEPTH + 0.01, WELL_DEPTH + 0.01)
 
 
-def joystick_cap(x: float, y: float, z_top: float):
-    """The cap, seated on the stem of a joystick at board (x, y), for a bezel face at z_top."""
+def joystick_cap(x: float, y: float, z_top: float, vents: int = VENTS):
+    """The cap, seated on the stem of a joystick at board (x, y), for a bezel face at z_top.
+    vents: 2 (opposite corners of the socket) or 4 (every corner); 0 for none."""
     check_cap(z_top)
+    if vents not in (0, 2, 4):
+        raise SystemExit("joystick cap: 0, 2 or 4 vents")
     L = _levels(z_top)
     face = make_face(Plane.XZ * Polyline(*[tuple(p) for p in _profile(z_top)], close=True))
     cap = revolve(face, Axis.Z)
@@ -110,6 +122,10 @@ def joystick_cap(x: float, y: float, z_top: float):
     for k in range(4):
         rib = Pos(RIB_TO / 2 + rib_depth / 2, 0, L["z_bottom"] + SOCKET_DEPTH / 2) * Box(rib_depth + 0.02, RIB_W, SOCKET_DEPTH)
         cap += Rot(0, 0, POST_TURN + 90 * k) * rib   # square to each flat
+    for k in range(vents):
+        # from the socket out through the sleeve and the flare's root, along a corner of the post
+        slot = Pos(HEAD_R / 2, 0, STEM_TOP - VENT_H / 2) * Box(HEAD_R, VENT_W, VENT_H)
+        cap -= Rot(0, 0, POST_TURN + 45 + (360 // vents) * k) * slot
     if not cap.is_valid:
         raise SystemExit("joystick cap: invalid solid")
     # baked into the geometry, not kept as a location: export_gltf writes a location as a
@@ -169,6 +185,8 @@ def check_cap(z_top: float) -> dict:
         raise SystemExit("joystick cap: the chamfer eats the pad's straight edge")
     if L["z_bottom"] < 3.0 + 0.2:
         raise SystemExit("joystick cap: the sleeve reaches the stem's collar")
+    if SOCKET_DEPTH - VENT_H < MIN_WALL - 1e-9:
+        raise SystemExit(f"joystick cap: the vents leave a {SOCKET_DEPTH - VENT_H:.2f} mm ring round the socket's mouth, under {MIN_WALL}")
     if wall < MIN_WALL or roof < MIN_WALL:
         raise SystemExit(f"joystick cap: wall {wall:.2f} / roof {roof:.2f} mm, under {MIN_WALL}")
     if not L["z_well"] < L["z_flare0"]:
@@ -189,7 +207,8 @@ def cap_report(z_top: float) -> list[str]:
             f"joystick cap: switches at {TILT_SWITCH:.1f} deg, the bezel stops it at {c['stop']:.1f} deg; "
             f"{c['push_gap']:.2f} mm free under the flare for the {PUSH_TRAVEL} mm push",
             f"joystick cap: socket {SOCKET:.2f} mm over a {POST}+-{POST_TOL} post, ribs to {RIB_TO:.2f}, "
-            f"{SOCKET_DEPTH} deep (post allows {FIT_MAX}); walls {c['wall']:.2f}, roof {c['roof']:.2f} mm"]
+            f"{SOCKET_DEPTH} deep (post allows {FIT_MAX}); walls {c['wall']:.2f}, roof {c['roof']:.2f} mm; "
+            f"vented at its blind end: {VENTS} slots {VENT_W} x {VENT_H} mm through the sleeve, inside the well"]
 
 
 if __name__ == "__main__":
@@ -197,7 +216,8 @@ if __name__ == "__main__":
     from build123d import export_stl
     z_top = float(sys.argv[1]) if len(sys.argv) > 1 else 5.33
     out = sys.argv[2] if len(sys.argv) > 2 else "joycap.stl"
-    cap = joystick_cap(0, 0, z_top)
+    vents = int(sys.argv[3]) if len(sys.argv) > 3 else VENTS
+    cap = joystick_cap(0, 0, z_top, vents)
     print("\n".join(cap_report(z_top)))
     bb = cap.bounding_box()
     print(f"bbox {bb.size.X:.2f} x {bb.size.Y:.2f} x {bb.size.Z:.2f}, Z {bb.min.Z:.2f}..{bb.max.Z:.2f}, volume {cap.volume:.1f} mm3")

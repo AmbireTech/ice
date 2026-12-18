@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""goo_slab.py IN.goo OUT.goo [--layers 20] [--margin 1.0]: add_slab.py for a .goo. One solid slab per piece on
+"""goo_slab.py IN.goo OUT.goo [--layers 20] [--margin 1.0] [--skip X0,Y0,X1,Y1 ...]: add_slab.py for a .goo. One solid slab per piece on
 the plate: the convex hull of the piece's whole shadow plus MARGIN mm, drawn into the first LAYERS layers,
 one layer height narrower per layer toward the plate. Only those layers' images are rewritten; every header
-field, every layer's own record and all later layers are copied as they are."""
+field, every layer's own record and all later layers are copied as they are.
+--skip: a piece whose shadow's middle lies in this box (mm in the file's own image, as the list this prints) gets
+no slab: a part that lies on the plate itself."""
 import struct, sys
 from pathlib import Path
 import cv2, numpy as np
@@ -31,6 +33,8 @@ def main():
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
     arg = lambda n, d: float(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d  # noqa: E731
     nl, margin = int(arg("--layers", 20)), arg("--margin", 1.0)
+    skips = [tuple(map(float, sys.argv[i + 1].split(","))) for i, a in enumerate(sys.argv) if a == "--skip"]
+    found = 0
     b = src.read_bytes(); h = header(b); W, H = h["xres"], h["yres"]; lh = h["layer"]
     px, py = h["xmm"] / W * Q, h["ymm"] / H * Q
     L = list(layers(b, h))
@@ -43,8 +47,15 @@ def main():
         piece = lab == c
         if piece.sum() * px * py < 50:
             continue
+        my, mx = (v.mean() * q for v, q in zip(np.nonzero(piece), (py, px)))
+        skip = any(x0 <= mx <= x1 and y0 <= my <= y1 for x0, y0, x1, y1 in skips); found += skip
+        print(f"  piece at x {mx:.0f}, y {my:.0f} mm, {piece.sum() * px * py:.0f} mm2 of shadow" + (": on the plate itself, no slab" if skip else ""))
+        if skip:
+            continue
         m = np.zeros(shadow.shape, np.uint8); cv2.fillConvexPoly(m, cv2.convexHull(np.argwhere(piece)[:, ::-1].astype(np.int32)), 1)
         slabs.append(cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(round(margin / px)) + 1, 2 * int(round(margin / py)) + 1))))
+    if found != len(skips):
+        raise SystemExit(f"{len(skips)} --skip boxes, {found} pieces found in them")
     out = bytearray(b[:h["layer_start"]]); areas = []
     for k, (z, exp, o, n) in enumerate(L):
         rec = b[o - 70:o - 4]                                           # the layer's own record, before its data size

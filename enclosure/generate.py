@@ -39,7 +39,8 @@ Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
           front parts (the radio module, the power parts, the joystick's housing) with a
           hole for the joystick, and a threaded boss at each screw hole
   tray    the pack's frame: the pack's board sits on its north and south walls, its
-          connector standing out toward the device; the cells show underneath
+          connector standing out toward the device
+  cover   the pack's door under the cells: slides into the tray's rails from the east and snaps
   joycap  the joystick's printed cap (enclosure/joycap.py)
 
 Assembly: screen onto the
@@ -49,9 +50,9 @@ bezel's bosses. The pack: its board glued onto the tray's walls, the cells press
 their clips from underneath.
 
 Outputs:
-  enclosure/out/{shell,bezel,tray,joycap}.{step,stl}   for CAD / quote
+  enclosure/out/{shell,bezel,tray,cover,joycap}.{step,stl}   for CAD / quote
   enclosure/out/{case,battery-tray}.{3mf,stl}        laid out for printing: the device's three parts,
-                                                      and the pack's tray
+                                                      and the pack's tray with its cover
   docs/v4/enclosure/                                  the /v4/ concept page's 3D preview and configurator:
     enclosure.json    the numbers the preview draws from, the flame, the print schemes, the pack
     board.json        the populated board, from KiCad's own 3D export (without the clips)
@@ -85,6 +86,8 @@ from build123d import (
     Align,
     Axis,
     Box,
+    Circle,
+    GeomType,
     Kind,
     Rectangle,
     Cone,
@@ -101,6 +104,7 @@ from build123d import (
     Polygon,
     Vector,
     fillet,
+    make_hull,
     offset,
 )
 
@@ -112,13 +116,16 @@ OUT = HERE / "enclosure/out"
 # lengthwise (print #24, owner's calipers 2026-12-11: 0.6 mm longer than the back at the seam,
 # its window 1.3 mm long) and its display pocket is already tight, so the back meets it instead.
 # The Saturn prints the front to size: its plates keep 0. Written to ENCLOSURE_OUT, never out/.
-BACK_ENDS_OUT = float(os.environ.get("BACK_ENDS_OUT", "0"))
+# One number for both ends, or "north,south": print #25 (0.3 at both) came out with the top edge
+# perfect and the back slightly proud at the bottom.
+BACK_ENDS_OUT = tuple(float(v) for v in os.environ.get("BACK_ENDS_OUT", "0").split(","))
+BACK_ENDS_OUT = BACK_ENDS_OUT * 2 if len(BACK_ENDS_OUT) == 1 else BACK_ENDS_OUT
 ORDER = HERE / "production/order"            # the device board's order set (production/make_order.sh)
 PACK_ORDER = HERE / "production/pack-order"  # the pack board's (production/boardOrder.py)
 WEB = HERE / "docs/v4/enclosure"   # v4 (the battery pack): the /v4/ page; docs/enclosure (proto 0), docs/v2 (proto 1, front cell) and docs/v3 (cell on the back) are frozen
-if BACK_ENDS_OUT:
-    if not os.environ.get("ENCLOSURE_OUT"):
-        raise SystemExit("BACK_ENDS_OUT is a print variant: give ENCLOSURE_OUT, it never writes out/ or the page")
+if any(BACK_ENDS_OUT) and not os.environ.get("ENCLOSURE_OUT"):
+    raise SystemExit("BACK_ENDS_OUT is a print variant: give ENCLOSURE_OUT, it never writes out/ or the page")
+if os.environ.get("ENCLOSURE_OUT"):     # a trial or a print variant: everything goes there, the page too
     OUT = Path(os.environ["ENCLOSURE_OUT"]).resolve()
     WEB = OUT / "web"
 sys.path.insert(0, str(HERE / "art"))
@@ -292,11 +299,26 @@ LEVER_TRAVEL = 1.6   # MSK12C02G25-B slide travel (the maker's drawing: 1.6 +-0.
 # is the wall's width only: the floor under the board stays whole.
 AIR_WIN_L, AIR_WIN_TOP, AIR_R = 11.0, 3.2, 2.0
 AIR_NOTCH_X = 0.3    # the notch's inner face in the back, east of the board's west edge
+AIR_NOTCH_R = 0.4    # its inside corners in plan (they start where the wall's own cut ends, 0.2 mm inside the wall's face)
 # Its mouth flares at 45 deg, AIR_FLARE each way on the outer face, so a fingertip gets in.
 AIR_FLARE = 1.0     # (a wider flare does not round: OCC fails the rim's fillet from 1.2 up)
 # Openings' rims (camera window, USB-C, the airgap switch's) rounded on the outside, and the
 # camera window's corners rounded: CAM_R leaves the head's square corners CAM_CORNER_MIN clear.
 RIM_R, CAM_R, CAM_CORNER_MIN = 0.5, 0.8, 0.2
+# No sharp 90 deg edge where a hand, or a crack, can find one (owner, 2026-12-18: every one rounded
+# off like the USB-C opening's; the prints pull and split where the shell starts or stops abruptly):
+#   SEAM_R    both halves' outer edge at the parting line. The halves print a few tenths apart
+#             in places; two rounded edges make a fine groove of the seam instead of a step
+#             a nail catches on.
+#   FLOOR_R   inside, where the back meets its walls (a sharp root is where a wall bends from).
+#   HOLE_R    the mouths of the holes in the back (the screws' counterbores, the buzzer's port),
+#             the rim of the male's window in the bay, the display window's rim in the front.
+#   WEB_R     the standoffs' webs, in plan.
+# The display window's four corners are WIN_R in plan (the south two were square).
+# Left square on purpose, because they are fits: the tongue, its slot and the north hook; the
+# standoffs' tops (the board's seat); the screen's pocket; the pack's channel and bay (the tray's
+# and the pack board's seats); the joystick's well (joycap.py's tilt stop is laid out on it).
+SEAM_R, FLOOR_R, HOLE_R, WEB_R, WIN_R = 0.3, 1.0, 0.3, 1.0, 0.8
 
 
 # ── The battery pack (docs/pack.md) ─────────────────────────────────────────
@@ -347,7 +369,21 @@ WIN_PEAK_R = 1.0
 FRAME_LEVELS = (1.2, 1.6, 2.0, 2.4)
 FRAME_CLR, FRAME_BAND, FRAME_TREAD, FRAME_MIN = 0.3, 2.0, 0.4, 1.0
 TFT_BODY_N = 3.0      # J_TFT's body and the tail's mouth, north of the connector's centre: no frame from there south
-PACK_R, PACK_FILLET = 4.0, 1.5
+PACK_R, PACK_FILLET = 4.0, 1.0     # (the fillet was 1.5 until the cover: its rails need the wall's foot)
+# The pack's cover (owner, 2026-12-18: a rear cover that slides and snaps into place). A flat door
+# under the cells, COVER_CELL_CLR off their lowest line, flush with the tray's bottom: the tray's
+# walls run that much further down. Its north and south edges are dovetails (a COVER_LAND upright
+# foot, then 45 deg: wider toward the cells) in matching rails in the tray's long walls, so it
+# cannot drop out and both parts print without supports. It slides in from the east, under the
+# east wall, until its west edge meets the west wall; its east end is a head as wide as the tray
+# that closes the east wall's foot. A bump on its inner face, between the cells, snaps up behind
+# the east wall's inner face: the door bows COVER_SNAP[0] - COVER_FIT to let it pass. Its head's
+# top edge is cut back in the middle for a fingernail.
+COVER_T, COVER_CELL_CLR, COVER_FIT = 1.2, 0.3, 0.15
+COVER_EDGE, COVER_LAND = 0.3, 0.4    # the door's foot past the cavity each side; the rail's lip is COVER_LAND thick at its tip
+COVER_SNAP = (0.45, 6.0, 25.0, 40.0, 0.1)   # the bump: height, width, entry ramp (deg), holding face (deg), its foot east of the wall's inner face
+COVER_NAIL = (14.0, 0.7)             # the fingernail notch in the head's top edge: width, size
+COVER_FOOT = 0.25                    # the door's outer edges chamfered: the plate's first layers print wide
 # The camera must see past the pack: a cone of CAM_FOV from the lens's rim (~66 deg lens,
 # design.md; the stock candidate is 68.7 deg diagonal), taken as a full cone.
 CAM_FOV, LENS_R = 70.0, 2.6
@@ -441,14 +477,17 @@ screen, then the three M2 pan-head screws from the back.
 
 TRAY_README = """Ambire Ice v4 battery pack tray
 
-battery-tray.3mf  the pack's tray laid out for printing on its top face; it needs no supports
+battery-tray.3mf  the pack's tray laid out for printing on its top face, and its cover on its
+                  outer face; neither needs supports
 battery-tray.stl  the same layout for any other slicer
 
-The part:
-  tray       the battery pack's tray: the pack's board sits in its top, the cells show underneath
+The parts:
+  tray       the battery pack's tray: the pack's board sits in its top
+  cover      the door under the cells: it slides into the tray's rails from the side and snaps;
+             pull it out by the notch in its end
 
 Glue the pack board into the tray's top, the magnetic connector out. Two AAA cells press
-into the clips from underneath, as marked on the board. The pack snaps onto the back below
+into the clips from underneath, as marked on the board; then slide the cover in. The pack snaps onto the back below
 the camera, the connector through the window (its tab keys it), its pins on the pads on the
 device's board, its magnets on the steel spacers beside them; the cells charge over USB in
 the device.
@@ -846,46 +885,74 @@ def slivers(outer, holes, least):
     return region - kept if kept is not None else region
 
 
-def round_rim(part, cuts, skin, r, what, avoid=None):
-    """`part` with the rims its `cuts` left in the outer `skin` (faces of the part's outside
-    before any cut) rounded to r, in one fillet. A rim edge lies on a cut's face and on the
-    skin; seams along a cut's own rounded corners lie inside the wall, so they are not taken.
-    Rim edges within 2r of `avoid` (a solid: an unrounded step the fillet would run out into,
-    which OCC cannot close) stay sharp. Returns the part and the number of edges rounded."""
-    near = lambda faces, p: min(f.distance_to(p) for f in faces) < 1e-3
-    rim = []
-    for cut in cuts:
-        bb, faces = cut.bounding_box(), cut.faces()
-        for e in part.edges():
-            eb = e.bounding_box()
-            if not (bb.min.X - 0.01 <= eb.min.X and eb.max.X <= bb.max.X + 0.01 and bb.min.Y - 0.01 <= eb.min.Y
-                    and eb.max.Y <= bb.max.Y + 0.01 and bb.min.Z - 0.01 <= eb.min.Z and eb.max.Z <= bb.max.Z + 0.01):
-                continue
-            p = e.position_at(0.5)
-            if (near(faces, p) and near(skin, p) and not any(e.is_same(k) for k in rim)
-                    and (avoid is None or e.distance_to(avoid) > 2 * r)):
-                rim.append(e)
-    if not rim:
-        raise SystemExit(f"{what}: no rim edge found to round")
+SKIN_EPS = 0.01
+
+
+def skin_round(core, grown_cuts, r, what):
+    """The outside of a half with every opening's rim rounded to r, as one solid to intersect the
+    half with. `core` is the half's outer form r in from its surface (and run on past the parting
+    line), `grown_cuts` its openings grown by r: what is left of the core, offset outward by r
+    with rounded joins, is the outer form again with each opening's rim rolled over, whatever the
+    rim crosses (the back's rounded edge, the draft, another opening). Edge-by-edge fillets could
+    not close those corners. Offset SKIN_EPS further, so its surface nowhere coincides with the
+    half's own."""
+    for c_ in grown_cuts:
+        core -= c_
     try:
-        return fillet(rim, r), len(rim)
-    except Exception as error:   # OCC's fillet raises bare StdFail/ValueError: say which rim
-        # Edges OCC cannot round on their own (a rim that ends at another cut's step) stay sharp,
-        # named in the report; the rest are rounded together.
-        def alone(e):
-            try:
-                fillet([e], r)
-                return True
-            except Exception as one:   # the edge is reported below as left sharp
-                print(f"{what}: rim edge at {tuple(round(v, 2) for v in e.position_at(0.5))} cannot be rounded ({one!r}): left sharp")
-                return False
-        keep = [e for e in rim if alone(e)]
-        if not keep or len(keep) == len(rim):
-            raise SystemExit(f"{what}: rounding {len(rim)} rim edges at r {r} failed: {error!r}") from error
+        skin = offset(core, r + SKIN_EPS, kind=Kind.ARC)
+    except Exception as error:
+        raise SystemExit(f"{what}: the skin's offset failed: {error!r}") from error
+    solids = skin.solids()
+    if len(solids) != 1 or not skin.is_valid:
+        raise SystemExit(f"{what}: the skin's offset gave {len(solids)} solids (valid: {skin.is_valid})")
+    return solids[0]
+
+
+def soften(part, pick, r, what, report):
+    """`part` with the edges `pick(edge)` accepts rounded to r, in one fillet. An edge OCC cannot
+    round stays sharp and is named in the report; none found is an error (the model moved)."""
+    edges = [e for e in part.edges() if pick(e)]
+    if not edges:
+        raise SystemExit(f"{what}: no edge found to round")
+    try:
+        done = fillet(edges, r)
+        if done.is_valid and done.volume > 0:
+            report.append(f"{what}: {len(edges)} edge(s) rounded {r} mm")
+            return done
+    except Exception as error:   # OCC raises bare StdFail/ValueError; the edges are tried one by one below
+        print(f"{what}: rounding {len(edges)} edges together failed ({error!r}); trying each alone")
+    keep = []
+    for e in edges:
         try:
-            return fillet(keep, r), len(keep)
-        except Exception as again:
-            raise SystemExit(f"{what}: rounding {len(keep)} of {len(rim)} rim edges at r {r} failed: {again!r}") from again
+            one = fillet([e], r)
+            if one.is_valid and one.volume > 0:
+                keep.append(e)
+                continue
+        except Exception as error:   # reported below as left sharp
+            print(f"{what}: edge at {tuple(round(v, 2) for v in e.position_at(0.5))} cannot be rounded ({error!r})")
+    if keep:
+        try:
+            done = fillet(keep, r)
+            if done.is_valid and done.volume > 0:
+                report.append(f"{what}: {len(keep)} of {len(edges)} edge(s) rounded {r} mm, the rest left sharp")
+                return done
+        except Exception as error:
+            print(f"{what}: rounding the {len(keep)} edges that round alone failed together ({error!r})")
+    report.append(f"{what}: left sharp (OCC cannot round it at {r} mm)")
+    return part
+
+
+def level(e, z, tol=2e-3):
+    """Does this edge lie in the horizontal plane at z?"""
+    return all(abs(e.position_at(t).Z - z) < tol for t in (0.0, 0.5, 1.0))
+
+
+def on_circle(e, x, y, z, radius, tol=2e-3):
+    """Is this edge (part of) the horizontal circle of that radius round board point (x, y) at height z?"""
+    if e.geom_type != GeomType.CIRCLE or abs(e.radius - radius) > tol:
+        return False
+    c = e.arc_center
+    return abs(c.X - x) < tol and abs(c.Y + y) < tol and abs(c.Z - z) < tol
 
 
 def outline(b, grow):
@@ -1017,17 +1084,22 @@ def main():
                 mouth = v[v[:, 1] > H - 0.5]
                 cx = (mouth[:, 0].min() + mouth[:, 0].max()) / 2
                 cz = z_back + (mouth[:, 2].min() + mouth[:, 2].max()) / 2
-                usb_cut = wall_cut(side, b, cx, cz, USB_PLUG[0], USB_PLUG[1], USB_PLUG[2])
                 # Under PRINT_MIN_WALL of back left under the opening would be a skin that breaks (and
                 # that OCC cannot round): the opening runs out through the back there, as it did
                 # while the back was thinner than the plug's overmold reaches.
                 usb_skin = (cz - USB_PLUG[1] / 2) - z_floor_out
-                if -0.5 < usb_skin < PRINT_MIN_WALL:   # (a graze from the other side is the same sliver)
-                    usb_cut += box(cx - USB_PLUG[0] / 2, -1, cx + USB_PLUG[0] / 2, H + GAP + WALL + 2, z_floor_out - 1, cz)
+                usb_open = -0.5 < usb_skin < PRINT_MIN_WALL   # (a graze from the other side is the same sliver)
+                if usb_open:
                     report.append(f"USB-C opening: {usb_skin:.2f} mm of back would be left under it, so it is open through the back")
-                usb_cut &= box(cx - USB_PLUG[0], v[:, 1].max() - PLUG_STOP, cx + USB_PLUG[0], H + GAP + WALL + 2,
-                               cz - USB_PLUG[1], cz + USB_PLUG[1])
-                openings.append((ref, side, usb_cut))
+
+                def usb_make(g, side=side, cx=cx, cz=cz, y_in=v[:, 1].max() - PLUG_STOP, usb_open=usb_open):
+                    """The opening, grown by g all round (g 0: the opening itself)."""
+                    c_ = wall_cut(side, b, cx, cz, USB_PLUG[0] + 2 * g, USB_PLUG[1] + 2 * g, USB_PLUG[2] + g)
+                    if usb_open:
+                        c_ += box(cx - USB_PLUG[0] / 2 - g, -1, cx + USB_PLUG[0] / 2 + g, H + GAP + WALL + 2, z_floor_out - 1, cz)
+                    return c_ & box(cx - USB_PLUG[0] - g, y_in - g, cx + USB_PLUG[0] + g, H + GAP + WALL + 2,
+                                    cz - USB_PLUG[1] - g, cz + USB_PLUG[1] + g)
+                openings.append((ref, side, usb_make(0.0), usb_make))
                 report.append(f"USB-C opening {USB_PLUG[0]} x {USB_PLUG[1]} at x {cx:.2f}, Z {cz:.2f}")
                 # The opening's top stops under the tongue's: what is left of the tongue over it
                 # is a bridge with the opening (through the back) under it, which broke off with
@@ -1051,20 +1123,30 @@ def main():
                 oz0, oz1 = z_floor_out - AIR_R - 1, z_split + AIR_WIN_TOP
                 if not (oz0 < zlo and zhi < oz1 and sy1 - sy0 > LEVER_TRAVEL + ly1 - ly0):
                     raise SystemExit(f"{ref}: the window (Z {oz0:.2f}-{oz1:.2f}) does not clear the lever ({zlo:.2f}-{zhi:.2f})")
-                cut = wall_cut(side, b, yc, (oz0 + oz1) / 2, sy1 - sy0, oz1 - oz0, AIR_R)
-                # the flared mouth: a 45 deg frustum from outside the face (draft included) in to
-                # AIR_FLARE inside the widest face, where it meets the window
-                grow = AIR_FLARE + 0.5
-                mouth = RectangleRounded(sy1 - sy0 + 2 * grow, oz1 - oz0 + 2 * grow, AIR_R + grow)
-                cut += (Pos(-(GAP + WALL) - 0.5, -yc, (oz0 + oz1) / 2) * Rot(0, 90, 0) * Rot(0, 0, 90)
-                        * extrude(mouth, amount=grow, taper=45))
-                cut &= box(-GAP - WALL - 2, sy0 - grow - 1, -GAP + 0.2, sy1 + grow + 1, oz0 - grow - 1, oz1 + grow + 1)   # through the wall only
-                # in the back, on past the pack bay's west edge (x -0.1), which the window's north end
-                # crosses: coincident faces there leave an edge no fillet takes
                 air_notch = (-GAP - WALL - 2, sy0, AIR_NOTCH_X, sy1)
-                cut += box(*air_notch, oz0, z_floor_in + 0.01)
+
+                def air_make(g, side=side, yc=yc, sy0=sy0, sy1=sy1, oz0=oz0, oz1=oz1, air_notch=air_notch):
+                    """The window, its flared mouth and its notch in the back, grown by g all round."""
+                    c_ = wall_cut(side, b, yc, (oz0 + oz1) / 2, sy1 - sy0 + 2 * g, oz1 - oz0 + 2 * g, AIR_R + g)
+                    # the flared mouth: a 45 deg frustum from outside the face (draft included) in to
+                    # AIR_FLARE inside the widest face, where it meets the window (a 45 deg face g
+                    # further out is the same frustum from a sketch g * sqrt(2) larger)
+                    grow = AIR_FLARE + 0.5
+                    k = g * math.sqrt(2)
+                    mouth = RectangleRounded(sy1 - sy0 + 2 * (grow + k), oz1 - oz0 + 2 * (grow + k), AIR_R + grow + k)
+                    c_ += (Pos(-(GAP + WALL) - 0.5, -yc, (oz0 + oz1) / 2) * Rot(0, 90, 0) * Rot(0, 0, 90)
+                           * extrude(mouth, amount=grow + k, taper=45))
+                    c_ &= box(-GAP - WALL - 2, sy0 - grow - 1 - 2 * g, -GAP + 0.2 + g, sy1 + grow + 1 + 2 * g,
+                              oz0 - grow - 1 - 2 * g, oz1 + grow + 1 + 2 * g)   # through the wall only
+                    # In the back, on past the board's west edge. Its two inside corners AIR_NOTCH_R in
+                    # plan: square, each was a corner a crack starts from. Up past the floor's rounded root.
+                    c_ += rr_prism(air_notch[0] - 2, air_notch[1] - g, air_notch[2] + g, air_notch[3] + g, AIR_NOTCH_R + g,
+                                   oz0, z_floor_in + 0.01)
+                    c_ += box(air_notch[0], air_notch[1] - g, -GAP + 0.2 + g, air_notch[3] + g, z_floor_in, z_floor_in + FLOOR_R + 0.01)
+                    return c_
+                cut = air_make(0.0)
                 x_face = -(GAP + WALL) + DRAFT_BACK_MM / 2 * (z_split - (zlo + zhi) / 2) / (z_split - z_floor_out)
-                openings.append((ref, side, cut))
+                openings.append((ref, side, cut, air_make))
                 report.append(f"airgap switch: a {sy1 - sy0:.1f} x {oz1 - z_floor_out:.1f} mm window through the west wall "
                               f"(open through the back, up to Z {oz1:.2f} across the parting line), the lever's "
                               f"{LEVER_TRAVEL} mm travel centred in it, its mouth flared {AIR_FLARE} mm at 45 deg; the lever "
@@ -1077,15 +1159,22 @@ def main():
                   f"({draft_back:.1f} / {draft_front:.1f} deg), wall {WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2:.2f} mm at its thinnest")
 
     # ── shell ──
-    back_o = (out_o[0], out_o[1] - BACK_ENDS_OUT, out_o[2], out_o[3] + BACK_ENDS_OUT, out_o[4])
+    back_o = (out_o[0], out_o[1] - BACK_ENDS_OUT[0], out_o[2], out_o[3] + BACK_ENDS_OUT[1], out_o[4])
     shell = rr_prism_drafted(*back_o[:4], back_o[4], z_split, z_floor_out, draft_back)
-    if BACK_ENDS_OUT:
-        report.append(f"print variant: the back's outer wall {BACK_ENDS_OUT} mm further out at its north and south ends")
+    if any(BACK_ENDS_OUT):
+        report.append(f"print variant: the back's outer wall {BACK_ENDS_OUT[0]} mm further out at its north end, {BACK_ENDS_OUT[1]} at its south")
     shell = fillet(shell.edges().group_by(Axis.Z)[0], BACK_FILLET)
-    # the outside, for rounding the openings' rims: all but the parting face (the bezel covers it)
-    shell_skin = [f for f in shell.faces() if f.bounding_box().min.Z < z_split - 1e-6]
-    rim_cuts = []
-    shell -= rr_prism(*in_o[:4], in_o[4], z_floor_in, z_split + 1)
+    # the same outside RIM_R in from its surface and run on past the parting line: see skin_round()
+    up = 4.0
+    k_ = up * math.tan(math.radians(draft_back)) - RIM_R / math.cos(math.radians(draft_back))
+    shell_core = rr_prism_drafted(back_o[0] - k_, back_o[1] - k_, back_o[2] + k_, back_o[3] + k_, back_o[4] + k_,
+                                  z_split + up, z_floor_out + RIM_R, draft_back)
+    shell_core = fillet(shell_core.edges().group_by(Axis.Z)[0], BACK_FILLET - RIM_R)
+    # The seam's edge is rounded last, by cutting the finished half against this rounded envelope:
+    # a fillet here would leave the openings' rims, which cross it, with nothing OCC can round.
+    shell_seam = fillet(shell.edges().group_by(Axis.Z)[-1], SEAM_R)
+    cavity = rr_prism(*in_o[:4], in_o[4], z_floor_in, z_split + 1)
+    shell -= fillet(cavity.edges().group_by(Axis.Z)[0], FLOOR_R)   # the back's root at its walls, rounded
     shell += rr_prism(*tongue_o[:4], tongue_o[4], z_split, z_split + TONGUE_H) - rr_prism(*in_o[:4], in_o[4], z_split - 1, z_split + TONGUE_H + 1)
 
     # A screw where its thread clears the screen (SCREW_GLASS) and its head, in the back,
@@ -1095,6 +1184,7 @@ def main():
     envs = [(r, (v[:, 0].min(), v[:, 1].min(), v[:, 0].max(), v[:, 1].max())) for r, v in back.items()]
     envs.append(("camera head", tuple(cam)))
     screw_holes, pin_holes = [], []
+    mouths = []      # round holes in the back face, their rims rounded with the openings': (x, y, radius, depth)
     for hx, hy, _ in b["holes"]:
         thread = to_box(hx, hy, panel) - M2_SHANK_R
         heads = [ref for ref, e in envs if to_box(hx, hy, e) < CB_R + BOSS_PART_CLR]
@@ -1119,8 +1209,8 @@ def main():
         web = [hx - STANDOFF_R, hy - STANDOFF_R, hx + STANDOFF_R, hy + STANDOFF_R]
         for i_, edge in enumerate(in_o[:4]):
             if abs(edge - web[i_]) < WEB_MAX:
-                web[i_] = edge + (-0.01 if i_ < 2 else 0.01)
-        boss += box(*web, z_floor_in - 0.01, z_back) & rr_prism(*outline(b, GAP + 0.01)[:4], outline(b, GAP + 0.01)[4], z_floor_in - 1, z_back + 1)
+                web[i_] = edge + (-1 if i_ < 2 else 1) * (WEB_R + 0.5)   # on into the wall: its rounded corners end inside it
+        boss += rr_prism(*web, WEB_R, z_floor_in - 0.01, z_back) & rr_prism(*outline(b, GAP + 0.01)[:4], outline(b, GAP + 0.01)[4], z_floor_in - 1, z_back + 1)
         nearest = math.inf
         cut_by = []
         for ref, (ex0, ey0, ex1, ey1) in envs:
@@ -1164,6 +1254,7 @@ def main():
             shell -= Pos(hx, -hy, (z_floor_out + z_back) / 2) * Cylinder(CLEAR_R, z_back - z_floor_out + 2)
             shell -= Pos(hx, -hy, z_floor_out - 0.5 + (CB_DEPTH + 0.5) / 2) * Cylinder(CB_R, CB_DEPTH + 0.5)
             shell -= Pos(hx, -hy, z_floor_out + CB_DEPTH + (CB_R - CLEAR_R) / 2) * Cone(CB_R, CLEAR_R, CB_R - CLEAR_R)
+            mouths.append((hx, hy, CB_R, CB_DEPTH))
         if cut_by:
             what = "pin" if (hx, hy) in pin_holes else "screw"
             report.append(f"standoff {hx},{hy} notched for {', '.join(cut_by)}: the {what} passes {nearest:.2f} mm from it")
@@ -1173,9 +1264,10 @@ def main():
     corner = CAM_R - math.sqrt(2) * (CAM_R - CAM_CLR)     # a square head's corner to the rounded one
     if corner < CAM_CORNER_MIN:
         raise SystemExit(f"camera window: its {CAM_R} mm corners pass {corner:.2f} mm from the head's corners")
-    cam_cut = rr_prism(cam[0] - CAM_CLR, cam[1] - CAM_CLR, cam[2] + CAM_CLR, cam[3] + CAM_CLR, CAM_R, z_floor_out - 1, z_floor_in + 1)
+    cam_make = lambda g: rr_prism(cam[0] - CAM_CLR - g, cam[1] - CAM_CLR - g, cam[2] + CAM_CLR + g, cam[3] + CAM_CLR + g,   # noqa: E731
+                                  CAM_R + g, z_floor_out - 1, z_floor_in + 1)
+    cam_cut = cam_make(0.0)
     shell -= cam_cut
-    rim_cuts.append(cam_cut)
     cam_out = z_floor_out - (z_back - CAM_HEAD_H)
     report.append(f"camera head ({CAM_HEAD_H} mm) stands {cam_out:.1f} mm out of the back through a "
                   f"{cam[2] - cam[0] + 2 * CAM_CLR:.1f} x {cam[3] - cam[1] + 2 * CAM_CLR:.1f} mm window")
@@ -1183,6 +1275,7 @@ def main():
     if "LS1" in b["fps"]:
         lx, ly = b["fps"]["LS1"]["x"], b["fps"]["LS1"]["y"]
         shell -= Pos(lx, -ly, (z_floor_in + z_floor_out) / 2) * Cylinder(SOUND_R, FLOOR + 1)
+        mouths.append((lx, ly, SOUND_R, FLOOR + 1))
         report.append(f"buzzer port: a {2 * SOUND_R:.1f} mm hole in the back at {lx:.1f}, {ly:.1f}")
     # North hook: a groove along the shell tongue's north face takes the bezel's ridge.
     hl, hd, hh, hc = HOOK
@@ -1209,13 +1302,30 @@ def main():
             continue
         skin = z_lo - z_floor_out
         through = skin < MIN_SKIN
-        pocket = box(x0, y0, x1, min(y1, H + GAP + 0.01), z_floor_out - 1 if through else z_lo, z_floor_in + 0.01)
-        shell -= pocket
+        pocket = box(x0, y0, x1, min(y1, H + GAP + 0.01), z_floor_out - 1 if through else z_lo,
+                     z_floor_in + FLOOR_R + 0.01)     # up through the floor's rounded root at the wall
         if through:
-            rim_cuts.append(pocket)     # it opens into USB-C's: one rim
+            raise SystemExit(f"{ref}: its pocket opens through the back: add it to the skin's cuts so its rim is rounded")
+        shell -= pocket
         report.append(f"{ref} ({-v[:, 2].min():.2f} mm) stands into the floor: "
                       + ("opened through" if through else f"a pocket, {skin:.2f} mm of floor left over it, to {v[:, 1].max() - PLUG_STOP:.2f} "
                          f"(its mouth at y {v[:, 1].max():.2f}, the wall's inside at {H + GAP:.2f})"))
+
+    # The wall openings, and every rim rounded, before the pack's channel is cut: a rim that ran
+    # out into the channel's ramp could not be rounded (the airgap notch's north end stayed sharp).
+    for _, _, cut, _ in openings:
+        shell -= cut
+    skin_cuts = [cam_make(RIM_R)] + [make(RIM_R) for _, _, _, make in openings]     # each grown by RIM_R: see skin_round()
+    skin_cuts += [Pos(mx, -my, z_floor_out - 1 + (md + RIM_R + 1) / 2) * Cylinder(mr + RIM_R, md + RIM_R + 1) for mx, my, mr, md in mouths]
+    if usb_bridge is not None:
+        shell -= usb_bridge     # above the parting line: the shell only (the bezel's skirt stays)
+    report.append(f"openings' rims rounded {RIM_R} mm on the outside, all round (the camera window, USB-C, the airgap "
+                  f"switch and its notch, the screws' counterbores, the buzzer's port, the pack's channel where it meets "
+                  f"the side walls and the back face); the camera window's corners {CAM_R} mm")
+    if not air_found:
+        raise SystemExit("no airgap switch lever crosses the board edge: no opening to work it through")
+    if "LS1" in b["fps"]:
+        shell = soften(shell, lambda e: on_circle(e, lx, ly, z_floor_in, SOUND_R), HOLE_R, "buzzer port: its inner mouth", report)
 
     # ── the battery pack: high on the back, just south of the camera's view ──
     clip_boxes = sorted([tuple(np.r_[fab_world(clips_b["fps"][r]).min(0), fab_world(clips_b["fps"][r]).max(0)]) for r in BOARD_CELL_CLIPS])
@@ -1350,9 +1460,14 @@ def main():
         cy0, cy1 = pack_o[1] - PACK_SEAT_CLR, pack_o[3] + PACK_SEAT_CLR
         if air_notch is not None and cy1 + step > air_notch[1] and cy0 < air_notch[3]:
             report.append(f"the pack's channel runs into the airgap notch's span by {cy1 + step - air_notch[1]:.2f} mm (both are cuts)")
-        prof = Polygon((-cy0, z_face), (-cy0 + step + 1, z_floor_out - 1), (-cy1 - step - 1, z_floor_out - 1), (-cy1, z_face), align=None)
-        # both ways from the middle: which way a sketch on Plane.YZ extrudes depends on its winding
-        chan_solid = Pos(W / 2, 0, 0) * extrude(Plane.YZ * prof, amount=W / 2 + GAP + WALL + 5, both=True)
+        def chan_make(g):
+            """The channel, grown by g: its floor g higher, each ramp g further out (square to it)."""
+            a_, b_ = cy0 - g * (math.sqrt(2) - 1), cy1 + g * (math.sqrt(2) - 1)
+            prof = Polygon((-a_, z_face + g), (-a_ + step + g + 1, z_floor_out - 1), (-b_ - step - g - 1, z_floor_out - 1), (-b_, z_face + g), align=None)
+            # both ways from the middle: which way a sketch on Plane.YZ extrudes depends on its winding
+            return Pos(W / 2, 0, 0) * extrude(Plane.YZ * prof, amount=W / 2 + GAP + WALL + 5, both=True)
+        chan_solid = chan_make(0.0)
+        skin_cuts.append(chan_make(RIM_R))     # its edges along the side walls and its ramps' tops are rounded too
         before = shell.volume
         shell -= chan_solid
         if before - shell.volume < 0.9 * step * (cy1 - cy0) * W:
@@ -1360,6 +1475,7 @@ def main():
         report.append(f"the pack's channel: {step:.2f} mm deep across the back, y {cy0:.1f}-{cy1:.1f} at its floor "
                       f"({PACK_SEAT_CLR} mm clear of the tray each end), 45 deg ramps up to the back face; "
                       f"the back {FLOOR} mm thick outside it, {FLOOR_PACK} in it")
+    shell &= skin_round(shell_core, skin_cuts, RIM_R, "shell")
     bay_solid = None
     if bay:
         # the bay: the board's outline PACK_PCB_CLR clear at its bottom, its walls at 45 deg
@@ -1383,7 +1499,8 @@ def main():
         tft_y = b["fps"]["J_TFT"]["y"] - TFT_BODY_N
         never = [sg.box(tx0, band[1] - 1, tx0 + tw_, band[3] + 1),      # the touch tail's lane
                  sg.box(fx0 - FRAME_CLR, tft_y, fx0 + fw_ + FRAME_CLR, band[3] + 1),
-                 sg.Polygon(win_pts)]                                   # the window itself: the frame is its rim
+                 sg.Polygon(win_pts).buffer(-0.3)]                      # the window itself: the frame is its rim (it runs
+                                                                        # 0.3 mm into the window, whose cut then trims it clean)
         if air_notch is not None:
             never.append(sg.box(air_notch[0] - 1, air_notch[1] - BACK_CLEAR, air_notch[2], air_notch[3] + BACK_CLEAR))
         prev, frame_note, under, z_below = None, [], set(), z_floor_in - 0.01
@@ -1424,25 +1541,103 @@ def main():
                       f"the airgap notch, parts taller than {z_back - z_bay - FRAME_LEVELS[0] - FRAME_CLR:.2f} mm), "
                       f"{FRAME_CLR} mm clear of the parts under it")
 
-    shell -= Pos(0, 0, z_face - 1) * extrude(Polygon(*[(x, -y) for x, y in win_pts]), amount=z_back - (z_face - 1),
-                                                dir=(0, 0, 1))   # the y flip turns the outline clockwise; up through the frame
+    # the same outline from true arcs (the hull of its three circles), so its wall is six smooth faces
+    win_face = make_hull((Pos(ends[0], -ym) * Circle(rw)).edges() + (Pos(ends[1], -ym) * Circle(rw)).edges()
+                         + (Pos(peak[0], -peak[1]) * Circle(WIN_PEAK_R)).edges())
+    if abs(win_face.area - sg.Polygon(win_pts).area) > 0.5:
+        raise SystemExit("the male's window: its arcs' outline differs from the checked one")
+    win_cut = Pos(0, 0, z_floor_out - 0.7) * extrude(win_face, amount=z_back - (z_floor_out - 0.7))   # from below the back up through the frame
+    shell -= win_cut
+    z_win = z_face + (bay if bay else 0.0)       # the back's outer face round the window: the bay's floor
+    win_side = win_cut.faces()
+    shell = soften(shell, lambda e: level(e, z_win)
+                   and min(f.distance_to(e.position_at(0.5)) for f in win_side) < 2e-3, HOLE_R, "the male's window: its rim in the bay", report)
     report.append(f"the male's window: its stadium under a 45 deg roof up to y {peak[1] - WIN_PEAK_R:.2f} "
                   f"(the tab's notch at {tab_win[1]:.2f}), {flat:.2f} mm of its ceiling flatter than 45 deg (the peak)")
 
-    # ── the pack's tray (print part): a frame round the cells, open underneath; the pack
-    # board sits on its north and south walls, `out` below its top
+    # ── the pack's tray (print part): a frame round the cells; the pack board sits on its north
+    # and south walls, `out` below its top. Its bottom is closed by the cover, a door on rails.
     cav = (pcb[0], pcb[1] + PACK_LEDGE, pcb[2], pcb[3] - PACK_LEDGE)
-    tray = rr_prism(*pack_o, PACK_R, z_pack, z_face)
-    tray = fillet(tray.edges().group_by(Axis.Z)[0], PACK_FILLET)
-    tray -= box(*cav, z_pack - 1, z_face + 1)
+    z_door_in = z_pack - COVER_CELL_CLR          # the door's inner face
+    z_tray = z_door_in - COVER_T                 # the tray's bottom and the door's outer face
+    pack_body = rr_prism(*pack_o, PACK_R, z_tray, z_face)
+    pack_body = fillet(pack_body.edges().group_by(Axis.Z)[0], PACK_FILLET)
+    flank = COVER_T - COVER_LAND                 # the dovetail's reach past the door's foot
+
+    def door_section(grow):
+        """The door's section across the slide (model Y, Z), grown by `grow` on its flanks and its inner face."""
+        y0, y1 = cav[1] - COVER_EDGE - grow, cav[3] + COVER_EDGE + grow
+        zt = z_door_in + grow
+        return Polygon((-y0, z_tray - 1), (-y0, z_tray + COVER_LAND), (-(y0 - flank), z_tray + COVER_T), (-(y0 - flank), zt),
+                       (-(y1 + flank), zt), (-(y1 + flank), z_tray + COVER_T), (-y1, z_tray + COVER_LAND), (-y1, z_tray - 1), align=None)
+
+    def along_x(section, x0, x1):
+        """A YZ section swept from x0 to x1 (both ways from the middle: see the channel)."""
+        return Pos((x0 + x1) / 2, 0, 0) * extrude(Plane.YZ * section, amount=(x1 - x0) / 2, both=True)
+
+    head_x = cav[2] + COVER_FIT                  # the head starts here, under the east wall
+    cover = along_x(door_section(0.0), cav[0] + COVER_FIT, head_x + 0.01)
+    cover += box(head_x, pack_o[1] - 1, pack_o[2] + 1, pack_o[3] + 1, z_tray - 1, z_door_in)
+    cover &= pack_body
+    # its outer edges along the slide and its leading edge: the first layers on a plate print wide
+    f_ = COVER_FOOT
+    for ys_, sgn in ((cav[1] - COVER_EDGE, -1), (cav[3] + COVER_EDGE, 1)):
+        cover -= along_x(Polygon((-ys_, z_tray - 0.01), (-ys_, z_tray + f_), (-(ys_ - sgn * f_), z_tray - 0.01), align=None),
+                         cav[0], head_x)
+    cover -= Pos(0, -(cav[1] + cav[3]) / 2, 0) * extrude(
+        Plane.XZ * Polygon((cav[0] + COVER_FIT - 0.01, z_tray - 0.01), (cav[0] + COVER_FIT + f_, z_tray - 0.01),
+                           (cav[0] + COVER_FIT - 0.01, z_tray + f_), align=None), amount=(cav[3] - cav[1]) / 2 + COVER_T + 1, both=True)
+    # the snap: a bump on the inner face, between the cells, its holding face just inside the east wall
+    sh, sw, s_in, s_hold, s_foot = COVER_SNAP
+    xb = cav[2] + s_foot                         # the holding face's foot, with the door home
+    run_hold, run_in = sh / math.tan(math.radians(s_hold)), sh / math.tan(math.radians(s_in))
+    bump = Polygon((xb, z_door_in - 0.01), (xb - run_hold, z_door_in + sh), (xb - run_hold - 0.3, z_door_in + sh),
+                   (xb - run_hold - 0.3 - run_in, z_door_in - 0.01), align=None)
+    y_mid = (cell_ys[0] + cell_ys[1]) / 2
+    cover += Pos(0, -y_mid, 0) * extrude(Plane.XZ * bump, amount=sw / 2, both=True)
+    # the bump under a can would press on the cell: it sits in the valley between them
+    for y_ in cell_ys:
+        d_ = abs(y_ - y_mid) - sw / 2
+        can = z_cell - math.sqrt((CELL_D / 2) ** 2 - d_ ** 2) if d_ < CELL_D / 2 else math.inf
+        if can - (z_door_in + sh) < COVER_CELL_CLR:
+            raise SystemExit(f"the cover's bump comes {can - (z_door_in + sh):.2f} mm from a cell's can")
+    # the fingernail notch: the head's top outer edge cut back at 45 deg, in the middle
+    nw, nn = COVER_NAIL
+    cover -= Pos(0, -y_mid, 0) * extrude(
+        Plane.XZ * Polygon((pack_o[2] - nn, z_door_in + 0.01), (pack_o[2] + 0.01, z_door_in + 0.01), (pack_o[2] + 0.01, z_door_in - nn), align=None),
+        amount=nw / 2, both=True)
+
+    tray = pack_body - box(*cav, z_tray - 1, z_face + 1)
     tray -= box(pcb[0], pcb[1] - PACK_PCB_CLR, pcb[2], pcb[3] + PACK_PCB_CLR, z_pcb_bot, z_face + 1)
+    tray -= along_x(door_section(COVER_FIT), cav[0], cav[2] + 0.01)
+    tray -= box(cav[2], pack_o[1] - 1, pack_o[2] + 1, pack_o[3] + 1, z_tray - 1, z_door_in + COVER_FIT)   # the head's place
     clash = (tray & shell).volume
     if clash > 0.01:
         raise SystemExit(f"the pack's tray runs {clash:.1f} mm3 into the back: it cannot reach its seat")
+    # The door home: only its bump is inside the tray (it snaps); slid out by the bump's length it is free,
+    # so it slides in from the east with nothing but the snap in its way.
+    snap_v = sw * sh * (0.3 + (run_hold + run_in) / 2)
+    home = (tray & cover).volume
+    if home > 0.25 * snap_v:
+        raise SystemExit(f"the cover overlaps the tray by {home:.2f} mm3 when home (its bump is {snap_v:.2f})")
+    for dx_ in (2.5, 10.0, 30.0):
+        v_ = (tray & (Pos(dx_, 0, 0) * (cover - box(xb - 3, y_mid - sw, xb + 1, y_mid + sw, z_door_in - 0.005, z_door_in + sh + 1)))).volume
+        if v_ > 0.001:
+            raise SystemExit(f"the cover, {dx_} mm out, meets the tray ({v_:.3f} mm3): it cannot slide")
+    lip = PACK_RIM + PACK_LEDGE - COVER_EDGE - COVER_FIT - PACK_FILLET     # the rail's flat foot on the tray's bottom face
+    wall_at_rail = PACK_RIM + PACK_LEDGE - COVER_EDGE - flank - COVER_FIT
+    if min(lip, wall_at_rail) < PRINT_MIN_WALL - 1e-9:
+        raise SystemExit(f"the cover's rail leaves {lip:.2f} mm of foot / {wall_at_rail:.2f} mm of wall, under {PRINT_MIN_WALL}")
+    # the camera's cone was laid from the lens's rim to the cells' lowest line; the cover stands below it
+    cone = 2 * math.degrees(math.atan((pack_n - lens[1] - LENS_R) / (z_lens - z_tray)))
+    report.append(f"the pack's cover: a {COVER_T} mm door {COVER_CELL_CLR} mm under the cells, on 45 deg dovetail rails "
+                  f"({flank:.1f} mm of hold each side, {COVER_FIT} mm clear) in the tray's long walls; slides in from the east, "
+                  f"a {sh} x {sw:.0f} mm bump snaps {sh - COVER_FIT:.2f} mm behind the east wall; the tray {COVER_T + COVER_CELL_CLR:.1f} mm "
+                  f"taller for it, its north edge now outside a {cone:.0f} deg cone from the lens's rim (laid out for {CAM_FOV:.0f})")
 
-    report.append(f"the pack {pack_o[2] - pack_o[0]:.1f} x {pack_o[3] - pack_o[1]:.1f} x {z_face - z_pack:.2f} mm, open underneath, "
+    report.append(f"the pack {pack_o[2] - pack_o[0]:.1f} x {pack_o[3] - pack_o[1]:.1f} x {z_face - z_tray:.2f} mm with its cover, "
                   f"y {pack_o[1]:.1f}-{pack_o[3]:.1f} ({north_by} sets its north edge): "
-                  f"{z_top - z_pack:.2f} mm with the device")
+                  f"{z_top - z_tray:.2f} mm with the device")
     where = f"in a {bay:.2f} mm bay in the back face, its walls at 45 deg" if bay else f"{out:.2f} mm off the back face"
     report.append(f"the pack's board {pcb[2] - pcb[0]:.1f} x {pcb[3] - pcb[1]:.1f} x {PACK_PCB_T} mm, {where} "
                   f"inside the tray's rim; cells at y {cell_ys[0]:.2f} and {cell_ys[1]:.2f} ({cell_pitch:.2f} apart, the arms {ARM_GAP:.1f} mm apart); "
@@ -1453,24 +1648,10 @@ def main():
                   f"{CONN_PACK['free'] - PIN_MATED:.2f} of {CONN_PACK['free'] - CONN_PACK['pressed']:.2f} mm on the pads; "
                   "contacts " + ", ".join(f"{n_} {x:.2f}" for n_, x, _ in contacts) + " (x)")
 
-    for _, _, cut in openings:
-        shell -= cut
-        rim_cuts.append(cut)
-    # (the channel's ramps are such steps too: a rim that runs out into one stays sharp there)
-    steps_ = [s_ for s_ in (bay_solid, chan_solid) if s_ is not None]
-    rim_avoid = steps_[0] + steps_[1] if len(steps_) == 2 else (steps_[0] if steps_ else None)
-    shell, n_rim = round_rim(shell, rim_cuts, shell_skin, RIM_R, "shell", rim_avoid)
-    if usb_bridge is not None:
-        shell -= usb_bridge     # above the parting line: the shell only (the bezel's skirt stays)
-    report.append(f"openings' rims rounded {RIM_R} mm on the outside ({n_rim} edges: the camera window, "
-                  f"USB-C, the airgap switch); the camera window's corners {CAM_R} mm")
-    if not air_found:
-        raise SystemExit("no airgap switch lever crosses the board edge: no opening to work it through")
-
     # ── bezel ──
     bezel = rr_prism_drafted(*out_o[:4], out_o[4], z_split, z_top, draft_front)
     bezel = fillet(bezel.edges().group_by(Axis.Z)[-1], FRONT_FILLET)
-    bezel_skin = [f for f in bezel.faces() if f.bounding_box().max.Z > z_split + 1e-6]
+    bezel_seam = fillet(bezel.edges().group_by(Axis.Z)[0], SEAM_R)     # the seam's edge: cut against at the end, as the shell's
     bezel -= rr_prism(*in_o[:4], in_o[4], z_split - 1, z_lip)
     bezel -= rr_prism(*skirt_o[:4], skirt_o[4], z_split - 1, z_split + TONGUE_H + TONGUE_CLR)
     z_ceil = z_split + TONGUE_H + TONGUE_CLR    # the skirt's root: the fillet up into its corner
@@ -1482,12 +1663,18 @@ def main():
                       z_split - 1, z_top + 1)
     bezel += (rr_prism(*skirt_o[:4], skirt_o[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01)
               - rr_prism_drafted(*skirt_o[:4], skirt_o[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01, 45) - fillet_free)
-    bezel -= rr_prism(*win, 0.8, z_lip - 1, z_top + 1)
+    # One window: the viewing area, and on south over the glass's bottom border (below), its four
+    # corners WIN_R; its rim in the front face rounded while the bezel is still a plain frame.
+    win_cut = rr_prism(win[0], win[1], win[2], panel[3] + SCREEN_CLR, WIN_R, z_lip - 1, z_top + 1)
+    bezel -= win_cut
+    win_side = win_cut.faces()
+    bezel = soften(bezel, lambda e: level(e, z_top)
+                   and min(f.distance_to(e.position_at(0.5)) for f in win_side) < 2e-3, HOLE_R, "display window: its rim in the front face", report)
     # South of the viewing area the front is open (owner, 2026-11-23: the 0.8 mm lip over the
     # glass's bottom border broke off): the window runs on to the glass's south edge. The
     # ribbons' windows stay closed at the front (owner, 2026-11-24): the chin's skin covers
     # their folds; the glass's south corners still stop it.
-    bezel -= box(win[0], win[1] + 1, win[2], glass[3], z_lip - 1, z_top + 1)
+    # (that run is part of the window's one outline above)
     # The north hook's ridge on the skirt's inner face (the bezel prints face down: the
     # ridge's underside is a 0.3 mm step, no support).
     s_in = t_out + TONGUE_CLR
@@ -1682,22 +1869,37 @@ def main():
                   f"in the bezel (its tip {z_top - seat - screw:.2f} mm under the front face, in a blind {2 * PILOT_R} mm pilot, "
                   f"{z_top - pilot_top:.2f} mm of bezel over it, each open along its side); "
                   f"a locating pin at {len(pin_holes)} hole(s); north hook {hl:.0f} mm")
-    bezel_cuts = [cut_ for _, _, cut_ in openings if cut_.bounding_box().max.Z > z_split]
-    for cut_ in bezel_cuts:
+    bezel_cuts = [(cut_, make) for _, _, cut_, make in openings if cut_.bounding_box().max.Z > z_split]
+    for cut_, _ in bezel_cuts:
         bezel -= cut_
     if bezel_cuts:
-        bezel, _ = round_rim(bezel, bezel_cuts, bezel_skin, RIM_R, "bezel")
+        down = 4.0
+        k_ = down * math.tan(math.radians(draft_front)) - RIM_R / math.cos(math.radians(draft_front))
+        core = rr_prism_drafted(out_o[0] - k_, out_o[1] - k_, out_o[2] + k_, out_o[3] + k_, out_o[4] + k_,
+                                z_split - down, z_top - RIM_R, draft_front)
+        core = fillet(core.edges().group_by(Axis.Z)[-1], FRONT_FILLET - RIM_R)
+        bezel &= skin_round(core, [make(RIM_R) for _, make in bezel_cuts], RIM_R, "bezel")
 
+    big = outline(b, GAP + WALL + 3)
+    shell -= rr_prism(*big[:4], big[4], z_split - SEAM_R - 0.05, z_split) - shell_seam
+    bezel -= rr_prism(*big[:4], big[4], z_split, z_split + SEAM_R + 0.05) - bezel_seam
+    report.append(f"the seam: both halves' outer edge at the parting line rounded {SEAM_R} mm")
     report.append(f"skirt root filleted {SKIRT_ROOT} mm, the tongue chamfered to clear it; "
                   f"the chin pocket's ceiling chamfered {POCKET_CHAMFER} mm along its walls, clear of the parts")
 
     # ── checks that the geometry, not prose, has to satisfy ──
     if win[0] < panel[0] or win[2] > panel[2] or win[1] < panel[1] or win[3] > panel[3]:
         raise SystemExit("display window is larger than the glass")
-    assert all(p_.is_valid for p_ in (shell, bezel, tray, joy_cap)), "invalid solid"
+    assert all(p_.is_valid for p_ in (shell, bezel, tray, cover, joy_cap)), "invalid solid"
     clash = (shell & bezel).volume
     if clash > 0.01:
         raise SystemExit(f"the shell and the bezel overlap by {clash:.3f} mm3 assembled")
+    # nothing on the board's back stands in the shell: its rounded root and its standoffs' webs included
+    for r_, x0, y0, x1, y1, h_ in near:
+        v_ = (shell & box(x0, y0, x1, y1, z_back - h_, z_back - 0.01)).volume
+        if v_ > 0.001:
+            raise SystemExit(f"{r_} ({h_:.2f} mm tall) stands {v_:.3f} mm3 into the shell, at "
+                             f"{(shell & box(x0, y0, x1, y1, z_back - h_, z_back - 0.01)).bounding_box()} (its box {x0:.2f}, {y0:.2f} - {x1:.2f}, {y1:.2f})")
     # The north hook by the swing: the bezel's north edge, shifted north just past the ridge,
     # lowers onto the shell free of it at every height; seated and shifted north by its play
     # at the south, it cannot lift (the ridge still holds).
@@ -1717,10 +1919,12 @@ def main():
     size = (out_o[2] - out_o[0], out_o[3] - out_o[1], z_top - z_floor_out)   # the device; the pack adds to it
     print_layout((("shell", shell), ("bezel", Rot(180, 0, 0) * bezel)), OUT / "halves")   # the case alone (resin plate)
     print_layout((("shell", shell), ("bezel", Rot(180, 0, 0) * bezel), ("joycap", Rot(180, 0, 0) * joy_cap)), OUT / "case")
-    print_layout((("tray", Rot(180, 0, 0) * tray),), OUT / "battery-tray")
-    for name, part in (("shell", shell), ("bezel", bezel), ("tray", tray), ("joycap", joy_cap)):
+    print_layout((("tray", Rot(180, 0, 0) * tray), ("cover", cover)), OUT / "battery-tray")
+    for name, part in (("shell", shell), ("bezel", bezel), ("tray", tray), ("cover", cover), ("joycap", joy_cap)):
         export_step(part, str(OUT / f"{name}.step"))
         export_stl(part, str(OUT / f"{name}.stl"), tolerance=MESH_TOL, angular_tolerance=0.2)
+        if name == "cover":
+            continue                # not on the page yet
         glb = OUT / f"{name}.glb"
         export_gltf(part, str(glb), binary=True, linear_deflection=0.05, angular_deflection=0.3)
         gltf_json(glb, WEB / f"{name}.json")
@@ -1779,12 +1983,12 @@ def main():
     }
     (WEB / "enclosure.json").write_text(json.dumps(data, indent=1))
 
-    print(f"device {size[0]:.1f} x {size[1]:.1f} x {size[2]:.2f} mm, {z_top - z_pack:.2f} with the pack on "
+    print(f"device {size[0]:.1f} x {size[1]:.1f} x {size[2]:.2f} mm, {z_top - z_tray:.2f} with the pack on "
           f"(back cavity {depth + BACK_CLEAR:.1f} mm, set by the {driver}; deepest modelled part {deepest_ref} {deepest:.2f} mm)")
     for line in report:
         print(" ", line)
     print(f"  unmodelled back parts (height bounds): {', '.join(unmodelled) or 'none'}")
-    print(f"wrote {OUT.relative_to(HERE)}/ and {WEB.relative_to(HERE)}/")
+    print(f"wrote {OUT}/ and {WEB}/")
 
 
 def tessellated(shape, tol=0.02) -> tuple[np.ndarray, np.ndarray]:

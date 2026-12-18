@@ -44,9 +44,11 @@ thermistor sit in the strip south of the south cell's can.
 - **The camera sees past it.** Its north edge sits outside a 70° cone from the lens's rim,
   measured at the pack's far face. The lens is about 66°, and the stock candidate module
   68.7° diagonal; the cone is taken as full all round.
-- **It is open underneath.** The cells sit in their clips with nothing below them, as v3's
-  cell did, which keeps the pack to a cell's diameter plus its board and the connector's
-  stack. A door would add about 1.5 mm.
+- **A door closes it underneath** (owner, 2026-12-18; it was open before, the cells in their
+  clips with nothing below them). A 1.2 mm cover slides into dovetail rails in the tray's long
+  walls from the east and snaps behind the east wall; it adds 1.5 mm. With it the pack's north
+  edge stands inside the 70° cone laid from the lens's rim (it clears a 62° one; the lens is
+  about 66° on the diagonal, less toward the pack). Not printed yet.
 
 **What sets the depth of the back.** USB-C (3.4 mm tall) may stand into the floor: a
 pocket over it leaves 0.7 mm of floor, and the plug's opening cuts through the back edge.
@@ -65,7 +67,7 @@ back; a flat back needs a lower camera module.
  device back      ───┐  ┌──────────┴────┴────┴────┴──────────┐  window: the male drops through
                      └──┤ magnet   magnetic male 2.8   magnet├─── the pack board in a 0.29 mm bay in the back
  pack board 0.8 mm  ════╧═════════════════════════════════════╧══ inside the tray's rim
- tray               ║        ( AAA )            ( AAA )          ║  cells in series, in clips, open underneath
+ tray               ║        ( AAA )            ( AAA )          ║  cells in series, in clips; a sliding cover underneath
 ```
 
 - **The device's half: commodity parts, no connector.** All of them sit on the board's
@@ -175,7 +177,7 @@ Any short to the mid-point goes through the 1 k resistor. The thermistor pin is 
 the minus.
 
 The board is glued into the tray's top, on its north and south walls. The cells press into
-the clips from underneath.
+the clips from underneath; the cover then slides in from the east until it snaps.
 
 ## What changes on the device's board
 
@@ -224,7 +226,9 @@ open thermistor line shows that the pack is off.
 - **Stock:** the + clip MY-AAA-20-J has 12 at JLC (6 packs); source it (maker direct or
   Global Sourcing, consigned to JLC) or pick a stocked clip pair. The male is the owner's
   own stock.
-- **The cells are open underneath:** the device rests on them when it lies on its back.
+- **The cover is new and unprinted** (2026-12-18): its fit in the rails (0.15 mm a side) and the
+  force of its snap (a 0.45 mm bump, 0.30 mm of hold) are untested. Without it the device rests on
+  the cells when it lies on its back.
 - **Fuse resistance.** The fuse is 90 mΩ fresh and up to 0.5 Ω after it has tripped.
   At full use from a nearly empty pack (~0.4 A) that is a 40–200 mV drop on 1.8 V.
 - **The thermistor** is B 3380 K; TI recommends a 103AT type (B 3435 K) on TS. Check

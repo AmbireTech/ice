@@ -34,7 +34,7 @@ Ambire internals into GridCore's.
   published at /v3/, linked from neither, and is frozen since v4.
 - v4 (2026-10-28; `docs/pack.md`): the cells leave the board for a pack high on the back,
   just below the camera (outside its view cone), open underneath (owner: as slim as
-  possible). Contacts (owner: the next batch tests the production parts, every one stocked
+  possible); since 2026-12-18 a sliding cover closes it (owner; +1.5 mm, `docs/pack.md`). Contacts (owner: the next batch tests the production parts, every one stocked
   by a distributor; 2026-11-19: the pack side is Xinyangze's magnetic male
   YZP0048-20048-04025-03 again, C5126845, from the owner's own stock in the JLC parts
   library via Global Sourcing; its tab, a 0.9 mm flange at the pack board, keys the pack in

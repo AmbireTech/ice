@@ -381,7 +381,7 @@
    {
     "label": "Gerbers",
     "filename": "ambire-ice-v4-pack_gerbers.zip",
-    "bytes": 11159,
+    "bytes": 11161,
     "part": "enclosure/files/ambire-ice-v4-pack_gerbers.zip.b64.txt",
     "b64": true
    },
@@ -404,14 +404,14 @@
    {
     "label": "Case: 3MF and STL (zip)",
     "filename": "ambire-ice-case.zip",
-    "bytes": 640090,
+    "bytes": 1328162,
     "part": "enclosure/files/ambire-ice-case.zip.b64.txt",
     "b64": true
    },
    {
     "label": "Battery pack tray: 3MF and STL (zip)",
     "filename": "ambire-ice-battery-tray.zip",
-    "bytes": 83516,
+    "bytes": 106102,
     "part": "enclosure/files/ambire-ice-battery-tray.zip.b64.txt",
     "b64": true
    }

@@ -549,3 +549,62 @@ The 0.3 mm per end was sized on the Anycubic's print #24 (its front 0.6 mm longe
 24g-2 the front was to size and the back short toward its USB-C side only (92.9 / 92.1 / 91.5 against the front's
 92.9): by those readings Z's back comes out about 0.6 mm long on the west side and 0.8 short on the east.
 Delivered as `2026-12-16 Z saturn back ends 0.3.goo`. Not printed.
+
+## Plate AA: the rounded case, two trays, two covers, two caps (2026-12-18)
+
+The owner's order: one plate with one case (every sharp 90 degree edge rounded), one or two battery holders (now
+with a sliding cover), two joystick caps (their socket vented), for the Anycubic; then the same for the Saturn.
+Model: `generate.py` of this commit; the back from `BACK_ENDS_OUT=0.3,0.15` (print #25, 0.3 at both ends: top edge
+perfect, the back slightly proud at the bottom). From `enclosure/resin`, with `work/slicer-eval/final2/` left out:
+
+    AA/model = shell.stl (the variant), bezel.stl, tray.stl, cover.stl; cap2.stl, cap4.stl from joycap.py 5.33 OUT 2|4
+    AA/src/profile = J/in/profile with reference_shell.stl and reference_bezel.stl from AA/model
+    encrust/scripts/corner_inputs.py AA/src AA/in --bezel 45,100 --shell 45,80          # K's pose
+    encrust/scripts/corner_points.py AA/in AA/points_new.json                           # J's rules on the new mesh
+    encrust/scripts/place_all.py AA/in/shell_placed.stl encrust/supports_reference_weight.toml AA/points_new.json shell AA/base/shell.encrust   # and bezel
+    encrust/scripts/extra_parts.py encrust/plate_aa_extra.json AA/extra                 # the other six parts, and the standing ones' points
+    encrust/scripts/place_all.py AA/extra/trayB_placed.stl ... AA/extra/points.json trayB AA/base/trayB.encrust             # and trayA, coverB
+    encrust estimate AA/extra/coverA_placed.stl --printer ... --material ... --json --project-out AA/base/coverA.encrust   # and cap2, cap4: no supports
+    encrust slice AA/base/{shell,bezel,trayA,trayB,coverB,coverA,cap2,cap4}.encrust --printer anycubic-photon-mono-m7-pro --material encrust/resin_print11.toml --no-anti-alias -o AA/base/plate.pwsz
+    PROFILE=AA/in/profile encrust/scripts/run_stack.sh AA/base/plate.pwsz AA/v2 ref "Encrust 0.9.0" AA
+    encrust/scripts/add_slab.py AA/v2/ref.pwsz AA/v2/slab.pwsz --skip 14,9,66,39 --skip 86,8,98,20 --skip 86,26,98,38
+    encrust/scripts/set_settings.py AA/v2/slab.pwsz AA/R.pwsz --exposure 2.2 --bottom 4,35 --rest 2.0 --bottom-rest 30 --down 6 --lift 8,2 --bottom-lift 12,1,10
+    encrust/scripts/set_settings.py AA/R.pwsz AA/AA.pwsz --exposure 2.5
+
+- **The halves**: K's pose. The points are `corner_points.py`'s on the new mesh, not K's list: 46 / 34 asked, 44 / 26
+  stood (X: 42 / 28), the same nudges and the same points left blocked as in X; every K point but its hand-added one
+  has a new point within 1.5 mm.
+- **Trays** (both on a corner on supports, as the halves): `trayB` seat up (45, 80; 36 contacts), `trayA` seat down
+  (45, 100; 31 contacts). A tray lying on the plate was sliced first and withdrawn: UVtools lists it as one suction
+  cup of 48 x 24 mm over its whole height (a ring closed by the plate, open to the film).
+- **Covers**: `coverA` lying on the plate on its outer face, no supports; `coverB` on its head's corner (225, 115),
+  15 contacts: on the head and seven braces on its inner face, none on the rails' flanks.
+- **Caps**: pad on the plate, no supports: `cap2` two vents, `cap4` four.
+- `add_slab.py --skip`: the three parts that lie on the plate get no slab (it would fill the cover's and the caps'
+  outlines); five slabs. First layer 8112 mm2, largest slab layer 8963 mm2 (X: about 3900; print 14: 6536), 43.4 ml.
+- **Settings: print #24's, unchanged.** Against X's file (`AA/compare_x.py`): the resin block is byte-identical and
+  no layer's exposure or lift differs; 1023 layers (X 1025). The research asked for one more setting, a wait before
+  the lift; the file format has no field for it (`sla-enclosure/research/resin-parameters.md`).
+- Checks: `check.py` reads 44 / 26 contacts, no island over 0.05 mm2 on the back, the bezel's north hook the only one
+  on the front (as K). UVtools: 4 islands (the hook, and three single pixels on the back at layers 122 and 347),
+  52 resin traps, 2 suction cups (the back's own, as K; and 1.9 mm3 on `trayA` over layers 77-83).
+
+Not checked: anything in the printer. The cover, the vents, the rounded edges, both tray poses and a plate this full
+have never printed. Delivered as `2026-12-18 AA rounded case tray caps.pwsz` (md5 7bf63524c2b891b36448c3f5c8ca9535), to
+be printed as #24: Intelligent Release and Off Compensation unticked.
+
+### AA for the Saturn
+
+`AA_saturn/make_aa_saturn.sh`: AA's placed STLs and stood points, the back and its points moved 9.5 mm toward the
+bezel (K's Saturn staging), then everything by -1.36, -4.4 mm; all 44 / 26 / 31 / 36 / 15 points stood, none moved.
+Settings: plate T's (24-elegoo), `resin_saturn_22.toml`: 2.2 s, bottom 25 s x 3, 15 transition layers, no wait before
+the normal layers, 1.2 s before the bottom ones. Reason: of the Saturn's 0.1 mm prints, every one that lost or broke
+a half had the 2 s wait (23-elegoo, 25-elegoo, Z); none without it did (#16, 20-elegoo, 24-elegoo). 2.5 s has never
+run there without the wait. Z2 (2.5 s, the wait, bottom 35 s x 5) was started on 2026-12-16; its result is not known.
+
+    goo_slab.py AA_saturn/goo/AA.goo AA_saturn/AA_final.goo --layers 10 --skip 150,84,197,114 --skip 115,103,127,115 --skip 115,85,127,97
+
+(`--skip` boxes are in the file's own image, which is the plate turned 180 degrees.) Against T's file: every header
+setting and every layer's exposure and wait equal; 1023 layers; five slabs, lit box x 3.7-207.9 of 211.68 mm,
+y 5.5-112.8 of 118.37; lit area per layer as the Anycubic file's. Delivered as `2026-12-18 AA saturn 2.2 no wait.goo`
+(md5 1d4b9f05f8991e351241755935d7d6a4). Not printed.

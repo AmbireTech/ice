@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""add_slab.py IN.pwsz OUT.pwsz [--layers 10] [--margin 1.0] [--layer-height 0.1]: one solid base slab per piece on the plate.
+"""add_slab.py IN.pwsz OUT.pwsz [--layers 10] [--margin 1.0] [--layer-height 0.1] [--skip X0,Y0,X1,Y1 ...]: one solid base slab per piece on the plate.
+
+--skip: a piece whose shadow's middle lies in this box (plate mm, the frame of the placed STLs) gets no slab:
+a part that lies on the plate itself (a slab under its outline would fill its openings).
 
 Each piece's slab is the convex hull of that piece's whole shadow on the plate (every layer overlaid) plus
 MARGIN mm, drawn into the first LAYERS layers on top of what is there, bevelled like the feet (one layer
@@ -36,6 +39,8 @@ def main():
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
     arg = lambda n, d: float(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d  # noqa: E731
     nl, margin, lh = int(arg("--layers", 10)), arg("--margin", 1.0), arg("--layer-height", 0.1)
+    skips = [tuple(map(float, sys.argv[i + 1].split(","))) for i, a in enumerate(sys.argv) if a == "--skip"]
+    skipped = []
     pwsz.use_printer(HERE.parents[2] / "slicer/printers/anycubic_photon_mono_m7_pro.json", lh)
     px, py = pwsz.PX * Q, pwsz.PY * Q
     z = zipfile.ZipFile(src); names = pwsz.layer_names(z)
@@ -48,6 +53,10 @@ def main():
     for c in range(1, n):
         piece = lab == c
         if piece.sum() * px * py < 50:
+            continue
+        my, mx = (v.mean() for v in np.nonzero(piece))
+        if any(x0 <= mx * px <= x1 and y0 <= my * py <= y1 for x0, y0, x1, y1 in skips):
+            skipped.append((mx * px, my * py, piece.sum() * px * py))
             continue
         hull = cv2.convexHull(np.argwhere(piece)[:, ::-1].astype(np.int32))
         m = np.zeros(shadow.shape, np.uint8); cv2.fillConvexPoly(m, hull, 1)
@@ -72,6 +81,10 @@ def main():
         blobs.append(raw); areas.append(float(np.float32(int(f.sum()) * pwsz.PX * pwsz.PY)))
     info = pwsz.write_pwsz(dst, template, blobs, areas, json.loads(template["layers_controller.conf"]))
     print(f"{dst.name}: slab in layers 0-{nl - 1}; first layer {areas[0]:.0f} mm2, largest of the slab's layers {max(areas[:nl]):.0f} mm2, {info['volume']:.1f} ml")
+    for sx, sy, sa in skipped:
+        print(f"  piece at x {sx:.0f}, y {sy:.0f} mm ({sa:.0f} mm2 of shadow): on the plate itself, no slab")
+    if len(skipped) < len(skips):
+        raise SystemExit(f"{len(skips)} --skip boxes, {len(skipped)} pieces found in them")
     for m, piece, rows, af0, w0, cx, cy in slabs:
         af1, w1 = load(first & (m > 0), rows, px, py)
         print(f"  piece at x {cx * 1:.0f}, y {cy:.0f} mm: foot {af0:.0f} -> {af1:.0f} mm2; worst foot-edge load {w0[0]:.2f} (layer {w0[1]}) -> {w1[0]:.2f} (layer {w1[1]}) x peel pressure")

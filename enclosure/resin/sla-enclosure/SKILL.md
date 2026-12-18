@@ -126,6 +126,44 @@ The books say nothing on this (`rules/designers-books.md`); what follows is the 
   "a commercial laser SLA 3D printer will produce good results and will be more reliable than
   MSLA" [A:R1]: JLC is that route.
 
+### What in this resin makes the defects, and what to set (2026-12-18)
+Full table and sources: `research/resin-parameters.md` (`[N..]` ids are its own). Nothing in it was
+printed; it is measured on the resin's family, not on this resin.
+- **The resin** (Anycubic's safety sheet, read twice): 30-50 % PEG diacrylate, 25-40 % TEGDMA,
+  5-10 % UDMA, a phosphine oxide initiator. Small crosslinkers, little oligomer, no filler.
+- **Pulls and warp near supports and starts**: this family turns stiff late and steeply with
+  conversion [N6], so a lean layer is peeled while still soft. The handle is dose: our log's
+  1.8 -> 2.2 -> 2.5 s. **2.5 s is the floor at 0.1 mm; never back to 1.8-2.2.** 2.8 s only as an
+  isolated test: it tightens the snap and closes holes.
+- **Shrinkage that is hard to predict**: the part leaves the vat far from fully converted and
+  finishes in the post-cure and over days, by an amount set by UV dose, shading and time
+  [N7][N8][N10]; the network also takes up alcohol and gives it back [N28]. The handles are
+  handling, and they cost nothing: wash 2 + 2 min in two baths, the second clean, out at once
+  (flush blind holes with a syringe instead of soaking); dry at least 30 min in the dark, each
+  half lying on its rim; post-cure in four doses of 90 s, turned between doses, the same every
+  time; judge fits a day later.
+- **"Too much" compensation**: 100.9 % is print shrinkage (about 0.4 % on the sister resin
+  [N9]) plus post-cure shrinkage: ordinary for an unfilled resin, not a sign of under-cure.
+  Settings cannot remove it; a filled or low-shrink resin can. Part of it may be light bleed
+  (an offset) hidden in the scale: a bar with inner and outer lengths separates the two.
+- **Not settable**: a wait between exposure and lift (the one print setting the research
+  wanted added). The Anycubic file has no field for it: only the rests before exposure
+  (`off_time`, `bott_off_time`) and the lift itself.
+- Keep as they are: rest 2 s (30 s bottom), lift 8 mm at 2 mm/s, intelligent release off,
+  anti-aliasing off, vat preheat on at its 25 C.
+
+### Design and plate rules adopted with the plate of 2026-12-18 (not yet printed)
+- No sharp 90 degree edge on the outside, none at the back's root inside: `generate.py` rounds
+  the seam (0.3), every opening's rim (0.5, by offsetting the whole outer skin: edge-by-edge
+  fillets fail where a rim crosses the back's rounded edge), the back's root at its walls (1.0).
+  Fits stay square: tongue, slot, hook, standoff tops, the screen's pocket, the pack's seat.
+- A blind hole that faces the film keeps its resin, which half-cures there: vent it at its
+  blind end (the joystick cap's socket, as the bosses before it).
+- A ring or box lying on the plate with its opening to the film is a sealed cup: suction at
+  every layer. Never on a plate with the case. The pack's tray stands on a corner like the halves.
+- Parts that lie on the plate get no slab (`add_slab.py --skip`), and their plate-side edges a
+  small chamfer: the bottom layers print wide.
+
 ### The back bends after post-cure (print #10: straight off the printer)
 Causes the text supports, and what tells them apart:
 1. **Post-cure from one side.** A flat slab cured from the top only is "the absolute worst case";
@@ -210,6 +248,7 @@ both sides and one as usual. Stiffening ribs on the slab are the design-side lev
 | `research/formlabs-jlc-vs-lcd.md` | 60 sources | why Formlabs and JLC print the case right: chemistry, process table, ranked causes, tests |
 | `research/anycubic-resin.md` | | Anycubic ABS-Like 2.0 and its sisters: maker data, measurements, user reports, ageing, wash |
 | `research/resin-alternatives.md` | | other resins: quoted shrinkage, evidence, price, EU stock, profiles for our printers |
+| `research/resin-parameters.md` | 41 sources | the resin's composition, what in it makes each defect, which parameter controls it, ranked table |
 
 Each rules file ends with a Diagnosis and a Gaps section.
 
