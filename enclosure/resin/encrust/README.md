@@ -608,3 +608,9 @@ run there without the wait. Z2 (2.5 s, the wait, bottom 35 s x 5) was started on
 setting and every layer's exposure and wait equal; 1023 layers; five slabs, lit box x 3.7-207.9 of 211.68 mm,
 y 5.5-112.8 of 118.37; lit area per layer as the Anycubic file's. Delivered as `2026-12-18 AA saturn 2.2 no wait.goo`
 (md5 1d4b9f05f8991e351241755935d7d6a4). Not printed.
+
+Owner, 2026-12-18, on plate AA's print: the cover lying on the plate (coverA) is a disaster; never again. The next
+plate's replacement is `plate_ab_cover.json` (an `extra_parts.py` spec, part coverC): corner 260, 87, the end bar down,
+16 points asked and 16 standing with `supports_reference_weight.toml`, all on the end bar's rounded outer edge
+(model x >= 49.39, z <= -16.93), no face looking down above the start zone. A lean of exactly 90 has no single
+lowest vertex and `extra_parts.py` stops on it.

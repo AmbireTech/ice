@@ -163,6 +163,11 @@ printed; it is measured on the resin's family, not on this resin.
   every layer. Never on a plate with the case. The pack's tray stands on a corner like the halves.
 - Parts that lie on the plate get no slab (`add_slab.py --skip`), and their plate-side edges a
   small chamfer: the bottom layers print wide.
+- **The pack's cover never lies on the plate** (owner, 2026-12-18, plate AA: "a disaster"). A
+  1.2 mm door flat on the plate is printed entirely by the bottom and transition layers. It
+  stands on supports. Next plate: on its end bar's outer edge, 3 degrees off upright
+  (`encrust/plate_ab_cover.json`, 16 supports, all on the end bar's rounded outer edge), so the
+  rails print as one section the whole way up and no support touches a fit.
 
 ### The back bends after post-cure (print #10: straight off the printer)
 Causes the text supports, and what tells them apart:
