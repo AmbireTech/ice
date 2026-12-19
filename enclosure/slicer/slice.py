@@ -31,6 +31,7 @@ from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import edge  # noqa: E402
+import supports  # noqa: E402
 import pwsz  # noqa: E402
 from pwsz import log, placed  # noqa: E402
 
@@ -204,7 +205,7 @@ def _raster_init(job_file):
     work = Path(job_file).parent
     parts = {}
     for n, p in job["parts"].items():
-        parts[n] = dict(p, mesh=placed(trimesh.load(p["stl"]), p["pose"]), vox=np.load(p["supports"]),
+        parts[n] = dict(p, mesh=placed(trimesh.load(p["stl"]), p["pose"]), vox=np.load(p["supports"]) if p["supports"] else None,
                         segs=np.load(work / f"generated_{n}.npy"), pads=np.array(p["pads"]).reshape(-1, 2))
     coupon = None
     if job["coupon"]:
@@ -275,6 +276,116 @@ def _raster_chunk(job):
     return out
 
 
+def _part_carry(args, pdir, pp, ref, new, LH):
+    """One part with the reference's own support pixels carried over (the minimal-change file)."""
+    d, same = register(ref, new)
+    pose = json.loads(json.dumps(pp["pose"]))
+    pose["c0"] = (np.array(pose["c0"]) + d).tolist()
+    mesh = placed(new, pose)
+    ref_lo = pp["placed_bounds"][0][2]
+    drop = ref_lo - mesh.bounds[0][2]            # the new model reaches lower than the reference did
+    lift_layers = int(np.ceil(drop / LH - 1e-6)) if drop > 0.02 else 0
+    if lift_layers:
+        pose["t"][2] += lift_layers * LH
+        mesh = placed(new, pose)
+    lift = np.array([0, 0, lift_layers * LH])
+    ref_placed = placed(ref, dict(pp["pose"], t=(np.array(pp["pose"]["t"]) + lift).tolist()))
+    contacts = [dict(c, at=(np.array(c["at"]) + lift).tolist(), **{"from": (np.array(c["from"]) + lift).tolist()}) for c in pp["contacts"]]
+    contacts, segs, tally = adapt_contacts(contacts, ref_placed, mesh if same < 1.0 else ref_placed)
+    sup = np.load(pdir / pp["supports"])
+    base_top = pp["base_layers"] * LH
+    pillars = [np.array(p["segments"]) + np.r_[lift, 0, lift, 0] for p in pp["pillars"]]
+    for p in pillars:                       # a lifted pillar keeps its foot on the base
+        p[0, 2] = base_top
+    rp = {"compensation": np.round(pose["S"], 4).tolist(), "registration_shift_model_mm": np.round(d, 4).tolist(), "reference_surface_unchanged": round(same, 4),
+          "lift_layers": lift_layers, "lowest_point_mm": round(float(mesh.bounds[0][2]), 3), "reference_lowest_point_mm": round(ref_lo, 3),
+          "placed_bounds": np.round(mesh.bounds, 3).tolist(), "reference_placed_bounds": np.round(pp["placed_bounds"], 3).tolist(),
+          "contacts_reference": len(pp["contacts"]), "contacts_adapted": tally, "window": [int(v) for v in sup["window"]]}
+    gen = edge.Generated(mesh, base_top, sup, pp["window"], lift_layers, pp["base_layers"], contacts, pillars)
+    if same < 1.0:
+        new_low = lowest_new_points(mesh, ref_placed)
+        rp["new_lowest_points"] = gen.support_points(new_low, "new lowest point")
+    if args.variant == "B":
+        rp["starting_edge"] = gen.starting_edge()
+    rp["generated"] = gen.summary()
+    all_segs = np.array(segs + gen.segs, float).reshape(-1, 8)
+    rp["contacts_total"] = len([c for c in contacts if c["state"] != "lost"]) + len(gen.contacts)
+    job = {"pose": pose, "window": [int(v) for v in sup["window"]], "supports": str(pdir / pp["supports"]),
+           "vox_layers": int(sup["layers"]), "changed": bool(same < 1.0), "pads": gen.pads, "pad_rule": gen.pad_rule, "lift_layers": lift_layers,
+           "base_layers": pp["base_layers"]}
+    return job, rp, mesh, all_segs, {"carried": contacts, "generated": gen.contacts}
+
+
+def pose_from_angles(spec, pp, mesh, comp):
+    """A pose from angles: "rx,ry,rz" in degrees (the model turned about its own x, then the plate's y,
+    then the plate's z... as scipy's extrinsic 'xyz'), optionally ",x,y" (the placed bounding box's centre
+    on the plate, mm) and ",z" (its lowest point). Defaults: where the reference had the part."""
+    from scipy.spatial.transform import Rotation as Rot
+    v = [float(x) for x in spec.split(",")]
+    if len(v) not in (3, 5, 6):
+        raise SystemExit(f"--pose {spec}: give rx,ry,rz[,x,y[,z]]")
+    r = Rot.from_euler("xyz", v[:3], degrees=True).as_matrix()
+    lo, hi = np.array(pp["placed_bounds"])
+    cx, cy = v[3:5] if len(v) >= 5 else (lo[:2] + hi[:2]) / 2
+    z = v[5] if len(v) == 6 else lo[2]
+    pose = {"R": r.tolist(), "S": list(comp), "t": [0.0, 0.0, 0.0], "c0": [0.0, 0.0, 0.0]}
+    b = placed(mesh, pose).bounds
+    pose["t"] = [float(cx - (b[0][0] + b[1][0]) / 2), float(cy - (b[0][1] + b[1][1]) / 2), float(z - b[0][2])]
+    return pose
+
+
+def _part_generate(profile, pdir, name, pp, ref, new, rules, pose_spec):
+    """One part with supports generated from the rules."""
+    from scipy.spatial.transform import Rotation as Rot
+    if pose_spec:
+        pose = pose_from_angles(pose_spec, pp, new, pp["pose"]["S"])
+        d, same = np.zeros(3), None
+    else:                                        # the profile's pose; a changed model keeps its shared surfaces in place
+        d, same = register(ref, new)
+        pose = json.loads(json.dumps(pp["pose"]))
+        pose["c0"] = (np.array(pose["c0"]) + d).tolist()
+        mesh = placed(new, pose)
+        drop = pp["placed_bounds"][0][2] - mesh.bounds[0][2]
+        if abs(drop) > 0.02:                     # keep the reference's height of the lowest point above the plate
+            pose["t"][2] += drop
+    mesh = placed(new, pose)
+    cdir = profile.get("cosmetic_faces", {}).get(name)
+    cplate = None if cdir is None else np.array(pose["R"]) @ np.array(cdir, float)
+    out = supports.generate(mesh, rules, cplate)
+    segs = np.array(out["segs"], float).reshape(-1, 8)
+    pads = np.array(out["pads"]).reshape(-1, 2)
+    side = rules["pad_side"] + rules["pad_grow"] * rules["base_height"]
+    lo = np.minimum(mesh.bounds[0][:2], np.r_[segs[:, [0, 4]].min() if len(segs) else 1e9, segs[:, [1, 5]].min() if len(segs) else 1e9] - 2)
+    hi = np.maximum(mesh.bounds[1][:2], np.r_[segs[:, [0, 4]].max() if len(segs) else -1e9, segs[:, [1, 5]].max() if len(segs) else -1e9] + 2)
+    if len(pads):
+        lo, hi = np.minimum(lo, pads.min(0) - side / 2), np.maximum(hi, pads.max(0) + side / 2)
+    pw = pp["window"]
+    w = pwsz.window(lo, hi, pad=40)
+    win = [min(w[0], pw[0]), min(w[1], pw[1]), max(w[2], pw[2]), max(w[3], pw[3])]
+    E, e, org = out["ridge"]
+    gen_pts = [c["at"] for c in out["contacts"]]
+    # the reference's contacts, placed where their tips meet the reference model: data to compare with, not used to build
+    ref_placed = placed(ref, pp["pose"])
+    hits = surface_hits(ref_placed, pp["contacts"])
+    ref_pts = [np.asarray(h if h is not None else c["at"]).tolist() for h, c in zip(hits, pp["contacts"])]
+    compare = None
+    if same is not None:
+        Er, er, orgr = supports.ridge(ref_placed, rules["edge_max_slope_deg"])
+        compare = {"reference_contacts": len(ref_pts), "reference_spacing": supports.spacing_stats(ref_pts, Er, er, orgr),
+                   "reference_to_nearest_generated_mm": supports.nearest(ref_pts, gen_pts),
+                   "generated_to_nearest_reference_mm": supports.nearest(gen_pts, ref_pts)}
+    angles = Rot.from_matrix(np.array(pose["R"])).as_euler("xyz", degrees=True) if np.linalg.det(np.array(pose["R"])) > 0 else None
+    rp = {"compensation": np.round(pose["S"], 4).tolist(), "pose_angles_deg": None if angles is None else np.round(angles, 3).tolist(),
+          "registration_shift_model_mm": np.round(d, 4).tolist(), "reference_surface_unchanged": None if same is None else round(same, 4),
+          "lift_layers": 0, "lowest_point_mm": round(float(mesh.bounds[0][2]), 3), "reference_lowest_point_mm": round(pp["placed_bounds"][0][2], 3),
+          "placed_bounds": np.round(mesh.bounds, 3).tolist(), "reference_placed_bounds": np.round(pp["placed_bounds"], 3).tolist(),
+          "window": [int(v) for v in win], "generated": out["summary"], "spacing": supports.spacing_stats(gen_pts, E, e, org),
+          "compare": compare, "contacts_total": len(gen_pts)}
+    job = {"pose": pose, "window": [int(v) for v in win], "supports": None, "vox_layers": 0, "changed": False, "pads": out["pads"],
+           "pad_rule": out["pad_rule"], "lift_layers": 0, "base_layers": int(round(rules["base_height"] / pwsz.LH))}
+    return job, rp, mesh, segs, {"carried": [], "generated": out["contacts"], "reference": ref_pts}
+
+
 # ───────────────────────────────────────────────────────────── main
 
 def run(args):
@@ -290,54 +401,38 @@ def run(args):
     work = args.work or args.out.with_suffix(".work")
     (work / "layers").mkdir(parents=True, exist_ok=True)
     report = {"out": args.out.name, "profile": str(pdir), "reference": profile["reference"], "variant": args.variant, "parts": {}}
+    rules = dict(supports.RULES)
+    rules.update(profile.get("support_rules", {}))
+    for kv in args.set or []:
+        k, v = kv.split("=", 1)
+        if k not in rules:
+            raise SystemExit(f"--set {k}: no such rule; the rules are {sorted(rules)}")
+        rules[k] = float(v)
+    report["supports"] = args.supports
+    if args.supports == "generate":
+        report["support_rules"] = rules
+    poses = dict(p.split("=", 1) for p in args.pose or [])
     parts, tops, hashes = {}, {}, []
     for name, pp in profile["parts"].items():
         new = trimesh.load(stls[name])
         if not new.is_watertight:
             raise SystemExit(f"{stls[name]} is not watertight")
         ref = trimesh.load(pdir / pp["reference_stl"])
-        d, same = register(ref, new)
-        pose = json.loads(json.dumps(pp["pose"]))
-        pose["c0"] = (np.array(pose["c0"]) + d).tolist()
-        mesh = placed(new, pose)
-        ref_lo = pp["placed_bounds"][0][2]
-        drop = ref_lo - mesh.bounds[0][2]            # the new model reaches lower than the reference did
-        lift_layers = int(np.ceil(drop / LH - 1e-6)) if drop > 0.02 else 0
-        if lift_layers:
-            pose["t"][2] += lift_layers * LH
-            mesh = placed(new, pose)
-        lift = np.array([0, 0, lift_layers * LH])
-        ref_placed = placed(ref, dict(pp["pose"], t=(np.array(pp["pose"]["t"]) + lift).tolist()))
-        contacts = [dict(c, at=(np.array(c["at"]) + lift).tolist(), **{"from": (np.array(c["from"]) + lift).tolist()}) for c in pp["contacts"]]
-        contacts, segs, tally = adapt_contacts(contacts, ref_placed, mesh if same < 1.0 else ref_placed)
-        sup = np.load(pdir / pp["supports"])
-        base_top = pp["base_layers"] * LH
-        pillars = [np.array(p["segments"]) + np.r_[lift, 0, lift, 0] for p in pp["pillars"]]
-        for p in pillars:                       # a lifted pillar keeps its foot on the base
-            p[0, 2] = base_top
-        rp = {"compensation": np.round(pose["S"], 4).tolist(), "registration_shift_model_mm": np.round(d, 4).tolist(), "reference_surface_unchanged": round(same, 4),
-              "lift_layers": lift_layers, "lowest_point_mm": round(float(mesh.bounds[0][2]), 3), "reference_lowest_point_mm": round(ref_lo, 3),
-              "placed_bounds": np.round(mesh.bounds, 3).tolist(), "reference_placed_bounds": np.round(pp["placed_bounds"], 3).tolist(),
-              "contacts_reference": len(pp["contacts"]), "contacts_adapted": tally}
-        gen = edge.Generated(mesh, base_top, sup, pp["window"], lift_layers, pp["base_layers"], contacts, pillars)
-        if same < 1.0:
-            new_low = lowest_new_points(mesh, ref_placed)
-            rp["new_lowest_points"] = gen.support_points(new_low, "new lowest point")
-        if args.variant == "B":
-            rp["starting_edge"] = gen.starting_edge()
-        rp["generated"] = gen.summary()
-        all_segs = np.array(segs + gen.segs, float).reshape(-1, 8)
-        rp["contacts_total"] = len([c for c in contacts if c["state"] != "lost"]) + len(gen.contacts)
-        parts[name] = {"stl": str(stls[name]), "pose": pose, "window": [int(v) for v in sup["window"]], "supports": str(pdir / pp["supports"]),
-                       "vox_layers": int(sup["layers"]), "changed": bool(same < 1.0), "pads": gen.pads, "pad_rule": gen.pad_rule, "lift_layers": lift_layers,
-                       "base_layers": pp["base_layers"]}
+        if args.supports == "carry":
+            if name in poses:
+                raise SystemExit("--pose needs generated supports: carried ones only fit the reference's pose")
+            job, rp, mesh, segs, contacts = _part_carry(args, pdir, pp, ref, new, LH)
+        else:
+            job, rp, mesh, segs, contacts = _part_generate(profile, pdir, name, pp, ref, new, rules, poses.get(name))
+        job["stl"] = str(stls[name])
+        parts[name] = job
         tops[name] = float(mesh.bounds[1][2])
-        hashes.append(mesh.vertices.tobytes() + all_segs.tobytes() + json.dumps(parts[name], sort_keys=True).encode())
+        hashes.append(mesh.vertices.tobytes() + segs.tobytes() + json.dumps(job, sort_keys=True).encode())
         report["parts"][name] = rp
-        (work / f"pose_{name}.json").write_text(json.dumps(pose, indent=1))
-        (work / f"contacts_{name}.json").write_text(json.dumps({"carried": contacts, "generated": gen.contacts}, indent=1))
-        np.save(work / f"generated_{name}.npy", all_segs)
-        log(f"{name}: {json.dumps(rp)}")
+        (work / f"pose_{name}.json").write_text(json.dumps(job["pose"], indent=1))
+        (work / f"contacts_{name}.json").write_text(json.dumps(contacts, indent=1))
+        np.save(work / f"generated_{name}.npy", segs)
+        log(f"{name}: {json.dumps(rp)[:1500]}")
 
     coupon, cjob = None, None
     if args.coupon:
@@ -397,7 +492,11 @@ def main():
     ap.add_argument("--profile", type=Path, required=True)
     ap.add_argument("--printer", type=Path, help="default: printers/<the profile's printer>")
     ap.add_argument("--part", action="append", required=True, metavar="NAME=FILE.stl")
-    ap.add_argument("--variant", choices="AB", default="A", help="A: as the reference; B: plus starting-edge supports")
+    ap.add_argument("--supports", choices=("generate", "carry"), default="generate",
+                    help="generate: from the rules (default); carry: the reference's own support pixels")
+    ap.add_argument("--set", action="append", metavar="RULE=VALUE", help="override a support rule (see supports.py RULES)")
+    ap.add_argument("--pose", action="append", metavar="NAME=rx,ry,rz[,x,y[,z]]", help="pose a part by angles instead of the profile's pose")
+    ap.add_argument("--variant", choices="AB", default="A", help="with --supports carry: B adds starting-edge supports")
     ap.add_argument("--coupon", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--work", type=Path, help="cache folder (default: OUT with .work)")
