@@ -91,7 +91,8 @@ TAIL_BEND, TAIL_CLR = 0.8, 0.2
 # H3 (3.2, 63.0), the second screw in the strip between the panel and the cell, is
 # out for now (2026-10-22): the cell's west clip moved north over its boss. Keyed by
 # reference so a removed hole does not renumber the others.
-HOLES = {"H1": (3.2, 3.2), "H2": (44.8, 3.2), "H4": (44.8, H - 3.2)}
+# H5 (2026-12-19): the chin's north edge, centred under the display tails' fold (docs/design.md).
+HOLES = {"H1": (3.2, 3.2), "H2": (44.8, 3.2), "H4": (44.8, H - 3.2), "H5": (24.0, 71.3)}
 HOLE_RING = 2.6      # no parts within this of a hole centre: an M2 head is ~3.8 mm across
 # E73 antenna end, all layers: the module points it at the south edge, clear of the
 # AAA cell on the front (a metal can over a chip antenna detunes it); keepouts()

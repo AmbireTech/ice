@@ -234,13 +234,16 @@ their connectors. Only low parts sit under any of them (`checkFpc.py` checks all
   time across power-off (a Safe transaction carries no timestamp; the PIN retry
   counter lives in the SE050). USB runs on the internal 48 MHz oscillator trimmed
   from the USB frames, timeouts on the internal 32 kHz one.
-- Three M2 holes: two at the north corners (under the panel as the board was laid out; the
-  case now holds the screen 3.5 mm further south, so both take a screw; for the north-west
-  one the case seats the camera head 1.35 mm east of the board's place for it) and one in
-  the south-east corner, a screw. The fourth, west of the display cutout
-  between the panel and the cell, is out for now: the cell's west clip moved north
-  over its boss to free the chin for the joystick. The south-west corner belongs to
-  the antenna.
+- Four M2 holes, each a screw: two at the north corners (under the panel as the board was laid
+  out; the case now holds the screen 3.5 mm further south, so both take a screw; for the
+  north-west one the case seats the camera head 1.35 mm east of the board's place for it),
+  one in the south-east corner, and H5 (2026-12-19) on the chin's north edge, centred under
+  the display tails' fold (x 24.0, y 71.3, 1.1 mm of board between its pad and the cutout):
+  the tails, slack on the back, pushed the back out (print #11), and nothing held the case
+  shut between the corners. Under the screen no hole can take a screw: the panel's east edge is
+  2.6 mm from the board's, and an M2's thread needs 1.3 mm to the glass from the hole's centre.
+  The old fourth hole, west of the display cutout, is out: the south-west corner belongs to the
+  antenna.
 - **The front is incognito.** No brand mark on the front (bezel, chin or case): a
   signer should not advertise what it is. The brand lives only on the back, behind
   the case.
