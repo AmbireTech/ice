@@ -15,7 +15,7 @@ Dates are local time. The order set is the last commit of `production/order` (or
 
 | Board | How to tell it apart | Ordered | JLC batch | JLC order | Order set | PCBs / assembled |
 |---|---|---|---|---|---|---|
-| **v4 · H5** | Display seated in its flex connectors at JLC, no glue. A fourth M2 screw hole H5 on the chin's north edge. OPTIGA (U16) fitted | in the cart 2026-12-19, not paid | batch number at checkout | `Y103`, `SMT026121961366` | `43f5a84` | 10 / 10 |
+| **v4 · H5** | Display seated in its flex connectors at JLC, no glue. A fourth M2 screw hole H5 on the chin's north edge. OPTIGA (U16) fitted | ordered 2026-12-19 | `W2026121918410507` | `Y103`, `SMT026121961366` | `43f5a84` | 10 / 10 |
 | **v4 · display** | Display fitted at JLC. Joystick in the chin. Back: the pack's steel spacers have a hole in the middle; the camera connector is the flip-lock Jushuo AFC01 | 2026-11-20 | `W2026112015192662` | `Y89`, `SMT026112061268` | `11a892e` | 5 / 4 |
 | **v4 · bare** | No display from JLC. Joystick in the chin. Back: the pack's steel spacers have no hole in the middle (1.5 mm tall); the camera connector is the Jushuo AFC07 | 2026-11-02 | `W2026110300432305` | `Y74`, `SMT026110264245` | `e630b0b` | 5 / 4 |
 | **Proto 0** | No joystick: one side-press power button. A LiPo pouch under the screen on a JST PH connector. Radio antenna points west | 2026-10-17 | `W2026101800160488` | `Y61`, `SMT026101761908` | `a28efe2` | 5 / 4 |
