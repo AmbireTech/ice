@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""set_settings.py IN.pwsz OUT.pwsz [--exposure S] [--bottom N,S] [--rest S] [--bottom-rest S] [--lift MM,MM_PER_S]
-                 [--down MM_PER_S]: the same layers with other resin settings, written in every place the file has them.
+"""set_settings.py IN.pwsz OUT.pwsz [--exposure S] [--bottom N,S] [--transition N] [--rest S] [--bottom-rest S]
+                 [--lift MM,MM_PER_S] [--down MM_PER_S]: the same layers with other resin settings, written in every place the file has them.
 
 --exposure    normal exposure; the transition layers run from the bottom exposure down to it in equal steps
 --bottom      bottom layer count and exposure
+--transition  how many layers the exposure takes to come down from the bottom value to the normal one (transition_layercount);
+              fewer of them leave the upper layers of a slab less cured
 --rest        light-off time before each normal exposure (off_time); --bottom-rest the bottom layers' (bott_off_time)
 --lift        one lift stage of this height and speed for every layer (multi_state_used 0, as Anycubic's own profiles);
               the unused two-stage table is set to the same motion in two halves, so no faster stage is left in the file
@@ -46,6 +48,8 @@ def main():
     bott, bt, exp, trans = int(get("bott_layers")), get("bott_time"), get("exposure_time"), int(get("transition_layercount"))
     if arg("--bottom"):
         b, t = arg("--bottom").split(","); bott, bt = int(b), float(t); put("bott_layers", bott); put("bott_time", bt)
+    if arg("--transition"):
+        trans = int(arg("--transition")); put("transition_layercount", trans)
     if arg("--exposure"):
         exp = float(arg("--exposure")); put("exposure_time", exp)
     if arg("--rest"):

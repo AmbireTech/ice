@@ -614,3 +614,45 @@ plate's replacement is `plate_ab_cover.json` (an `extra_parts.py` spec, part cov
 16 points asked and 16 standing with `supports_reference_weight.toml`, all on the end bar's rounded outer edge
 (model x >= 49.39, z <= -16.93), no face looking down above the start zone. A lean of exactly 90 has no single
 lowest vertex and `extra_parts.py` stops on it.
+
+## Plate AB: AA with both covers standing, more exposure, a softer slab on the Anycubic (2026-12-19)
+
+The owner's order after AA: no cover on the plate, "a bit more exposure", and on the Anycubic a slab that is not
+brittle as before but does not come off the plate by accident. Model, poses and points are AA's; `coverA` is replaced
+by `coverC` (`plate_ab_cover.json`, 16 contacts). `AB/base` = AA's projects of the other seven parts and `coverC.encrust`.
+
+    encrust slice AB/base/{shell,bezel,trayA,trayB,coverB,coverC,cap2,cap4}.encrust --printer anycubic-photon-mono-m7-pro --material encrust/resin_print11.toml --no-anti-alias -o AB/base/plate.pwsz
+    PROFILE=AA/in/profile encrust/scripts/run_stack.sh AB/base/plate.pwsz AB/v2 ref "Encrust 0.9.0" AB
+    encrust/scripts/add_slab.py AB/v2/ref.pwsz AB/v2/slab.pwsz --skip 86,8,98,20 --skip 86,26,98,38
+    encrust/scripts/set_settings.py AB/v2/slab.pwsz AB/R.pwsz --exposure 2.2 --bottom 4,35 --rest 2.0 --bottom-rest 30 --down 6 --lift 8,2 --bottom-lift 12,1,10
+    encrust/scripts/set_settings.py AB/R.pwsz AB/AB.pwsz --exposure 2.8 --transition 4
+
+- **Exposure 2.8 s** (AA 2.5).
+- **Slab**: the four bottom layers that hold the plate are as they were (35 s, 30 s rest, lift 12 mm at 1 mm/s). The
+  exposure then comes down in 4 layers instead of 15 (`set_settings.py --transition`, new): the slab's layers get
+  35, 35, 35, 35, 28.6, 22.1, 15.7, 9.2, 2.8, 2.8 s (AA: 35 x 4, then 33.0 down to 22.8), 221 s in all against 307.
+  The slab that came off in one piece (bottom 25 s x 3, 15 transition layers, prints 14 to 21) got 209 s, 75 of them
+  in its bottom layers. Written in the resin block (`transition_layercount`) and in every layer's row, so either
+  reading gives the same. The supports' first 0.9 mm above the slab now print at the normal exposure.
+- Against AA's file: the resin block differs in `transition_layercount` and `exposure_time` only; no layer's lift
+  differs. 1023 layers, six slabs (the caps none), first layer 7234 mm2, largest slab layer 8067 mm2, 43.9 ml, 3.0 h.
+- Checks: `check.py` as AA (no island over 0.05 mm2 on the back, the bezel's hook on the front); UVtools 4 islands
+  (AA's four), 55 resin traps (AA 52), 2 suction cups (AA's two).
+
+Not checked: anything in the printer. 2.8 s, the short transition and `coverC`'s pose have never printed. Delivered as
+`2026-12-19 AB anycubic 2.8 soft slab.pwsz` (md5 c953ec3904861b25b8c88380fb1af94e), to be printed as #24: Intelligent
+Release and Off Compensation unticked.
+
+### AB for the Saturn
+
+`AB_saturn/make_ab_saturn.sh` (AA's script with `coverC` for `coverA` and `resin_saturn_25.toml`): 2.5 s, otherwise
+plate T's settings (bottom 25 s x 3, 15 transition layers, no wait before the normal layers, 1.2 s before the bottom
+ones). All 44 / 26 / 31 / 36 / 15 / 16 points stood, none moved. 2.5 s has not run on the Saturn without the 2 s wait.
+
+    goo_slab.py AB_saturn/goo/AB.goo AB_saturn/AB_final.goo --layers 10 --skip 115,103,127,115 --skip 115,85,127,97
+
+Against AA's Saturn file: the header differs in the exposure (and time, volume, weight) only; every layer's rest equal;
+1023 layers; six slabs, first layer 7214 mm2, largest slab layer 8068 mm2. The slab's exposures are unchanged (the
+owner asked for the Anycubic's). Delivered as `2026-12-19 AB saturn 2.5 no wait.goo`
+(md5 61337e0e1348f15015632d3b7f2294c3). Not printed.
+

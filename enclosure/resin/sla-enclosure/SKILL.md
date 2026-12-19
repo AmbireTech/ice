@@ -168,6 +168,11 @@ printed; it is measured on the resin's family, not on this resin.
   stands on supports. Next plate: on its end bar's outer edge, 3 degrees off upright
   (`encrust/plate_ab_cover.json`, 16 supports, all on the end bar's rounded outer edge), so the
   rails print as one section the whole way up and no support touches a fit.
+- **Slab on the Anycubic** (owner, 2026-12-19: not brittle as before, but never off the plate by accident). With
+  bottom 25 s x 3 it came off in one piece and sometimes let go in the print; with 35 s x 4 it holds and comes off
+  in pieces. Plate AB keeps the four bottom layers and brings the exposure down in 4 layers instead of 15
+  (`set_settings.py --transition 4`), which gives the slab the old one's total dose. Not printed. If it still
+  chips, the next step is three bottom layers; fewer bottom layers is the step that risks the plate.
 
 ### The back bends after post-cure (print #10: straight off the printer)
 Causes the text supports, and what tells them apart:
