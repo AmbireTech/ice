@@ -120,11 +120,17 @@ OUT = HERE / "enclosure/out"
 # perfect and the back slightly proud at the bottom.
 BACK_ENDS_OUT = tuple(float(v) for v in os.environ.get("BACK_ENDS_OUT", "0").split(","))
 BACK_ENDS_OUT = BACK_ENDS_OUT * 2 if len(BACK_ENDS_OUT) == 1 else BACK_ENDS_OUT
+# FRONT_SOUTH_OUT=0.15: a print variant like the one above. The bezel's south wall (its outer face and the
+# skirt's inner face behind it) this far further south: the slot round the tongue that much longer. Plate AB on
+# the Anycubic (2026-12-19, owner): the front has to be stretched over the back to snap, most easily toward the
+# bottom. The tongue's clearance cannot grow instead (the north hook holds by it), and with the wall moved the
+# front's south face ends up where the stretched one sits now.
+FRONT_SOUTH_OUT = float(os.environ.get("FRONT_SOUTH_OUT", "0"))
 ORDER = HERE / "production/order"            # the device board's order set (production/make_order.sh)
 PACK_ORDER = HERE / "production/pack-order"  # the pack board's (production/boardOrder.py)
 WEB = HERE / "docs/v4/enclosure"   # v4 (the battery pack): the /v4/ page; docs/enclosure (proto 0), docs/v2 (proto 1, front cell) and docs/v3 (cell on the back) are frozen
-if any(BACK_ENDS_OUT) and not os.environ.get("ENCLOSURE_OUT"):
-    raise SystemExit("BACK_ENDS_OUT is a print variant: give ENCLOSURE_OUT, it never writes out/ or the page")
+if (any(BACK_ENDS_OUT) or FRONT_SOUTH_OUT) and not os.environ.get("ENCLOSURE_OUT"):
+    raise SystemExit("BACK_ENDS_OUT and FRONT_SOUTH_OUT are print variants: give ENCLOSURE_OUT, they never write out/ or the page")
 if os.environ.get("ENCLOSURE_OUT"):     # a trial or a print variant: everything goes there, the page too
     OUT = Path(os.environ["ENCLOSURE_OUT"]).resolve()
     WEB = OUT / "web"
@@ -1063,6 +1069,8 @@ def main():
     in_o = outline(b, GAP)
     tongue_o = outline(b, GAP + TONGUE_T)
     skirt_o = outline(b, GAP + TONGUE_T + TONGUE_CLR)
+    front_o = (*out_o[:3], out_o[3] + FRONT_SOUTH_OUT, out_o[4])       # the bezel's own outline and skirt (print variant)
+    skirt_f = (*skirt_o[:3], skirt_o[3] + FRONT_SOUTH_OUT, skirt_o[4])
 
     report = []
 
@@ -1649,11 +1657,13 @@ def main():
                   "contacts " + ", ".join(f"{n_} {x:.2f}" for n_, x, _ in contacts) + " (x)")
 
     # ── bezel ──
-    bezel = rr_prism_drafted(*out_o[:4], out_o[4], z_split, z_top, draft_front)
+    bezel = rr_prism_drafted(*front_o[:4], front_o[4], z_split, z_top, draft_front)
+    if FRONT_SOUTH_OUT:
+        report.append(f"print variant: the bezel's south wall {FRONT_SOUTH_OUT} mm further south (the slot round the tongue that much longer)")
     bezel = fillet(bezel.edges().group_by(Axis.Z)[-1], FRONT_FILLET)
     bezel_seam = fillet(bezel.edges().group_by(Axis.Z)[0], SEAM_R)     # the seam's edge: cut against at the end, as the shell's
     bezel -= rr_prism(*in_o[:4], in_o[4], z_split - 1, z_lip)
-    bezel -= rr_prism(*skirt_o[:4], skirt_o[4], z_split - 1, z_split + TONGUE_H + TONGUE_CLR)
+    bezel -= rr_prism(*skirt_f[:4], skirt_f[4], z_split - 1, z_split + TONGUE_H + TONGUE_CLR)
     z_ceil = z_split + TONGUE_H + TONGUE_CLR    # the skirt's root: the fillet up into its corner
     # The fillet stops TONGUE_CLR short of the tongue's square-topped stretch at each end. It
     # used to stop flush with it, so the bezel had no east-west play at the north edge: the one
@@ -1661,8 +1671,8 @@ def main():
     # 2026-11-30: the back's tongue a tiny bit too big for the bezel in all prints).
     fillet_free = box(W / 2 - hl / 2 - hc - 0.5 - TONGUE_CLR, -(GAP + WALL) - 1, W / 2 + hl / 2 + hc + 0.5 + TONGUE_CLR, 0.5,
                       z_split - 1, z_top + 1)
-    bezel += (rr_prism(*skirt_o[:4], skirt_o[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01)
-              - rr_prism_drafted(*skirt_o[:4], skirt_o[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01, 45) - fillet_free)
+    bezel += (rr_prism(*skirt_f[:4], skirt_f[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01)
+              - rr_prism_drafted(*skirt_f[:4], skirt_f[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01, 45) - fillet_free)
     # One window: the viewing area, and on south over the glass's bottom border (below), its four
     # corners WIN_R; its rim in the front face rounded while the bezel is still a plain frame.
     win_cut = rr_prism(win[0], win[1], win[2], panel[3] + SCREEN_CLR, WIN_R, z_lip - 1, z_top + 1)
@@ -1875,7 +1885,7 @@ def main():
     if bezel_cuts:
         down = 4.0
         k_ = down * math.tan(math.radians(draft_front)) - RIM_R / math.cos(math.radians(draft_front))
-        core = rr_prism_drafted(out_o[0] - k_, out_o[1] - k_, out_o[2] + k_, out_o[3] + k_, out_o[4] + k_,
+        core = rr_prism_drafted(front_o[0] - k_, front_o[1] - k_, front_o[2] + k_, front_o[3] + k_, front_o[4] + k_,
                                 z_split - down, z_top - RIM_R, draft_front)
         core = fillet(core.edges().group_by(Axis.Z)[-1], FRONT_FILLET - RIM_R)
         bezel &= skin_round(core, [make(RIM_R) for _, make in bezel_cuts], RIM_R, "bezel")

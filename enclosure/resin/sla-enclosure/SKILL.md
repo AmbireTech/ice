@@ -173,6 +173,21 @@ printed; it is measured on the resin's family, not on this resin.
   in pieces. Plate AB keeps the four bottom layers and brings the exposure down in 4 layers instead of 15
   (`set_settings.py --transition 4`), which gives the slab the old one's total dose. Not printed. If it still
   chips, the next step is three bottom layers; fewer bottom layers is the step that risks the plate.
+- **Saturn: layers split at 0.1 mm** (27-elegoo, 2026-12-21: split along the layer lines in many places).
+  The record: every 0.1 mm print on it at 1.8 to 2.5 s was fragile, broke across a wall, lost a half or split,
+  bar two; both 0.05 mm prints came out whole. The owner's own Elegoo profile for this resin is 2.3 s at
+  0.05 mm, so 0.1 mm at 2.2 to 2.5 s gives each layer about the dose of one half as thick: too little
+  overlap into the layer below, which is what delaminates [Jacobs1992 p.62]. Fix on trial: that profile
+  whole (`resin_saturn_print9.toml`: 0.05 mm, 2.3 s, bottom 32 s x 5). Not proven; the seconds of the two
+  printers are not comparable (the Anycubic bonds 0.1 mm at 2.5 s). The printer's release is preset and it
+  starts in fast mode; slow mode is chosen on the printer, not in the file [Elegoo's Saturn 4 FAQ].
+- **The front's slot prints short for the back's tongue** (noted since print #10.2; #27: the front has to
+  be stretched to snap, most easily toward the bottom). The tongue's clearance cannot grow (the north hook
+  holds by it): `FRONT_SOUTH_OUT=0.15` moves the bezel's south wall instead, a print variant like
+  `BACK_ENDS_OUT`. Plate AC, not printed.
+- **Print variants are built for the boards in hand.** The board has a fourth screw hole (H5) since
+  2026-12-19 and `generate.py` makes a screw of it; until those boards arrive a plate is generated from a
+  board copy without H5 (`ENCLOSURE_BOARD`, with `3d/` beside its folder: the models are found from there).
 
 ### The back bends after post-cure (print #10: straight off the printer)
 Causes the text supports, and what tells them apart:

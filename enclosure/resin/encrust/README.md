@@ -656,3 +656,44 @@ Against AA's Saturn file: the header differs in the exposure (and time, volume, 
 owner asked for the Anycubic's). Delivered as `2026-12-19 AB saturn 2.5 no wait.goo`
 (md5 61337e0e1348f15015632d3b7f2294c3). Not printed.
 
+## Plate AC (Anycubic) and AB at 0.05 mm (Saturn), 2026-12-21
+
+The owner on AB: the Anycubic print (#27) is the best so far, but the front has to be stretched over the back to
+snap, most easily toward the bottom; the Saturn print (27-elegoo) split along the layer lines in many places.
+
+**AC, Anycubic.** AB with one change: the bezel from `FRONT_SOUTH_OUT=0.15` (`generate.py`, new: the bezel's south
+wall, outer face and skirt, 0.15 mm further south, so the slot round the back's tongue is that much longer and the
+front's south face ends up where the stretched one sits now).
+
+    AC/trial/board/wallet.kicad_pcb = today's board less the footprint H5; AC/trial/3d -> the repo's 3d/
+    ENCLOSURE_BOARD=AC/trial/board/wallet.kicad_pcb ENCLOSURE_OUT=AC/gen BACK_ENDS_OUT=0.3,0.15 FRONT_SOUTH_OUT=0.15 generate.py
+    AC/src/profile = AA/src/profile with reference_bezel.stl from AC/gen
+    corner_inputs.py, corner_points.py, place_all.py (shell, bezel) as AA; the other six projects are AB's
+    slice, run_stack.sh, add_slab.py, set_settings.py as AB
+
+- The board got a fourth screw hole (H5, `228aeb7`) on 2026-12-19, and the generator takes it as a screw. This plate
+  is for the boards in hand, so it is built from a copy of the board without H5: three screws, as AB. Checked: the
+  back's STL is AA's byte for byte once placed, the tray and cover unchanged, the bezel differs only at its south
+  end (y -90.02 to -83.71, by 0.15 mm at most).
+- Bezel points: 37 asked, 29 stood (AB: 34 / 26; the moved wall is at the corner it stands on). Back 44, as AB.
+- Settings: AB's (2.8 s, bottom 35 s x 4, 4 transition layers): the resin block is identical to AB's file and no
+  layer's exposure or lift differs. 1024 layers, first layer 7235 mm2, largest slab layer 8069 mm2, 43.9 ml, 3.0 h.
+- Checks: `check.py` no island over 0.05 mm2 on either half (the bezel's hook reads 0.0498); UVtools 4 islands,
+  51 resin traps, 2 suction cups (AB: 4, 55, 2).
+
+Delivered as `2026-12-21 AC front south 0.15.pwsz` (md5 06353868a83e5cec34fbdcc3958d4206), to be printed as #24. Not printed.
+
+**AB at 0.05 mm, Saturn.** `AB_saturn_005/make_ab_saturn_005.sh`: AB's Saturn plate (same models, places and stood
+points; all 44 / 26 / 31 / 36 / 15 / 16 stood) with `resin_saturn_print9.toml`, the owner's own Elegoo profile:
+0.05 mm layers, 2.3 s, bottom 32 s x 5, 10 transition layers, no wait before the normal layers, 1.2 s before the
+bottom ones. Why: on the Saturn every 0.1 mm print was fragile, broke, lost a half or split (20-elegoo, 23-elegoo,
+25-elegoo, Z, 27-elegoo; 24-elegoo and 24g-2 came out whole), at 1.8 to 2.5 s, which is no more than that profile
+gives a layer half as thick; both prints at 0.05 mm (12-elegoo with this profile, #16 at 1.8 s) came out whole.
+
+    goo_slab.py AB_saturn_005/goo/AB.goo AB_saturn_005/AB_final.goo --layers 20 --skip 115,103,127,115 --skip 115,85,127,97
+
+Against 12-elegoo's file (`2026-12-03 C new model saturn.goo`): every header setting equal (layer count, time,
+volume aside), the first 18 layers' exposures and rests equal. 2045 layers, six slabs of 1 mm, first layer 7218 mm2.
+Delivered as `2026-12-21 AB saturn 0.05 print9.goo` (md5 759b74a2f909002f13e0aa999a31ab88). Not printed: this plate
+and these supports have not run at 0.05 mm.
+
