@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style>
+<!-- bake.py's sheet: every icon at 8x the panel, side by side, on transparent -->
+<canvas id="c" width="4032" height="448"></canvas><script src="design.js"></script>
+<script>const g = document.getElementById("c").getContext("2d");
+["wallet", "bt", "air", "games", "settings", "maze", "snake", "back"].forEach((id, i) => vicon(g, id, 224 + i * 448, 224, 400));
+vicon(g, "lock", 8 * 448 + 80, 80, 136);</script>

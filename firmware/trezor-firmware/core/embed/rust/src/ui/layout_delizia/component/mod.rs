@@ -47,6 +47,8 @@ mod welcome_screen;
 mod ambire_game;
 #[cfg(feature = "ambire_joystick")]
 mod ambire_home;
+#[cfg(feature = "ambire_joystick")]
+mod ambire_night;
 #[cfg(all(feature = "ambire_camera", feature = "micropython"))]
 pub mod ambire_airgap;
 #[cfg(feature = "ambire_camera")]

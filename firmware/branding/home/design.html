@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Selawik;src:url(font/selawk.ttf)}@font-face{font-family:Selawik;font-weight:700;src:url(font/selawkb.ttf)}body{margin:0;background:#000}canvas{display:block}</style>
+<!-- The design at the panel's 240 x 320, to hold the firmware's screens against (tests/home/run.sh) -->
+<canvas id="c" width="240" height="320"></canvas><script src="design.js"></script>
+<script>Promise.all([document.fonts.load("12px Selawik"), document.fonts.load("700 12px Selawik")]).then(() => drawGrid(document.getElementById("c").getContext("2d")));</script>

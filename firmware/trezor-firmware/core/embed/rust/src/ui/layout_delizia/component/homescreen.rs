@@ -508,7 +508,7 @@ pub struct Homescreen {
     /// Ambire boards: the game behind 7 quick taps
     #[cfg(feature = "ambire_game")]
     game: super::ambire_game::Game,
-    /// Ambire boards with a joystick: the home screen is the colour grid
+    /// Ambire boards with a joystick: the home screen is the grid
     /// (ambire_home.rs); everything above is kept but unused
     #[cfg(feature = "ambire_joystick")]
     home: super::ambire_home::Home,
