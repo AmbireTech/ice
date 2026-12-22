@@ -1,0 +1,30 @@
+# Our boards' screens on a computer, in Trezor's emulator. The joystick and the
+# airgap switch are files there (io/*/unix), and there is no camera.
+# firmware/tests/screens/run.sh builds and drives it.
+header = "T3T2/boards/devkit.h"
+emulator_header = "T3T2/boards/unix.h"
+
+[display]
+driver = "io/display_i8080"
+panel = "io/display_panel_dem240320b1"
+
+[backlight]
+driver = "io/backlight_pwm"
+
+[touch]
+driver = "io/touch_ft6x36"
+panel = "io/touch_panel_lx154a2422cpt23"
+
+[ambire_branding]
+
+[ambire_joystick]
+
+[ambire_airgap]
+
+[ambire_camera]
+
+[ambire_game]
+
+[ble]
+
+[nrf]

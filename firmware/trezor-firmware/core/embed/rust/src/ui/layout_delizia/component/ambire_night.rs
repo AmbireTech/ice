@@ -1,15 +1,15 @@
 //! Ambire boards, [ambire_joystick]: the home screen's finish, "Seven Night"
 //! (2000s glass on Ambire Black: purple and blue light, volt glow).
 //!
-//! The glass, the light and the glow are computed here; the icons and the text
-//! come from res/ambire_night.bin, baked from the design by
-//! firmware/branding/home/bake.py. Coordinates are the panel's 240 x 320.
+//! The glass, the light and the glow are computed here; the icons come from
+//! res/ambire_night.bin, baked from the design by firmware/branding/home/bake.py. Coordinates are the panel's 240 x 320.
 
+use super::super::fonts;
 use crate::io::BinaryData;
 use crate::trezorhal::uzlib::{ZlibInflate, UZLIB_WINDOW_SIZE};
-use crate::ui::display::Color;
+use crate::ui::display::{Color, Font};
 use crate::ui::geometry::{Offset, Point, Rect};
-use crate::ui::shape::{Canvas, Rgb565Canvas};
+use crate::ui::shape::{BitmapView, Canvas, Rgb565Canvas};
 
 const W: i16 = 240;
 const H: i16 = 320;
@@ -302,11 +302,25 @@ fn pill(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, c0: Rgb, c1: Rgb, e
     }
 }
 
-/// The side switch, 52 x 20, its purple knob on the left or the right
-pub fn switch(cv: &mut dyn Canvas, x: i16, y: i16, right: bool) {
-    pill(cv, x, y, 52, 20, (0x12, 0x16, 0x24), (0x4a, 0x54, 0x70), WHITE, 0.5);
-    let cx = x + if right { 42 } else { 10 };
-    orb(cv, cx, y + 10, 7.5, (0xd6, 0xb6, 0xff), (0x60, 0x00, 0xff));
+/// The side switch, its purple knob on the left or the right
+pub fn switch(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, right: bool) {
+    pill(cv, x, y, w, h, (0x12, 0x16, 0x24), (0x4a, 0x54, 0x70), WHITE, 0.5);
+    let cx = if right { x + w - h / 2 } else { x + h / 2 };
+    orb(cv, cx, y + h / 2, h as f32 / 2.0 - 2.5, (0xd6, 0xb6, 0xff), (0x60, 0x00, 0xff));
+}
+
+/// Three volt chevrons centred on (cx, cy): which way to slide
+pub fn chevrons(cv: &mut dyn Canvas, cx: i16, cy: i16, right: bool) {
+    for n in 0..3 {
+        // the one that leads is the brightest
+        let alpha = [90, 160, 255][n as usize];
+        let x = if right { cx - 18 + n * 14 } else { cx + 14 - n * 14 };
+        for i in -6..=6i16 {
+            let tip = 6 - i.abs();
+            let px = if right { x + tip } else { x - tip };
+            fill(cv, px, cy + i, 4, 1, VOLT, alpha);
+        }
+    }
 }
 
 /// A glossy ball
@@ -335,85 +349,6 @@ pub fn orb(cv: &mut dyn Canvas, cx: i16, cy: i16, r: f32, c0: Rgb, c1: Rgb) {
     }
 }
 
-/// A window of glass with a white page in it, over a dimmed screen
-pub fn dialog(cv: &mut dyn Canvas, icon: Option<Icon>, title: &str, sub: &str) {
-    let (x, y, w, h) = (20, 104, 200, 108);
-    window(cv, x, y, w, h, "Ambire Ice");
-    let (tx, th) = if let Some(icon) = icon {
-        draw_icon(cv, icon, x + 28, y + 50, 2, 255);
-        (x + 46, y + 47)
-    } else {
-        (x + 16, y + 47)
-    };
-    text(cv, Face::Bold, title, tx, th, (0x1a, 0x3e, 0x8a));
-    text(cv, Face::Text, sub, tx, th + 17, (0x33, 0x33, 0x33));
-    // the OK button
-    let (bx, by) = (x + w - 76, y + h - 30);
-    pill_box(cv, bx, by, 62, 20, (0x28, 0x8c, 0xe6), (0xf4, 0xf4, 0xf4), (0xd2, 0xd2, 0xd2));
-    text_centered(cv, Face::Text, "OK", bx + 31, by + 14, BLACK);
-}
-
-/// The dialog's small sister, for a paused game
-pub fn notice(cv: &mut dyn Canvas, title: &str) {
-    window(cv, 50, 126, 140, 62, "Snake");
-    text_centered(cv, Face::Bold, title, 120, 171, (0x1a, 0x3e, 0x8a));
-}
-
-fn window(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, caption: &str) {
-    fill(cv, 0, 0, W, H, BLACK, 90);
-    for (i, a) in [(4, 25), (3, 35), (2, 50), (1, 80)] {
-        // its shadow
-        fill(cv, x - i, y + 6 - i, w + 2 * i, h - 6 + 2 * i, BLACK, a);
-    }
-    for py in y..y + h {
-        let f = ((py - y) as f32 + 0.5) / h as f32;
-        for px in x..x + w {
-            let page = px > x + 7 && px < x + w - 8 && py > y + 24 && py < y + h - 8;
-            if page {
-                continue;
-            }
-            let out = cover(px, py, x as f32, y as f32, w as f32, h as f32, 7.0);
-            if out <= 0.0 {
-                continue;
-            }
-            let i = (px - x).min(x + w - 1 - px).min(py - y).min(y + h - 1 - py);
-            let mut l = Layers::new();
-            l.add((40, 30, 70), mix(0.88, 0.95, f));
-            let u = (px - x) as f32 / w as f32 + f * 0.32;
-            for (a, b) in [(0.08, 0.17), (0.3, 0.34), (0.52, 0.68), (0.8, 0.85)] {
-                if u > a && u < b {
-                    l.add(WHITE, 0.10);
-                }
-            }
-            l.add(WHITE, 0.3 * (1.0 - f / 0.45));
-            if i == 0 {
-                l.add(BLACK, 0.6);
-            } else if i == 1 {
-                l.add(VIOLET, 0.8);
-            }
-            l.put(cv, px, py, out);
-        }
-    }
-    fill(cv, x + 8, y + 25, w - 16, h - 33, WHITE, 255);
-    text(cv, Face::Bold, caption, x + 10, y + 17, INK);
-    // the close button: red glass, two shades
-    fill(cv, x + w - 38, y + 1, 32, 8, (0xe0, 0x80, 0x6a), 255);
-    fill(cv, x + w - 38, y + 9, 32, 8, (0xc4, 0x34, 0x1c), 255);
-    for i in 0..8 {
-        for px in [x + w - 26 + i, x + w - 19 - i] {
-            fill(cv, px, y + 5 + i, 2, 1, WHITE, 255);
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn pill_box(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, edge: Rgb, c0: Rgb, c1: Rgb) {
-    fill(cv, x + 1, y, w - 2, h, edge, 255);
-    fill(cv, x, y + 1, w, h - 2, edge, 255);
-    fill(cv, x + 1, y + 1, w - 2, h / 2 - 1, c0, 255);
-    fill(cv, x + 1, y + h / 2, w - 2, h / 2 - 1, c1, 255);
-}
-
 /// Dark glass with a violet frame, for the snake's field
 pub fn field(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16) {
     fill(cv, x, y, w, h, (8, 8, 14), 190);
@@ -440,7 +375,7 @@ pub fn bead(cv: &mut dyn Canvas, x: i16, y: i16, head: bool) {
 
 static ART: &[u8] = include_bytes!("../res/ambire_night.bin");
 
-/// The icons, in the file's order; after them the three fonts
+/// The icons, in the file's order
 #[derive(Clone, Copy, PartialEq)]
 pub enum Icon {
     Wallet,
@@ -452,14 +387,6 @@ pub enum Icon {
     Snake,
     Back,
     Lock,
-}
-
-#[derive(Clone, Copy)]
-pub enum Face {
-    /// 20 px, only the letters of the names
-    Name = 9,
-    Bold = 10,
-    Text = 11,
 }
 
 fn u16_at(at: usize) -> usize {
@@ -507,19 +434,26 @@ pub fn draw_icon(cv: &mut dyn Canvas, icon: Icon, cx: i16, cy: i16, shrink: usiz
 
 // ---------------------------------------------------------------- text
 
-/// A glyph's record in the font: where it starts, or the question mark's
-fn glyph(face: Face, ch: char) -> (usize, usize) {
-    let at = u16_at(face as usize * 2);
-    let i = match ch as u32 {
-        c @ 32..=126 => c as usize - 32,
-        _ => '?' as usize - 32,
-    };
-    (at + 2 + i * 7, at + 2 + 95 * 7)
+/// The device's fonts, as on Trezor's screens
+#[derive(Clone, Copy)]
+pub enum Face {
+    /// Names, and what a page says
+    Name,
+    /// Everything smaller
+    Text,
+}
+
+impl Face {
+    fn font(self) -> Font {
+        match self {
+            Face::Name => fonts::FONT_DEMIBOLD,
+            Face::Text => fonts::FONT_SUB,
+        }
+    }
 }
 
 pub fn text_width(face: Face, s: &str) -> i16 {
-    let w: i32 = s.chars().map(|c| ART[glyph(face, c).0 + 4] as i32).sum();
-    ((w + 4) / 8) as i16
+    face.font().text_width(s)
 }
 
 /// Draws `s` from `x`, standing on `y`
@@ -527,46 +461,34 @@ pub fn text(cv: &mut dyn Canvas, face: Face, s: &str, x: i16, y: i16, c: Rgb) {
     text_alpha(cv, face, s, x, y, c, 255);
 }
 
-fn text_alpha(cv: &mut dyn Canvas, face: Face, s: &str, x: i16, y: i16, c: Rgb, alpha: u32) {
-    let mut pen = x as i32 * 8;
-    for ch in s.chars() {
-        let (g, bits) = glyph(face, ch);
-        let (w, h) = (ART[g] as usize, ART[g + 1] as i16);
-        let gx = ((pen + 4) / 8) as i16 + ART[g + 2] as i8 as i16;
-        let gy = y - ART[g + 3] as i8 as i16;
-        let data = bits + u16_at(g + 5);
-        for row in 0..h {
-            for col in 0..w {
-                let b = ART[data + row as usize * w.div_ceil(2) + col / 2];
-                let v = if col % 2 == 0 { b >> 4 } else { b & 15 };
-                if v > 0 {
-                    let a = v as u32 * 17 * alpha / 255;
-                    cv.blend_pixel(Point::new(gx + col as i16, gy + row), color(c), a as u8);
-                }
-            }
+fn text_alpha(cv: &mut dyn Canvas, face: Face, s: &str, x: i16, y: i16, c: Rgb, alpha: u8) {
+    let font = face.font();
+    font.with_glyph_data(|data| {
+        let mut x = x;
+        let mut prev: Option<char> = None;
+        for ch in s.chars() {
+            x += prev.map_or(0, |p| font.get_kerning(p, ch).into());
+            let glyph = data.get_glyph(ch);
+            let bitmap = glyph.bitmap();
+            let at = Point::new(x + glyph.bearing_x, y - glyph.bearing_y);
+            let view = BitmapView::new(&bitmap).with_fg(color(c)).with_alpha(alpha);
+            cv.blend_bitmap(Rect::from_top_left_and_size(at, bitmap.size()), view);
+            x += glyph.adv;
+            prev = Some(ch);
         }
-        pen += ART[g + 4] as i32;
-    }
+    });
 }
 
 /// Centred on `x`, with a soft shadow, for text straight on the wallpaper
 pub fn text_lit(cv: &mut dyn Canvas, face: Face, s: &str, x: i16, y: i16, c: Rgb) {
     let left = x - text_width(face, s) / 2;
-    for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1), (0, 2)] {
+    for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 2)] {
         text_alpha(cv, face, s, left + dx, y + dy, BLACK, 90);
     }
     text(cv, face, s, left, y, c);
 }
 
-pub fn text_centered(cv: &mut dyn Canvas, face: Face, s: &str, x: i16, y: i16, c: Rgb) {
-    text(cv, face, s, x - text_width(face, s) / 2, y, c);
-}
-
 /// `s`, or as much of its start as fits `width`
 pub fn fit(face: Face, s: &str, width: i16) -> &str {
-    let mut end = s.len();
-    while text_width(face, &s[..end]) > width {
-        end = s[..end].char_indices().next_back().map_or(0, |(i, _)| i);
-    }
-    s[..end].trim_end()
+    face.font().longest_prefix_break_words(width, s)
 }

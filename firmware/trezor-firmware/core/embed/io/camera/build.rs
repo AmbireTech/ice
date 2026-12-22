@@ -15,7 +15,8 @@ pub fn def_module(lib: &mut CLibrary) -> Result<()> {
         bail_unsupported!();
     }
 
-    if cfg!(not(feature = "kernel_mode")) {
+    // the emulator is the kernel and the app in one
+    if cfg!(any(not(feature = "kernel_mode"), feature = "emulator")) {
         // The signer's requests are version 7 to 11; up to 13 the grid has
         // the same alignment patterns and the decoder's state stays the size
         // quirc's was

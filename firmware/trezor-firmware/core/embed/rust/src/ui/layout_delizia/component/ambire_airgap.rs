@@ -16,11 +16,12 @@
 
 use sys::time::Instant;
 
-use super::super::fonts;
+use super::super::{fonts, theme};
 use super::ambire_camera::{
     push_code, push_plan, push_trunc, settings, zoom_name, CameraTest, GrayPreview, Scanned,
     Scanner, VIEW,
 };
+use super::ambire_skin;
 use super::ambire_ur::{self, Assembler, Status};
 use crate::micropython::{Error, Obj};
 use crate::strutil::TString;
@@ -49,8 +50,8 @@ impl ambire_ur::Hasher for FirmwareHasher {
 }
 
 const GREEN: Color = Color::rgb(0xd7, 0xff, 0x00);
-const GREY: Color = Color::rgb(0xa0, 0xa0, 0xa0);
-const DARK_GREY: Color = Color::rgb(0x30, 0x30, 0x30);
+const GREY: Color = theme::GREY;
+const DARK_GREY: Color = theme::GREY_DARK;
 
 const EXIT_SIZE: i16 = 48;
 const MARGIN: i16 = 8;
@@ -60,19 +61,6 @@ const TEXT_MAX: usize = 2048;
 const ACCEPTED_SHOW_MS: u32 = 400;
 /// The UR pool asked for beyond its minimum: room for more mixed parts
 const POOL_WANT: usize = 8 * 1024;
-
-/// Draws the exit corner (an "x" in a box), as the camera test does
-fn render_exit<'s>(target: &mut impl Renderer<'s>) {
-    shape::Bar::new(Rect::new(Point::new(6, 6), Point::new(EXIT_SIZE - 6, EXIT_SIZE - 6)))
-        .with_bg(Color::black())
-        .with_fg(GREEN)
-        .with_thickness(2)
-        .render(target);
-    shape::Text::new(Point::new(EXIT_SIZE / 2, EXIT_SIZE / 2 + 7), "x", fonts::FONT_DEMIBOLD)
-        .with_align(Alignment::Center)
-        .with_fg(GREEN)
-        .render(target);
-}
 
 fn in_exit(p: Point) -> bool {
     p.x < EXIT_SIZE && p.y < EXIT_SIZE
@@ -264,7 +252,7 @@ impl AirgapScan {
         let text = match self.phase {
             Phase::Starting => "Starting the camera...",
             _ if all > 1 => "Receiving the request...",
-            _ => "Scan the request in the app",
+            _ => "Scan the QR in the app",
         };
         (text, have, all)
     }
@@ -328,7 +316,7 @@ impl Component for AirgapScan {
         if self.accepted_at.is_some() {
             shape::Bar::new(view).with_fg(GREEN).with_thickness(3).render(target);
         }
-        render_exit(target);
+        ambire_skin::exit_key(target, EXIT_SIZE);
 
         let (line, have, all) = self.status();
         shape::Text::new(Point::new(MARGIN, VIEW + 24), line, fonts::FONT_SUB)
@@ -349,9 +337,9 @@ impl Component for AirgapScan {
         }
 
         let hint = match self.zoom {
-            0 => "Tap the picture to zoom (wide)",
-            1 => "Tap the picture to zoom (middle)",
-            _ => "Tap the picture to zoom (close)",
+            0 => "Tap to zoom (wide)",
+            1 => "Tap to zoom (middle)",
+            _ => "Tap to zoom (close)",
         };
         shape::Text::new(Point::new(MARGIN, VIEW + 60), hint, fonts::FONT_SUB)
             .with_fg(GREY)
@@ -415,8 +403,8 @@ impl crate::trace::Trace for AirgapScan {
 
 /// Longest text the QR component holds (version 10, alphanumeric)
 const QR_TEXT_MAX: usize = 311;
-const QR_TOP: i16 = 32;
-const DONE_TOP: i16 = HEIGHT - 44;
+const QR_TOP: i16 = 46;
+const DONE_TOP: i16 = HEIGHT - 32;
 
 pub struct AirgapQr {
     title: TString<'static>,
@@ -450,7 +438,8 @@ impl Component for AirgapQr {
 
     fn event(&mut self, _ctx: &mut EventCtx, event: Event) -> Option<Self::Msg> {
         match event {
-            Event::Touch(TouchEvent::TouchEnd(p)) if p.y >= DONE_TOP => Some(()),
+            // from a little above the bar: it is only a finger high
+            Event::Touch(TouchEvent::TouchEnd(p)) if p.y >= DONE_TOP - 12 => Some(()),
             _ => None,
         }
     }
@@ -459,18 +448,17 @@ impl Component for AirgapQr {
         shape::Bar::new(Rect::new(Point::zero(), Point::new(WIDTH, HEIGHT)))
             .with_bg(Color::black())
             .render(target);
+        ambire_skin::title_bar(target, 44);
         self.title.map(|t| {
-            shape::Text::new(Point::new(WIDTH / 2, 24), t, fonts::FONT_DEMIBOLD)
-                .with_align(Alignment::Center)
+            shape::Text::new(Point::new(7, 27), t, fonts::FONT_DEMIBOLD)
                 .with_fg(Color::white())
                 .render(target);
         });
         self.qr.render(target);
-        let done = Rect::new(Point::new(MARGIN, DONE_TOP + 4), Point::new(WIDTH - MARGIN, HEIGHT - 4));
-        shape::Bar::new(done).with_bg(DARK_GREY).with_radius(8).render(target);
-        shape::Text::new(done.center() + Offset::y(7), "Done", fonts::FONT_DEMIBOLD)
+        ambire_skin::action_bar(target, DONE_TOP);
+        shape::Text::new(Point::new(WIDTH / 2, HEIGHT - 9), "Done", fonts::FONT_SUB)
             .with_align(Alignment::Center)
-            .with_fg(GREEN)
+            .with_fg(theme::GREY_EXTRA_LIGHT)
             .render(target);
     }
 }

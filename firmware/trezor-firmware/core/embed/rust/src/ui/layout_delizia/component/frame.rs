@@ -377,7 +377,9 @@ fn frame_place(
 
     let mut content_area = if let Some(header) = header.as_mut() {
         let header_height = header.place(bounds).height().max(TITLE_HEIGHT);
-        bounds.inset(Insets::top(header_height + theme::SPACING + margin))
+        // Ambire boards: a gap below the title's bar
+        let gap = if cfg!(feature = "ambire_branding") { 4 } else { 0 };
+        bounds.inset(Insets::top(header_height + theme::SPACING + gap + margin))
     } else {
         bounds
     };
@@ -389,7 +391,7 @@ fn frame_place(
         footer.place(footer_area);
         content_area = remaining.inset(Insets::bottom(margin));
     }
-    content_area
+    content_area.inset(Insets::sides(theme::PAGE_SIDE))
 }
 
 #[cfg(feature = "micropython")]

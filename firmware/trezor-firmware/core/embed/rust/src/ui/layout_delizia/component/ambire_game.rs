@@ -12,7 +12,7 @@
 use sys::time::Instant;
 
 use super::super::fonts;
-use super::theme;
+use super::{ambire_skin, theme};
 use crate::ui::component::{Event, EventCtx};
 use crate::ui::constant::{HEIGHT, WIDTH};
 use crate::ui::display::Color;
@@ -426,28 +426,18 @@ impl Game {
             .render(target);
 
         // bottom bar
-        shape::Bar::new(Rect::new(Point::new(0, VIEW_H), Point::new(WIDTH, HEIGHT)))
-            .with_bg(Color::rgb(0, 0, 0))
-            .render(target);
+        ambire_skin::action_bar(target, VIEW_H);
         let bar_text = if self.won_at.is_some() {
-            "YOU ESCAPED"
+            "You escaped!"
         } else {
             "turn  |  walk  |  turn"
         };
         shape::Text::new(Point::new(WIDTH / 2, HEIGHT - 12), bar_text, fonts::FONT_SUB)
             .with_align(Alignment::Center)
-            .with_fg(Color::rgb(GREEN.0, GREEN.1, GREEN.2))
+            .with_fg(theme::GREY_EXTRA_LIGHT)
             .render(target);
 
         // exit corner
-        shape::Bar::new(Rect::new(Point::new(6, 6), Point::new(EXIT_SIZE - 6, EXIT_SIZE - 6)))
-            .with_bg(Color::rgb(0, 0, 0))
-            .with_fg(Color::rgb(GREEN.0, GREEN.1, GREEN.2))
-            .with_thickness(2)
-            .render(target);
-        shape::Text::new(Point::new(EXIT_SIZE / 2, EXIT_SIZE / 2 + 7), "x", fonts::FONT_DEMIBOLD)
-            .with_align(Alignment::Center)
-            .with_fg(Color::rgb(GREEN.0, GREEN.1, GREEN.2))
-            .render(target);
+        ambire_skin::exit_key(target, EXIT_SIZE);
     }
 }

@@ -21,18 +21,51 @@ pub const WHITE: Color = Color::rgb(0xFF, 0xFF, 0xFF);
 pub const BLACK: Color = Color::rgb(0, 0, 0);
 pub const FG: Color = WHITE; // Default foreground (text & icon) color.
 pub const BG: Color = BLACK; // Default background color.
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREY_EXTRA_DARK: Color = Color::rgb(0x16, 0x1F, 0x24);
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREY_DARK: Color = Color::rgb(0x46, 0x48, 0x4A);
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREY: Color = Color::rgb(0x8B, 0x8F, 0x93); // secondary text, subtitle, instructions
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREY_LIGHT: Color = Color::rgb(0xC7, 0xCD, 0xD3); // content
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREY_EXTRA_LIGHT: Color = Color::rgb(0xF0, 0xF0, 0xF0); // primary text, header
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREEN_DARK: Color = Color::rgb(0x06, 0x1E, 0x19);
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREEN: Color = Color::rgb(0x08, 0x74, 0x48);
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREEN_LIGHT: Color = Color::rgb(0x0B, 0xA5, 0x67);
+#[cfg(not(feature = "ambire_branding"))]
 pub const GREEN_LIME: Color = Color::rgb(0x9B, 0xE8, 0x87);
+#[cfg(not(feature = "ambire_branding"))]
 pub const ORANGE_DARK: Color = Color::rgb(0x18, 0x0C, 0x0A);
+#[cfg(not(feature = "ambire_branding"))]
 pub const ORANGE_DIMMED: Color = Color::rgb(0x9E, 0x57, 0x42);
+#[cfg(not(feature = "ambire_branding"))]
 pub const ORANGE_LIGHT: Color = Color::rgb(0xFF, 0x8D, 0x6A); // cancel button
+
+// Ambire boards: the same roles in the home screen's colours (ambire_skin.rs)
+#[cfg(feature = "ambire_branding")]
+mod ambire_palette {
+    use crate::ui::display::Color;
+
+    pub const GREY_EXTRA_DARK: Color = Color::rgb(0x1a, 0x1c, 0x28);
+    pub const GREY_DARK: Color = Color::rgb(0x4c, 0x50, 0x66);
+    pub const GREY: Color = Color::rgb(0x92, 0x9c, 0xba);
+    pub const GREY_LIGHT: Color = Color::rgb(0xcc, 0xd2, 0xe4);
+    pub const GREY_EXTRA_LIGHT: Color = Color::rgb(0xee, 0xf1, 0xfa);
+    pub const GREEN_DARK: Color = Color::rgb(0x22, 0x2a, 0x00);
+    pub const GREEN: Color = Color::rgb(0x7c, 0x94, 0x00);
+    pub const GREEN_LIGHT: Color = Color::rgb(0xb2, 0xd4, 0x00);
+    pub const GREEN_LIME: Color = Color::rgb(0xd7, 0xff, 0x00);
+    pub const ORANGE_DARK: Color = Color::rgb(0x30, 0x0c, 0x12);
+    pub const ORANGE_DIMMED: Color = Color::rgb(0xa8, 0x38, 0x40);
+    pub const ORANGE_LIGHT: Color = Color::rgb(0xff, 0x6c, 0x68);
+}
+#[cfg(feature = "ambire_branding")]
+pub use ambire_palette::*;
 
 pub const FATAL_ERROR_COLOR: Color = Color::rgb(0xE7, 0x0E, 0x0E);
 pub const FATAL_ERROR_HIGHLIGHT_COLOR: Color = Color::rgb(0xFF, 0x41, 0x41);
@@ -786,10 +819,12 @@ pub const TEXT_MONO_GREY_LIGHT: TextStyle = TextStyle {
     text_color: GREY_LIGHT,
     ..TEXT_MONO_DATA
 };
+/// Ambire boards: four chunks to a line still, inside the page's margins
+const ADDRESS_CHUNK_GAP: i16 = if cfg!(feature = "ambire_branding") { 7 } else { 10 };
 /// Makes sure that the displayed text (usually address) will get divided into
 /// smaller chunks.
 pub const TEXT_MONO_ADDRESS_CHUNKS: TextStyle = TEXT_MONO_DATA
-    .with_chunks(Chunks::new(4, 10).with_max_rows(4))
+    .with_chunks(Chunks::new(4, ADDRESS_CHUNK_GAP).with_max_rows(4))
     .with_line_spacing(4);
 
 // TODO: remove TextStyles below when ui-t3t1 done
@@ -818,6 +853,8 @@ pub const TEXT_CHECKLIST_DONE: TextStyle = TextStyle::new(fonts::FONT_SUB, GREY,
 pub const SPACING: i16 = 2;
 
 pub const TITLE_HEIGHT: i16 = 42;
+/// Ambire boards: the margin at the sides of a page and its title
+pub const PAGE_SIDE: i16 = if cfg!(feature = "ambire_branding") { 5 } else { 0 };
 pub const CONTENT_BORDER: i16 = 0;
 pub const BUTTON_HEIGHT: i16 = 62;
 pub const BUTTON_WIDTH: i16 = 78;

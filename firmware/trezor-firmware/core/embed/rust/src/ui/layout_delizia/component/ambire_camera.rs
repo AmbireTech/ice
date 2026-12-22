@@ -54,7 +54,7 @@ const GREEN: Color = Color::rgb(0xd7, 0xff, 0x00);
 const PURPLE: Color = Color::rgb(0xaf, 0x50, 0xff);
 const RED: Color = Color::rgb(0xff, 0x40, 0x40);
 const GREY: Color = Color::rgb(0xa0, 0xa0, 0xa0);
-const DARK_GREY: Color = Color::rgb(0x30, 0x30, 0x30);
+const DARK_GREY: Color = super::theme::GREY_DARK;
 
 type Line = String<64>;
 
@@ -1170,20 +1170,7 @@ impl CameraTest {
                 .render(target);
         }
 
-        // Exit corner
-        shape::Bar::new(Rect::new(Point::new(6, 6), Point::new(EXIT_SIZE - 6, EXIT_SIZE - 6)))
-            .with_bg(Color::black())
-            .with_fg(GREEN)
-            .with_thickness(2)
-            .render(target);
-        shape::Text::new(
-            Point::new(EXIT_SIZE / 2, EXIT_SIZE / 2 + 7),
-            "x",
-            fonts::FONT_DEMIBOLD,
-        )
-        .with_align(Alignment::Center)
-        .with_fg(GREEN)
-        .render(target);
+        super::ambire_skin::exit_key(target, EXIT_SIZE);
 
         if self.phase == Phase::Failed {
             // A failed start uses the screen below the corner

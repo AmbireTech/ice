@@ -44,17 +44,23 @@ impl Component for Progress {
     type Msg = Never;
 
     fn place(&mut self, _bounds: Rect) -> Rect {
+        let page = Self::AREA.inset(Insets::new(
+            2 * theme::PAGE_SIDE,
+            theme::PAGE_SIDE,
+            2 * theme::PAGE_SIDE,
+            theme::PAGE_SIDE,
+        ));
         // Give the title as much height as it needs, up to two lines: the
         // `Label` wraps the text onto the second line if it does not fit on
         // one.
         let title_font = theme::label_progress().text_font;
         let title_height = self
             .title
-            .text_height(Self::AREA.width())
+            .text_height(page.width())
             // Keep the one-line strip exactly as tall as before.
             .max(self.title.max_size().y)
             .min(title_font.text_max_height() + title_font.line_height());
-        let (title, rest) = Self::AREA.split_top(title_height);
+        let (title, rest) = page.split_top(title_height);
         // Compute the height the description actually needs, taking possible
         // line wrapping of long translations into account.
         let description_height = self.description.content().map(|t| {
@@ -90,6 +96,10 @@ impl Component for Progress {
     }
 
     fn render<'s>(&'s self, target: &mut impl Renderer<'s>) {
+        #[cfg(feature = "ambire_branding")]
+        if !self.title.text().is_empty() {
+            super::ambire_skin::title_bar(target, self.title.area().y1.max(40) + 4);
+        }
         self.title.render(target);
 
         let center = constant::screen().center() + Offset::y(self.loader_y_offset);

@@ -230,7 +230,21 @@ impl Component for Header {
         } else {
             bounds
         }
-        .inset(Insets::sides(theme::SPACING));
+        .inset(Insets::sides(theme::SPACING + theme::PAGE_SIDE));
+        // Ambire boards: as much room as before next to a button, so the same
+        // titles fit on a line; title and subtitle in the middle of the bar
+        #[cfg(feature = "ambire_branding")]
+        let header_area = if self.button.is_some() {
+            header_area.outset(Insets::right(2 * theme::PAGE_SIDE))
+        } else {
+            header_area
+        };
+        #[cfg(feature = "ambire_branding")]
+        let header_area = if self.subtitle.is_some() {
+            header_area.inset(Insets::top(3))
+        } else {
+            header_area
+        };
 
         if self.subtitle.is_some() {
             let title_area = self.title.place(header_area);
@@ -250,6 +264,10 @@ impl Component for Header {
                 // just one line => center it
                 self.title
                     .place(title_area.translate(Offset::y(title_area.height() / 2)));
+            } else if cfg!(feature = "ambire_branding") {
+                // the bar grows with the title
+                self.area = title_area;
+                self.title.place(title_area.translate(Offset::y(1)));
             } else {
                 self.title
                     .place(title_area.translate(Offset::y(-theme::SPACING)));
@@ -285,6 +303,9 @@ impl Component for Header {
     }
 
     fn render<'s>(&'s self, target: &mut impl Renderer<'s>) {
+        #[cfg(feature = "ambire_branding")]
+        super::ambire_skin::title_bar(target, self.area.height().max(TITLE_HEIGHT) + theme::SPACING);
+
         let offset = if let Some(anim) = &self.anim {
             Offset::x(anim.get_title_offset(anim.eval()))
         } else {
@@ -292,6 +313,13 @@ impl Component for Header {
         };
 
         self.button.render(target);
+
+        // a title whose subtitle is empty sits in the middle of the bar
+        #[cfg(feature = "ambire_branding")]
+        let offset = match &self.subtitle {
+            Some(s) if s.text().is_empty() => offset + Offset::y(7),
+            _ => offset,
+        };
 
         target.in_clip(self.title.area().split_left(offset.x).0, &|target| {
             if let Some(icon) = self.icon {

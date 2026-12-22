@@ -38,7 +38,7 @@ impl Button {
     /// Offsets the baseline of the button text
     /// -x/+x => left/right
     /// -y/+y => up/down
-    pub const BASELINE_OFFSET: Offset = Offset::new(2, 6);
+    pub const BASELINE_OFFSET: Offset = Offset::new(2 + 2 * theme::PAGE_SIDE, 6);
 
     pub const fn new(content: ButtonContent) -> Self {
         Self {
@@ -145,6 +145,11 @@ impl Button {
         )
     }
 
+    #[cfg(feature = "ambire_branding")]
+    pub fn is_pressed(&self) -> bool {
+        matches!(self.state, State::Pressed)
+    }
+
     pub fn is_disabled(&self) -> bool {
         matches!(self.state, State::Disabled)
     }
@@ -200,6 +205,9 @@ impl Button {
                 .with_alpha(alpha)
                 .render(target);
         } else {
+            #[cfg(feature = "ambire_branding")]
+            super::ambire_skin::key(target, self.area, style.button_color, alpha);
+            #[cfg(not(feature = "ambire_branding"))]
             shape::Bar::new(self.area)
                 .with_bg(style.button_color)
                 .with_fg(style.button_color)
@@ -419,9 +427,9 @@ pub struct IconText {
 }
 
 impl IconText {
-    const ICON_SPACE: i16 = 46;
+    const ICON_SPACE: i16 = 46 - theme::PAGE_SIDE;
     const ICON_MARGIN: i16 = 4;
-    const TEXT_MARGIN: i16 = 6;
+    const TEXT_MARGIN: i16 = 6 - theme::PAGE_SIDE;
 
     pub fn new(text: impl Into<TString<'static>>, icon: Icon) -> Self {
         Self {

@@ -204,7 +204,7 @@ void secret_bhk_regenerate(void) {}
 #if defined(TREZOR_PRODTEST)
 #define MCU_DEVICE_CERT {0}
 #define MCU_DEVICE_CERT_SIZE 0
-#elif defined(TREZOR_MODEL_T3W1)
+#elif defined(TREZOR_MODEL_T3W1) || defined(TREZOR_MODEL_T3T2)
 #include "certs/T3W1.h"
 #else
 #error "MCU attestation is only supported for T3W1 model."

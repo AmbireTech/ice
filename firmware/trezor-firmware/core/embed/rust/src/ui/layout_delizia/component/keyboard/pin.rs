@@ -27,8 +27,8 @@ const MAX_LENGTH: usize = 50;
 const MAX_SHOWN_LEN: usize = 18;
 const DIGIT_COUNT: usize = 10; // 0..10
 
-const HEADER_PADDING_TOP: i16 = 4;
-const HEADER_PADDING_SIDE: i16 = 2;
+const HEADER_PADDING_TOP: i16 = 4 + theme::PAGE_SIDE;
+const HEADER_PADDING_SIDE: i16 = 2 + theme::PAGE_SIDE;
 const HEADER_PADDING_BOTTOM: i16 = 4;
 
 const HEADER_PADDING: Insets = Insets::new(
@@ -568,6 +568,18 @@ impl Component for PinKeyboard {
             self.erase_btn.render_with_alpha(target, erase_alpha);
         }
 
+        // Ambire boards: the title's bar, over the digits' background
+        #[cfg(feature = "ambire_branding")]
+        {
+            if !self.textbox.is_empty() {
+                // midway between the bar and the keys
+                target.with_origin(Offset::y(theme::TITLE_HEIGHT / 2 - 3), &|target| {
+                    self.textbox.render(target);
+                });
+            }
+            super::super::ambire_skin::title_bar(target, theme::TITLE_HEIGHT);
+        }
+
         if self.textbox.is_empty() {
             if let Some(ref w) = self.major_warning {
                 w.render(target);
@@ -578,7 +590,7 @@ impl Component for PinKeyboard {
             if self.show_cancel {
                 self.cancel_btn.render_with_alpha(target, erase_alpha);
             }
-        } else {
+        } else if cfg!(not(feature = "ambire_branding")) {
             self.textbox.render(target);
         }
 

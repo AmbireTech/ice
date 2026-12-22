@@ -101,8 +101,10 @@ Ambire internals into GridCore's.
 - Build with `firmware/docker-build.sh` (host has no ARM toolchain). Both it and
   the sync resolve physical paths: this checkout is reachable as
   `~/linux/ivo/storage/...` and `~/storage/...`, and git reports the latter.
-- The upstream T3T2 emulator did not build at `5fdc180` (devkit too): no UI
-  preview until Trezor fixes it.
+- Look at every UI change before flashing: `firmware/tests/screens/run.sh` pictures all
+  screens in the emulator (our board `ambire_emu`) and checks the home screen's navigation.
+- One look for all screens (owner, 2026-12-22): explanations are full pages, never
+  windows or dialogs; shared drawing is in `ambire_skin.rs`, colours in the theme.
 - Bring-up, flashing and crash analysis over SWD: `firmware/swd.py` (info, trustzone,
   flash, state, gdb). On a bootloader red screen the error is in bootargs RAM, and
   `state` decodes it: the display need not work.

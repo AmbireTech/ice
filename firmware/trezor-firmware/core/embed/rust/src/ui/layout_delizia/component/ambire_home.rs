@@ -17,6 +17,7 @@ use without_alloc::alloc::LocalAllocLeakExt;
 #[cfg(feature = "ambire_game")]
 use super::ambire_game::Game;
 pub use super::ambire_night::paint_wallpaper;
+use super::ambire_skin;
 use super::ambire_night::{self as night, Face, Icon, Rgb, AMBER, HEAT, INK, SKY, VOLT};
 use crate::storage;
 use crate::strutil::TString;
@@ -54,7 +55,6 @@ const REPEAT_MS: u32 = 140;
 /// A centre press longer than this selects nothing: it is on its way to the
 /// 3 s power-off
 const SELECT_MAX_MS: u32 = 900;
-const OVERLAY_MS: u32 = 2200;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Key {
@@ -149,6 +149,49 @@ enum Screen {
     Snake,
     #[cfg(feature = "ambire_game")]
     Maze,
+}
+
+/// A page that explains something; any key or a tap goes back
+#[derive(Clone, Copy, PartialEq)]
+enum Page {
+    /// How to connect the wallet
+    Connect,
+    /// This link is off: slide the switch. Leaves by itself when that is done
+    LinkOff(Tile),
+    /// What the switch does
+    Switch,
+    NoPin,
+    NotSaved,
+    #[cfg(not(feature = "ambire_game"))]
+    NoMaze,
+}
+
+impl Page {
+    fn title(self) -> &'static str {
+        match self {
+            Page::Connect => "Connect",
+            Page::LinkOff(tile) => tile.name(),
+            Page::Switch => "Side switch",
+            Page::NoPin => "Lock",
+            Page::NotSaved => "Not saved",
+            #[cfg(not(feature = "ambire_game"))]
+            Page::NoMaze => "Maze",
+        }
+    }
+
+    fn lines(self, airgapped: bool) -> [&'static str; 3] {
+        match self {
+            Page::Connect => ["Open the Ambire app", "and connect by USB", "or Bluetooth."],
+            Page::LinkOff(Tile::Air) => ["Slide the side switch", "to AIR to sign with", "QR codes."],
+            Page::LinkOff(_) => ["Slide the side switch", "off AIR to use USB", "and Bluetooth."],
+            Page::Switch if airgapped => ["USB and Bluetooth", "are cut off. Only QR", "codes go in and out."],
+            Page::Switch => ["USB and Bluetooth", "are on. Slide to AIR", "to cut them off."],
+            Page::NoPin => ["Set a PIN first.", "Without one, the", "device cannot lock."],
+            Page::NotSaved => ["The setting could", "not be saved.", "Please try again."],
+            #[cfg(not(feature = "ambire_game"))]
+            Page::NoMaze => ["The maze is not in", "this version.", ""],
+        }
+    }
 }
 
 struct ListItem {
@@ -331,6 +374,9 @@ impl Snake {
 const TILE_W: i16 = 72;
 const TILE_H: i16 = 80;
 
+/// The title bar of a page ends here, as on Trezor's
+const PAGE_TITLE: i16 = 44;
+
 fn tile_pos(i: usize) -> Point {
     Point::new(6 + (i % 3) as i16 * 78, 30 + (i / 3) as i16 * 88)
 }
@@ -345,7 +391,7 @@ fn row_rect(i: usize) -> Rect {
 }
 
 fn paint_soft_key(cv: &mut dyn Canvas, s: &str) {
-    night::text_lit(cv, Face::Bold, s, 120, 311, INK);
+    night::text_lit(cv, Face::Text, s, 120, 312, INK);
 }
 
 /// The label band: the selected item's name, a coloured line under it
@@ -366,8 +412,7 @@ pub struct Home {
     screen: Screen,
     sel: usize,
     list_sel: usize,
-    /// A dialog: title, line, since when
-    overlay: Option<(&'static str, &'static str, Instant)>,
+    page: Option<Page>,
     airgapped: bool,
     label: TString<'static>,
     notification: Option<Notification>,
@@ -400,7 +445,7 @@ impl Home {
             screen: Screen::Grid,
             sel: 1,
             list_sel: 0,
-            overlay: None,
+            page: None,
             airgapped: Self::read_airgap(),
             label,
             notification,
@@ -432,15 +477,15 @@ impl Home {
         return false;
     }
 
-    fn show(&mut self, ctx: &mut EventCtx, title: &'static str, sub: &'static str) {
-        self.overlay = Some((title, sub, Instant::now()));
+    fn show(&mut self, ctx: &mut EventCtx, page: Page) {
+        self.page = Some(page);
         ctx.request_paint();
     }
 
     fn go(&mut self, ctx: &mut EventCtx, screen: Screen) {
         self.screen = screen;
         self.list_sel = 0;
-        self.overlay = None;
+        self.page = None;
         ctx.request_paint();
     }
 
@@ -484,13 +529,11 @@ impl Home {
         let airgapped = Self::read_airgap();
         if airgapped != self.airgapped {
             self.airgapped = airgapped;
-            ctx.request_paint();
-        }
-        if let Some((_, _, at)) = self.overlay {
-            if now.saturating_duration_since(at).to_millis() > OVERLAY_MS {
-                self.overlay = None;
-                ctx.request_paint();
+            if let Some(Page::LinkOff(_)) = self.page {
+                // done as the page asked: the link is on
+                self.page = None;
             }
+            ctx.request_paint();
         }
 
         let contacts = joystick::read() & joystick::CONTACTS;
@@ -549,8 +592,7 @@ impl Home {
     }
 
     fn key(&mut self, ctx: &mut EventCtx, key: Key) -> Option<HomeAction> {
-        if self.overlay.is_some() && self.screen != Screen::Snake {
-            self.overlay = None;
+        if self.page.take().is_some() {
             ctx.request_paint();
             return None;
         }
@@ -629,16 +671,13 @@ impl Home {
             return Some(HomeAction::Unlock);
         }
         match (tile, tile.link(self.airgapped)) {
-            (_, Some(false)) if self.airgapped => {
-                self.show(ctx, "Air-gapped", "Slide the switch off AIR")
-            }
-            (_, Some(false)) => self.show(ctx, "Connected", "Slide the switch to AIR"),
-            (Tile::Wallet, _) => self.show(ctx, "Wallet", "Open Ambire, USB or BT"),
+            (_, Some(false)) => self.show(ctx, Page::LinkOff(tile)),
+            (Tile::Wallet, _) => self.show(ctx, Page::Connect),
             (Tile::Bluetooth, _) => return Some(HomeAction::Bluetooth),
             (Tile::Air, _) => return Some(HomeAction::Airgap),
             (Tile::Games, _) => self.go(ctx, Screen::Games),
             (Tile::Settings, _) => self.go(ctx, Screen::Settings),
-            (Tile::Switch, _) => self.show(ctx, "Side switch", "AIR cuts USB and BT"),
+            (Tile::Switch, _) => self.show(ctx, Page::Switch),
         }
         None
     }
@@ -651,20 +690,20 @@ impl Home {
                 self.maze.start(ctx);
             }
             #[cfg(not(feature = "ambire_game"))]
-            (Screen::Games, 0) => self.show(ctx, "Maze", "Not in this build"),
+            (Screen::Games, 0) => self.show(ctx, Page::NoMaze),
             (Screen::Games, 1) => {
                 self.go(ctx, Screen::Snake);
                 self.snake.start();
             }
             // without a PIN the firmware cannot lock, and would just come back
-            (Screen::Settings, 0) if !self.lockable => self.show(ctx, "No PIN set", "Set a PIN to lock"),
+            (Screen::Settings, 0) if !self.lockable => self.show(ctx, Page::NoPin),
             (Screen::Settings, 0) => return Some(HomeAction::Lock),
             (Screen::Settings, 1) => match storage::set_pin_scramble(!self.pin_scramble) {
                 Ok(()) => {
                     self.pin_scramble = !self.pin_scramble;
                     ctx.request_paint();
                 }
-                Err(_) => self.show(ctx, "Not saved", "Setting unchanged"),
+                Err(_) => self.show(ctx, Page::NotSaved),
             },
             (Screen::Games, _) => {
                 self.go(ctx, Screen::Grid);
@@ -679,7 +718,7 @@ impl Home {
     }
 
     fn tap(&mut self, ctx: &mut EventCtx, p: Point) -> Option<HomeAction> {
-        if self.overlay.is_some() && self.screen != Screen::Snake {
+        if self.page.is_some() {
             return self.key(ctx, Key::Select);
         }
         match self.screen {
@@ -740,6 +779,10 @@ impl Home {
     }
 
     fn paint(&self, cv: &mut dyn Canvas) {
+        if let Some(page) = self.page {
+            self.paint_page(cv, page);
+            return;
+        }
         match self.screen {
             #[cfg(feature = "ambire_game")]
             Screen::Maze => return,
@@ -748,14 +791,36 @@ impl Home {
             Screen::Settings => self.paint_settings(cv),
             Screen::Snake => self.paint_snake(cv),
         }
-        if let Some((title, sub, _)) = self.overlay {
-            let icon = match (self.screen, self.list_sel) {
-                (Screen::Grid, _) => TILES[self.sel].icon(),
-                (Screen::Games, _) => Some(Icon::Maze),
-                _ => Some(Icon::Settings),
-            };
-            night::dialog(cv, icon, title, sub);
+    }
+
+    /// Laid out like Trezor's pages: title, content, what a press does
+    fn paint_page(&self, cv: &mut dyn Canvas, page: Page) {
+        ambire_skin::paint_bars(cv, PAGE_TITLE, night::BAR_BOTTOM);
+        night::text(cv, Face::Name, page.title(), 7, 27, INK);
+        let icon = match page {
+            Page::LinkOff(_) | Page::Switch => None,
+            Page::Connect => Some(Icon::Wallet),
+            Page::NoPin | Page::NotSaved => Some(Icon::Settings),
+            #[cfg(not(feature = "ambire_game"))]
+            Page::NoMaze => Some(Icon::Maze),
+        };
+        if let Some(icon) = icon {
+            night::draw_icon(cv, icon, 120, 108, 1, 255);
+            if page == Page::NoPin {
+                night::draw_icon(cv, Icon::Lock, 142, 128, 1, 255);
+            }
+        } else {
+            // the switch as it is now, and where to slide it
+            night::switch(cv, 60, 70, 120, 44, self.airgapped);
+            night::chevrons(cv, if self.airgapped { 98 } else { 142 }, 92, !self.airgapped);
+            for (icon, x, live) in [(Icon::Bluetooth, 82, !self.airgapped), (Icon::Air, 158, self.airgapped)] {
+                night::draw_icon(cv, icon, x, 136, 2, if live { 255 } else { 110 });
+            }
         }
+        for (i, line) in page.lines(self.airgapped).into_iter().enumerate() {
+            night::text_lit(cv, Face::Name, line, 120, 192 + 26 * i as i16, INK);
+        }
+        paint_soft_key(cv, "Back");
     }
 
     /// The live link's icon; the screen's title, or on the home screen the
@@ -764,7 +829,7 @@ impl Home {
         let link = if self.airgapped { Icon::Air } else { Icon::Bluetooth };
         night::draw_icon(cv, link, 14, 11, 4, 255);
         let mut put = |s: &str, c: Rgb| {
-            night::text_lit(cv, Face::Bold, night::fit(Face::Bold, s, 188), 120, 16, c);
+            night::text_lit(cv, Face::Text, night::fit(Face::Text, s, 188), 120, 17, c);
         };
         match (title, &self.notification) {
             (Some(s), _) => put(s, INK),
@@ -791,7 +856,7 @@ impl Home {
                 night::draw_icon(cv, icon, at.x + 36, at.y + 36, 1, if off { 115 } else { 255 });
             } else {
                 // off AIR on the left, AIR on the right
-                night::switch(cv, at.x + 10, at.y + 18, self.airgapped);
+                night::switch(cv, at.x + 10, at.y + 18, 52, 20, self.airgapped);
                 for (icon, x, live) in
                     [(Icon::Bluetooth, 20, !self.airgapped), (Icon::Air, 52, self.airgapped)]
                 {
@@ -809,7 +874,7 @@ impl Home {
         let tile = TILES[self.sel];
         let link = tile.link(self.airgapped);
         if self.locked && tile.needs_pin() {
-            paint_name(cv, tile.name(), "Locked: select for the PIN", HEAT);
+            paint_name(cv, tile.name(), "Locked: PIN needed", HEAT);
             paint_soft_key(cv, "Unlock");
             return;
         }
@@ -860,19 +925,24 @@ impl Home {
     fn paint_snake(&self, cv: &mut dyn Canvas) {
         let mut buf = [0u8; 5];
         let score = number(self.snake.score, &mut buf);
-        night::text(cv, Face::Bold, "x  Snake", 8, 16, INK);
-        let x = 232 - night::text_width(Face::Bold, score);
-        night::text(cv, Face::Bold, score, x, 16, VOLT);
+        night::text(cv, Face::Text, "x  Snake", 8, 17, INK);
+        let x = 232 - night::text_width(Face::Text, score);
+        night::text(cv, Face::Text, score, x, 17, VOLT);
         self.snake.paint(cv);
         paint_soft_key(cv, if self.snake.over {
-            "Centre: again   Left: quit"
+            "Press: again   Left: quit"
         } else if self.snake.paused {
-            "Centre: play   Left: quit"
+            "Press: play   Left: quit"
         } else {
-            "Centre: pause"
+            "Press: pause"
         });
         if self.snake.over || self.snake.paused {
-            night::notice(cv, if self.snake.over { "Game over" } else { "Paused" });
+            // over the dimmed field
+            night::fill(cv, SNAKE_X, SNAKE_Y, SNAKE_COLS * 8, SNAKE_ROWS * 8, (0, 0, 0), 150);
+            let (title, c) = if self.snake.over { ("Game over", HEAT) } else { ("Paused", INK) };
+            night::text_lit(cv, Face::Name, title, 120, 142, c);
+            night::text_lit(cv, Face::Text, "Score", 120, 170, SKY);
+            night::text_lit(cv, Face::Name, score, 120, 196, VOLT);
         }
     }
 }

@@ -264,6 +264,10 @@ impl Component for VerticalMenu {
         target.with_translate(offset, &|target| {
             // render buttons separated by thin bars
             for (i, button) in (&self.buttons).into_iter().take(self.n_items).enumerate() {
+                #[cfg(feature = "ambire_branding")]
+                if !button.is_disabled() {
+                    super::ambire_skin::menu_row(target, button.area(), button.is_pressed());
+                }
                 button.render(target);
 
                 Bar::new(button.area())
@@ -272,7 +276,10 @@ impl Component for VerticalMenu {
                     .with_alpha(opacities[i])
                     .render(target);
 
-                if i + 1 < self.buttons.len().min(self.n_items) {
+                // Ambire boards: rows of glass, no lines between them
+                if !cfg!(feature = "ambire_branding")
+                    && i + 1 < self.buttons.len().min(self.n_items)
+                {
                     let area = button
                         .area()
                         .translate(Offset::y(MENU_BUTTON_HEIGHT))

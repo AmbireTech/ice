@@ -47,7 +47,13 @@ impl Footer {
     /// height of the component with instruction and additional content [px]
     pub const HEIGHT_DEFAULT: i16 = 37;
 
+    /// Ambire boards: the bar round the text, above and below it [px]
+    const BAR: (i16, i16) = if cfg!(feature = "ambire_branding") { (4, 6) } else { (0, 0) };
+
+    #[cfg(not(feature = "ambire_branding"))]
     const STYLE_INSTRUCTION: &'static TextStyle = &theme::TEXT_SUB_GREY;
+    #[cfg(feature = "ambire_branding")]
+    const STYLE_INSTRUCTION: &'static TextStyle = &theme::TEXT_SUB_GREY_LIGHT;
     const STYLE_DESCRIPTION: &'static TextStyle = &theme::TEXT_SUB_GREY_LIGHT;
 
     fn from_content(content: FooterContent) -> Self {
@@ -184,9 +190,9 @@ impl Component for Footer {
         self.virtual_button.place(button_area);
 
         assert!(bounds.height() == self.content.height());
-        self.area = bounds;
-        self.content.place(bounds);
-        self.area
+        self.area = bounds.inset(Insets::new(Self::BAR.0, 0, Self::BAR.1, 0));
+        self.content.place(self.area);
+        bounds
     }
 
     fn event(&mut self, ctx: &mut EventCtx, event: Event) -> Option<Self::Msg> {
@@ -228,13 +234,18 @@ impl Component for Footer {
 
         let offset = i16::lerp(0, 20, shift.eval(progress));
 
-        let mask = u8::lerp(0, 255, shift.eval(progress));
+        // Ambire boards: the bar stays, only its text moves
+        let covers = if cfg!(feature = "ambire_branding") { 0 } else { 255 };
+        let mask = u8::lerp(0, covers, shift.eval(progress));
 
         let offset = match self.dir {
             Direction::Up => Offset::y(-offset),
             Direction::Down => Offset::y(3 * offset),
             _ => Offset::zero(),
         };
+
+        #[cfg(feature = "ambire_branding")]
+        super::ambire_skin::action_bar(target, self.area.y0 - Self::BAR.0);
 
         target.with_origin(offset, &|target| {
             self.content.render(self.area, target);
@@ -270,11 +281,12 @@ impl crate::trace::Trace for Footer {
 
 impl FooterContent {
     fn height(&self) -> i16 {
-        if matches!(self, FooterContent::Instruction(_)) {
+        let text = if matches!(self, FooterContent::Instruction(_)) {
             Footer::HEIGHT_SIMPLE
         } else {
             Footer::HEIGHT_DEFAULT
-        }
+        };
+        text + Footer::BAR.0 + Footer::BAR.1
     }
 
     fn instruction_marquee(text: TString<'static>) -> Marquee {
