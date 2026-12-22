@@ -155,12 +155,6 @@ class _Call:
         return self._value.to_bytes(32, "big")
 
 
-def _short(address: str) -> str:
-    """One line of an address: only for the user's own (the account, the key).
-    An address to verify is always shown whole: a look-alike is cheap to make."""
-    return f"{address[:8]}...{address[-6:]}"
-
-
 def _walk(params: Any, path: Any, to: bytes) -> Any:
     """The value at a path of parameter indexes (and slices of bytes)"""
     if path == ContainerPath.To:
@@ -205,7 +199,6 @@ class Review:
         self.number = ""  # of the call being decoded
         self.overview: list[StrPropertyType] | None = None  # rows of the first page
         self.shown: bytes | None = None  # the account there, with its address
-        self.addresses: list[StrPropertyType] = []  # in full, behind its menu
         self.details: list[StrPropertyType] = []  # behind its menu
         self.fee: list[StrPropertyType] = []  # for the last page
         self.blind = False  # something could not be decoded
@@ -576,8 +569,7 @@ class Review:
     ) -> None:
         """The overview of an account's message, with the account in full"""
         contract = address_from_bytes(account, self.defs.network)
-        self.addresses.append((label, contract, None))
-        self.overview = [(label, _short(contract), _HEX)]
+        self.overview = [(label, contract, _HEX)]
         self.props(title, where, self.overview)
 
     async def show(self) -> None:
@@ -605,9 +597,7 @@ class Review:
             if len(page) == 3:
                 title, where, rows = page
                 if rows is self.overview and self.details:
-                    await _confirm_overview(
-                        title, where, rows, self.addresses, self.details
-                    )
+                    await _confirm_overview(title, where, rows, self.details)
                 else:
                     await confirm_properties("ambire_call", title, rows, where)
             elif isinstance(page[1], str):
@@ -622,7 +612,6 @@ async def _confirm_overview(
     title: str,
     where: str | None,
     rows: list[StrPropertyType],
-    addresses: list[StrPropertyType],
     details: list[StrPropertyType],
 ) -> None:
     import trezorui_api
@@ -631,11 +620,7 @@ async def _confirm_overview(
     from trezor.ui.layouts.menu import Menu, cancel_leaf, confirm_with_menu
 
     menu = Menu(
-        [
-            create_info_menu_leaf("Full addresses", addresses),
-            create_info_menu_leaf("Details", details),
-            cancel_leaf(TR.buttons__cancel),
-        ]
+        [create_info_menu_leaf("Details", details), cancel_leaf(TR.buttons__cancel)]
     )
     with trezorui_api.confirm_properties(
         title=title, subtitle=where, items=rows, external_menu=True
@@ -812,9 +797,6 @@ class TypedDataReview:
         if show_message_hash is not None and len(review.details) < 4:
             # (the page takes four; this one was compared above)
             review.details.append(("Message hash", "0x" + self.message_hash.hex(), None))
-        if signer is not None:
-            key = address_from_bytes(signer, review.defs.network)
-            review.addresses.append(("Signing key", key, None))
         await review.show()
         if review.blind:
             # the one way left to know what is signed
@@ -827,7 +809,9 @@ class TypedDataReview:
         ]
         rows.extend(review.fee)
         if signer is not None:
-            rows.append(("Signing key", _short(key), _HEX))
+            rows.append(
+                ("Signing key", address_from_bytes(signer, review.defs.network), _HEX)
+            )
         await confirm_properties(
             "ambire_sign", "Sign", rows, review.network(), hold=True
         )

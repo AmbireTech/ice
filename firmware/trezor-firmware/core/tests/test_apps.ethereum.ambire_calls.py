@@ -528,8 +528,7 @@ class TestAmbireCalls(unittest.TestCase):
                 await_result(r.calls(rows, ACCOUNT, True))
                 await_result(r.show())
                 title, lines = shown[0]
-                self.assertEqual(lines[0], ("Safe", ambire_calls._short(addr(ACCOUNT)), ambire_calls._HEX))
-                self.assertEqual(r.addresses, [("Safe", addr(ACCOUNT), None)])
+                self.assertEqual(lines[0], ("Safe", addr(ACCOUNT), ambire_calls._HEX))
                 self.assertEqual(lines[1][0], "Action" if n == 1 else f"{n} actions")
                 self.assertEqual(lines[1][2], ambire_calls._WARN)  # unlimited
                 self.assertEqual(len(lines), {1: 2, 3: 4, 11: 10}[n])
@@ -717,7 +716,7 @@ class TestAmbireTypedData(unittest.TestCase):
         r = self.decode("SafeTx", self.SAFE, [w(1), ACCOUNT], self.safe_message())
         self.assertEqual([p[0] for p in r.review.pages], ["Safe transaction", "Send"])
         self.assertEqual(r.review.pages[0][1], "Ethereum, nonce 42")
-        self.assertEqual(r.review.pages[0][2][0], ("Safe", ambire_calls._short(addr(ACCOUNT)), ambire_calls._HEX))
+        self.assertEqual(r.review.pages[0][2][0], ("Safe", addr(ACCOUNT), ambire_calls._HEX))
         # the hash is Safe's getTransactionHash, computed here the contract's way
         k = lambda b: keccak256(b).get_digest()
         self.assertEqual(
