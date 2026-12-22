@@ -39,7 +39,7 @@ Ambire internals into GridCore's.
   YZP0048-20048-04025-03 again, C5126845, from the owner's own stock in the JLC parts
   library via Global Sourcing; its tab, a 0.9 mm flange at the pack board, keys the pack in
   the back's window). Until 2026-12-22 it landed on four bare ENIG pads and two steel spacers,
-  its pins pressed 0.30 of 1.2 mm. Since then (branch `pack-receptacle`; owner: "real connectors
+  its pins pressed 0.30 of 1.2 mm. Since then (owner: "real connectors
   on both ends") it seats on Xinyangze's SMT magnetic receptacle YZ103915020T-04025-07, J_PACK
   (C54799673), between the MCU and the TFT connector, neither moved; the case holds the pack
   (tongues and a spring lever, `LATCH_*`/`LEVER_*` in `enclosure/generate.py`), the magnets only

@@ -7,7 +7,7 @@ back, high up, just below the camera.** Xinyangze's 4-pin magnetic pogo male on 
 seats on their magnetic receptacle on the device board's back. The case holds the pack: two
 tongues and a spring latch. The device itself gets thinner, with a flat front and back.
 
-**Status (2026-12-22), on the branch `pack-receptacle`, not ordered, not printed:** the
+**Status (2026-12-22), not ordered, not printed:** the
 device board gets a real connector (Xinyangze's YZ103915020T-04025-07) in place of the bare
 pads and steel spacers, and the case gets a latch. The pack board does not change: packs
 already made fit, in a new tray. The last order that arrived (`11a892e`) and the one after it
