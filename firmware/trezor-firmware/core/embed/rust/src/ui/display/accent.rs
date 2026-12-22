@@ -27,6 +27,13 @@ const HUES_APART: f32 = 75.0;
 const VIOLET_HUE: f32 = 272.6;
 const VOLT_HUE: f32 = 69.4;
 
+/// The light behind the glass has the accent's hue, never brighter than this
+/// purple: text on it keeps its contrast in every accent
+const GLOW: Rgb = (120, 40, 255);
+const GLOW_BLUE: Rgb = (56, 113, 255);
+/// Hues that turn olive when dark: they keep a violet light
+const OLIVE: (f32, f32) = (45.0, 110.0);
+
 pub struct Accent {
     pub name: &'static str,
     /// One of Ambire's own colours
@@ -40,8 +47,9 @@ pub struct Accent {
     pub second: Rgb,
     /// The second accent, as light on dark glass
     pub deep: Rgb,
-    /// The second accent is the darker of the two
-    pub dark_partner: bool,
+    /// The two lights behind the glass
+    pub glow: Rgb,
+    pub glow2: Rgb,
 }
 
 /// The storage keeps the number in this list: only ever add at the end
@@ -150,6 +158,19 @@ const fn accent(name: &'static str, ambire: bool, brand: Rgb) -> Accent {
     assert!(contrast(second, (0, 0, 0)) >= SECOND_ON_BLACK, "too dark on black");
     assert!(contrast(second, main) >= BETWEEN, "the accents are too alike");
 
+    let glow = if hue > OLIVE.0 && hue < OLIVE.1 {
+        mix(deep, second, 0.3)
+    } else {
+        let mut l = 0.7;
+        while luminance(hsl(hue, l)) > luminance(GLOW) {
+            l -= 0.002;
+        }
+        hsl(hue, l)
+    };
+    // blue, or purple beside a blue
+    let blue = hue_lightness(GLOW_BLUE).0;
+    let glow2 = if max(hue - blue, blue - hue) < 30.0 { GLOW } else { GLOW_BLUE };
+
     Accent {
         name,
         ambire,
@@ -160,7 +181,8 @@ const fn accent(name: &'static str, ambire: bool, brand: Rgb) -> Accent {
         dark: shade(main, 0.16),
         second,
         deep,
-        dark_partner,
+        glow,
+        glow2,
     }
 }
 

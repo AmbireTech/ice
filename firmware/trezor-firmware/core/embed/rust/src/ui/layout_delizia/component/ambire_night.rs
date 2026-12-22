@@ -83,9 +83,7 @@ impl Layers {
     /// Puts a layer on top
     fn add(&mut self, c: Rgb, a: f32) {
         let a = a.clamp(0.0, 1.0);
-        for (acc, v) in self.c.iter_mut().zip([c.0, c.1, c.2]) {
-            *acc = *acc * (1.0 - a) + v as f32 * a;
-        }
+        over(&mut self.c, &rgb_f(c), a);
         self.a = self.a * (1.0 - a) + a;
     }
 
@@ -93,7 +91,9 @@ impl Layers {
         if self.a <= 0.002 {
             return;
         }
-        let v = |c: f32| (c / self.a).min(255.0) as u8;
+        // most pixels are covered whole
+        let k = if self.a > 0.999 { 1.0 } else { 1.0 / self.a };
+        let v = |c: f32| (c * k).min(255.0) as u8;
         let a = self.a * share + (dither(x, y) - 0.5) * 0.03;
         blend(cv, x, y, (v(self.c[0]), v(self.c[1]), v(self.c[2])), a);
     }
@@ -104,15 +104,10 @@ impl Layers {
 /// Seven rays round a light: centre, colour, reach
 type Burst = (f32, f32, [f32; 3], f32);
 
-/// The two lights behind the glass: the second accent's, or Ambire's purple
-/// when that accent is the light one (it would turn the dark olive), and blue
+/// The two lights behind the glass, the chosen accent's
 fn bursts() -> [Burst; 2] {
     let a = accent::now();
-    let c = if a.dark_partner { accent::mix(a.deep, a.second, 0.3) } else { (120, 40, 255) };
-    [
-        (180.0, 110.0, rgb_f(c), 230.0),
-        (30.0, 250.0, [56.0, 113.0, 255.0], 150.0),
-    ]
+    [(180.0, 110.0, rgb_f(a.glow), 230.0), (30.0, 250.0, rgb_f(a.glow2), 150.0)]
 }
 
 fn rgb_f(c: Rgb) -> [f32; 3] {
@@ -130,93 +125,165 @@ const RAYS: [(f32, f32, f32); 7] = [
     (1.0, 0.0, 17.21),
 ];
 
-fn wall(bursts: &[Burst; 2], x: f32, y: f32) -> [f32; 3] {
+/// The wallpaper's colours for every second pixel of a row
+type Row = [[f32; 3]; W as usize / 2];
+
+/// Puts light on one pixel
+#[inline(always)]
+fn over(c: &mut [f32; 3], light: &[f32; 3], a: f32) {
+    // written out: the firmware is built for size, which keeps loops
+    c[0] += (light[0] - c[0]) * a;
+    c[1] += (light[1] - c[1]) * a;
+    c[2] += (light[2] - c[2]) * a;
+}
+
+/// Narrows the pixels `from..to` to those where v + step * i is over 0
+fn above_zero(v: f32, step: f32, from: &mut i32, to: &mut i32) {
+    if step.abs() < 1e-5 {
+        if v <= 0.0 {
+            *to = 0;
+        }
+    } else {
+        let at = (-v / step).clamp(-1.0, 1000.0);
+        if step > 0.0 {
+            *from = (*from).max(at as i32);
+        } else {
+            *to = (*to).min(at as i32 + 1);
+        }
+    }
+}
+
+/// A row of the wallpaper. What a ray is made of changes evenly along a row,
+/// so only the pixels a ray covers are visited, and adding is enough there.
+fn wall_row(bursts: &[Burst; 2], y: f32, row: &mut Row) {
     const TOP: [f32; 3] = [34.0, 36.0, 44.0];
     const MID: [f32; 3] = [24.0, 26.0, 31.0];
     const END: [f32; 3] = [11.0, 12.0, 16.0];
     let f = y / H as f32;
     let (a, b, k) = if f < 0.6 { (TOP, MID, f / 0.6) } else { (MID, END, (f - 0.6) / 0.4) };
-    let mut c = [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
-    for (cx, cy, light, reach) in *bursts {
-        let (dx, dy) = (x - cx, y - cy);
-        let mut over = |a: f32| {
-            for (c, l) in c.iter_mut().zip(light) {
-                *c = mix(*c, l, a);
-            }
-        };
+    *row = [[mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; W as usize / 2];
+    for (cx, cy, light, reach) in bursts {
+        let (dx, dy, far) = (1.0 - cx, y - cy, reach + 10.0);
         for (cos, sin, left) in RAYS {
-            let along = dx * cos + dy * sin;
-            if along <= 0.0 || along >= reach {
-                continue;
+            // at the row's first pixel, and the change to the next one
+            let (along, along_d) = (dx * cos + dy * sin, 2.0 * cos);
+            let (side, side_d) = (dy * cos - dx * sin, -2.0 * sin);
+            // how far in from each side; soft by half a pixel
+            let (l, l_d) = (side + along * left / far + 0.5, side_d + along_d * left / far);
+            let (r, r_d) = (along * 20.0 / far - side + 0.5, along_d * 20.0 / far - side_d);
+            let (mut from, mut to) = (0, W as i32 / 2);
+            above_zero(along, along_d, &mut from, &mut to);
+            above_zero(reach - along, -along_d, &mut from, &mut to);
+            above_zero(l, l_d, &mut from, &mut to);
+            above_zero(r, r_d, &mut from, &mut to);
+            for i in from..to {
+                let n = i as f32;
+                let inside = (l + l_d * n).min(r + r_d * n).clamp(0.0, 1.0);
+                let fade = (1.0 - (along + along_d * n) / reach).clamp(0.0, 1.0);
+                over(&mut row[i as usize], light, 0.24 * fade * inside);
             }
-            let side = dy * cos - dx * sin;
-            let far = reach + 10.0;
-            // soft by half a pixel at each side
-            let inside = (side + along * left / far).min(along * 20.0 / far - side) + 0.5;
-            over(0.24 * (1.0 - along / reach) * inside.clamp(0.0, 1.0));
         }
-        let glow = 1.0 - sqrt(dx * dx + dy * dy) / (reach * 0.68);
-        if glow > 0.0 {
-            over(0.5 * glow);
+        let radius = reach * 0.68;
+        let (r2, dy2) = (radius * radius, dy * dy);
+        if dy2 < r2 {
+            let half = sqrt(r2 - dy2) + 2.0;
+            let from = (((cx - half) / 2.0) as i32).max(0);
+            let to = (((cx + half) / 2.0) as i32 + 1).min(W as i32 / 2);
+            for i in from..to {
+                let dx = dx + 2.0 * i as f32;
+                let glow = 1.0 - sqrt(dx * dx + dy2) / radius;
+                if glow > 0.0 {
+                    over(&mut row[i as usize], light, 0.5 * glow);
+                }
+            }
         }
     }
-    c
 }
 
 /// The status and soft key bars: black glass, a coloured edge towards the grid
 pub const BAR_TOP: i16 = 22;
 pub const BAR_BOTTOM: i16 = 292;
 
-fn glass_bar(edge: [f32; 3], c: &mut [f32; 3], x: i16, y: i16) {
-    let top = y < BAR_TOP;
-    let (row, h) = if top { (y, BAR_TOP) } else { (y - BAR_BOTTOM, H - BAR_BOTTOM) };
-    let mut over = |l: [f32; 3], a: f32| {
-        for (c, l) in c.iter_mut().zip(l) {
-            *c = mix(*c, l, a);
+/// One row of a bar: what it does to the light under it, the same along the
+/// row but for the streaks
+struct BarRow {
+    /// Under the streaks: how much light is left, and what is added
+    keep: f32,
+    add: [f32; 3],
+    /// Where the streaks are on this row
+    lean: f32,
+    /// Over the streaks: white, then black
+    gloss: f32,
+    dark: f32,
+}
+
+impl BarRow {
+    fn new(edge: Rgb, y: i16) -> Self {
+        let top = y < BAR_TOP;
+        let (row, h) = if top { (y, BAR_TOP) } else { (y - BAR_BOTTOM, H - BAR_BOTTOM) };
+        let f = (row as f32 + 0.5) / h as f32;
+        if row == if top { h - 1 } else { 0 } {
+            let add = rgb_f(edge).map(|v| v * 0.95);
+            // no streak is out there
+            return Self { keep: 0.05, add, lean: -1000.0, gloss: 0.0, dark: 1.0 };
         }
-    };
-    const LIGHT: [f32; 3] = [255.0; 3];
-    if row == if top { h - 1 } else { 0 } {
-        over(edge, 0.95);
-        return;
+        let k = mix(0.55, 0.78, f);
+        let gloss = if f < 0.45 { 0.3 * (1.0 - f / 0.45) } else { 0.0 };
+        let line = row == 1 || row == h - 2;
+        Self {
+            keep: 1.0 - k,
+            add: [24.0 * k, 26.0 * k, 31.0 * k],
+            lean: 2.5 + f * h as f32 * 0.6,
+            gloss: if line { mix(gloss, 1.0, 0.45) } else { gloss },
+            dark: if row == 0 || row == h - 1 { 0.4 } else { 1.0 },
+        }
     }
-    let f = (row as f32 + 0.5) / h as f32;
-    over([24.0, 26.0, 31.0], mix(0.55, 0.78, f));
-    // diagonal streaks
-    let u = x as f32 + 2.5 + f * h as f32 * 0.6;
-    for (a, b) in [(19.5, 41.5), (73.2, 83.0), (126.9, 165.9), (195.2, 207.4)] {
-        over(LIGHT, 0.10 * ((u - a).min(b - u) + 0.5).clamp(0.0, 1.0));
-    }
-    if f < 0.45 {
-        over(LIGHT, 0.3 * (1.0 - f / 0.45));
-    }
-    if row == 0 || row == h - 1 {
-        over([0.0; 3], 0.6);
-    } else if row == 1 || row == h - 2 {
-        over(LIGHT, 0.45);
+
+    fn over(&self, c: &[f32; 3], x: i16) -> [f32; 3] {
+        let u = x as f32 + self.lean;
+        // diagonal streaks
+        let mut streak = 0.0;
+        for (a, b) in [(19.5, 41.5), (73.2, 83.0), (126.9, 165.9), (195.2, 207.4)] {
+            if u > a - 0.5 && u < b + 0.5 {
+                streak = 0.10 * ((u - a).min(b - u) + 0.5).min(1.0);
+            }
+        }
+        // white over white
+        let white = 1.0 - (1.0 - streak) * (1.0 - self.gloss);
+        let (keep, white) = ((1.0 - white) * self.dark, 255.0 * white * self.dark);
+        let ch = |i: usize| (c[i] * self.keep + self.add[i]) * keep + white;
+        [ch(0), ch(1), ch(2)]
     }
 }
 
 /// Paints the wallpaper and the two bars into the home screen's image buffer,
-/// and again when the accent changes. The light is computed for every 2 x 2 pixels, the dither for each.
+/// and again at each step of the accent picker. The light is computed for every
+/// 2 x 2 pixels, the dither for each.
 pub fn paint_wallpaper(canvas: &mut Rgb565Canvas) {
-    let put = |canvas: &mut Rgb565Canvas, x: i16, y: i16, c: &[f32; 3]| {
-        let d = dither(x, y);
-        let ch = |v: f32, step: f32| (v + d * step).min(255.0) as u8;
-        let c = Color::rgb(ch(c[0], 8.0), ch(c[1], 4.0), ch(c[2], 8.0));
-        canvas.draw_pixel(Point::new(x, y), c);
-    };
     let lights = bursts();
-    let edge = rgb_f(accent::now().second);
-    for by in (0..H).step_by(2) {
-        for bx in (0..W).step_by(2) {
-            let base = wall(&lights, bx as f32 + 1.0, by as f32 + 1.0);
-            for (x, y) in [(bx, by), (bx + 1, by), (bx, by + 1), (bx + 1, by + 1)] {
-                let mut c = base;
-                if y < BAR_TOP || y >= BAR_BOTTOM {
-                    glass_bar(edge, &mut c, x, y);
+    let edge = accent::now().second;
+    let mut row: Row = [[0.0; 3]; W as usize / 2];
+    for y in 0..H {
+        if y & 1 == 0 {
+            wall_row(&lights, y as f32 + 1.0, &mut row);
+        }
+        let bar = (y < BAR_TOP || y >= BAR_BOTTOM).then(|| BarRow::new(edge, y));
+        let Some(out) = canvas.row_mut(y) else { return };
+        // in 1/32: the dither is up to a step of the panel's colours, 8 or 4
+        let whole = |c: &[f32; 3]| [(c[0] * 32.0) as i32, (c[1] * 32.0) as i32, (c[2] * 32.0) as i32];
+        let dither = BAYER[(y & 3) as usize].map(|d| d as i32 * 2 + 1);
+        for (i, (pair, light)) in out.chunks_exact_mut(2).zip(&row).enumerate() {
+            let mut c = whole(light);
+            for (k, out) in pair.iter_mut().enumerate() {
+                let x = i * 2 + k;
+                if let Some(bar) = &bar {
+                    c = whole(&bar.over(light, x as i16));
                 }
-                put(canvas, x, y, &c);
+                let d = dither[x & 3];
+                let top = |v: i32| v.min(255 * 32) as u16;
+                *out = (top(c[0] + d * 8) >> 8) << 11
+                    | (top(c[1] + d * 4) >> 7) << 5
+                    | top(c[2] + d * 8) >> 8;
             }
         }
     }
@@ -229,24 +296,31 @@ pub fn paint_wallpaper(canvas: &mut Rgb565Canvas) {
 pub fn tile(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, on: bool) {
     let (fx, fy, fw, fh) = (x as f32, y as f32, w as f32, h as f32);
     if !on {
+        // dithered: so thin a layer would round to a tint of green
+        let thin = |px, py| 0.055 + 0.035 * dither(px, py);
         for py in y..y + h {
+            let alpha: [u8; 4] = core::array::from_fn(|px| (thin(px as i16, py) * 255.0 + 0.5) as u8);
             for px in x..x + w {
                 let (i, j) = ((px - x).min(x + w - 1 - px), (py - y).min(y + h - 1 - py));
+                if i > 0 && j > 0 && (i >= 7 || j >= 7) {
+                    cv.blend_pixel(Point::new(px, py), Color::white(), alpha[(px & 3) as usize]);
+                    continue;
+                }
                 let (out, inn) = if i < 7 && j < 7 {
                     (
                         cover(px, py, fx, fy, fw, fh, 6.5),
                         cover(px, py, fx + 1.0, fy + 1.0, fw - 2.0, fh - 2.0, 5.5),
                     )
                 } else {
-                    (1.0, if i == 0 || j == 0 { 0.0 } else { 1.0 })
+                    (1.0, 0.0)
                 };
-                // dithered: so thin a layer would round to a tint of green
-                blend(cv, px, py, WHITE, (out - inn) * 0.18 + inn * (0.055 + 0.035 * dither(px, py)));
+                blend(cv, px, py, WHITE, (out - inn) * 0.18 + inn * thin(px, py));
             }
         }
         return;
     }
     let volt = accent::now().main;
+    let across = 72.0 / fw;
     for py in y - 1..y + h + 1 {
         let f = ((py - y) as f32 + 0.5) / fh;
         // the glass's own light, down the tile
@@ -257,6 +331,16 @@ pub fn tile(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, on: bool) {
         for px in x - 1..x + w + 1 {
             let near = py < y + 7 || py >= y + h - 7;
             let side = px < x + 2 || px >= x + w - 2;
+            if !near && !side {
+                // the same layers as below, white, volt, white, as one
+                let gx = ((px - x) as f32 + 0.5 - fw / 2.0) * across;
+                let d2 = gx * gx + gy * gy;
+                let glow = if d2 < 57.6 * 57.6 { 0.9 * (1.0 - sqrt(d2) / 57.6) } else { 0.0 };
+                let a = 1.0 - (1.0 - body) * (1.0 - glow) * (1.0 - sheen);
+                let k = glow * (1.0 - sheen) / a;
+                blend(cv, px, py, accent::mix(WHITE, volt, k), a + (dither(px, py) - 0.5) * 0.03);
+                continue;
+            }
             let (out, box_, inn) = if near || side {
                 (
                     cover(px, py, fx - 1.0, fy - 1.0, fw + 2.0, fh + 2.0, 7.5),
@@ -268,7 +352,7 @@ pub fn tile(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, on: bool) {
             };
             let mut l = Layers::new();
             if box_ > 0.0 {
-                let gx = ((px - x) as f32 + 0.5 - fw / 2.0) * 72.0 / fw;
+                let gx = ((px - x) as f32 + 0.5 - fw / 2.0) * across;
                 l.add(WHITE, body);
                 l.add(volt, 0.9 * (1.0 - sqrt(gx * gx + gy * gy) / 57.6));
                 l.add(WHITE, sheen);
@@ -323,6 +407,7 @@ pub fn point_left(cv: &mut dyn Canvas, y: i16) {
 /// A glossy ball
 pub fn orb(cv: &mut dyn Canvas, cx: i16, cy: i16, r: f32, c0: Rgb, c1: Rgb) {
     let n = r as i16 + 1;
+    let (wide, high) = (1.0 / (r * r * 0.44), 1.0 / (r * r * 0.18));
     for py in cy - n..cy + n {
         for px in cx - n..cx + n {
             let (dx, dy) = ((px - cx) as f32 + 0.5, (py - cy) as f32 + 0.5);
@@ -336,11 +421,13 @@ pub fn orb(cv: &mut dyn Canvas, cx: i16, cy: i16, r: f32, c0: Rgb, c1: Rgb) {
             let mut l = Layers::new();
             l.add(accent::mix(c0, c1, k.min(1.0)), 1.0);
             // light from the top, a glint in the middle of it
-            let gloss = (dx * dx) / (r * r * 0.44) + (dy + r * 0.46) * (dy + r * 0.46) / (r * r * 0.18);
+            let gloss = dx * dx * wide + (dy + r * 0.46) * (dy + r * 0.46) * high;
             if gloss < 1.0 {
                 l.add(WHITE, 0.9 * ((-r * 0.05 - dy) / (r * 0.85)));
             }
-            l.add(BLACK, 0.45 * (1.0 - (r - d).clamp(0.0, 1.0)));
+            if r - d < 1.0 {
+                l.add(BLACK, 0.45 * (1.0 - (r - d)));
+            }
             l.put(cv, px, py, out);
         }
     }
