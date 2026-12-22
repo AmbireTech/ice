@@ -7,7 +7,8 @@
 //! AIR the wallet (USB) and Bluetooth, on AIR the QR codes.
 //!
 //! The joystick moves the cursor and its centre press selects (a long press
-//! still switches the device off); a tap selects too. Games (the 3D maze and
+//! still switches the device off); a tap selects too, on a tile or on the
+//! selected one's name and soft key below. Games (the 3D maze and
 //! snake) and Settings run inside this component: only Bluetooth pairing, the
 //! airgap menu and locking go back to the firmware.
 
@@ -379,6 +380,9 @@ const TILE_H: i16 = 80;
 
 /// The title bar of a page ends here, as on Trezor's
 const PAGE_TITLE: i16 = 44;
+/// From here down (the selected item's name and the soft key) a tap does what
+/// the soft key says
+const ACTION_TOP: i16 = 216;
 /// Where the airgap switch is on v4, beside the screen on its left: the lever
 /// is 51 mm down the board (SW_AIR), the 320 rows run from 7.5 to 56.5 mm.
 /// That is row 284; the arrow points at the part of it above the bottom bar.
@@ -780,6 +784,11 @@ impl Home {
             return self.key(ctx, Key::Select);
         }
         match self.screen {
+            Screen::Grid | Screen::Games | Screen::Settings | Screen::Accent
+                if p.y >= ACTION_TOP =>
+            {
+                self.key(ctx, Key::Select)
+            }
             Screen::Grid => {
                 for i in 0..6 {
                     if tile_rect(tile_pos(i)).contains(p) {
@@ -811,9 +820,6 @@ impl Home {
             }
             Screen::Accent => {
                 // a first tap shows it, a second one (or the soft key) takes it
-                if p.y >= night::BAR_BOTTOM - 12 {
-                    return self.select_item(ctx);
-                }
                 let i = (0..ACCENTS.len()).find(|&i| accent_rect(i).contains(p))?;
                 if i == self.list_sel {
                     return self.select_item(ctx);
@@ -823,9 +829,14 @@ impl Home {
                 None
             }
             Screen::Snake => {
-                // the top-left corner leaves, anything else pauses
-                if p.x < 80 && p.y < night::BAR_TOP {
+                // the top-left corner leaves, and so does "Left: quit" on the
+                // soft key's right half; anything else pauses
+                let stopped = self.snake.paused || self.snake.over;
+                if (p.x < 80 && p.y < night::BAR_TOP)
+                    || (stopped && p.x >= 120 && p.y >= night::BAR_BOTTOM - 12)
+                {
                     self.go(ctx, Screen::Games);
+                    self.list_sel = 1;
                     None
                 } else {
                     self.key(ctx, Key::Select)
@@ -959,7 +970,7 @@ impl Home {
         };
         paint_name(cv, tile.name(), sub, sub_c);
         let slide = tile == Tile::Switch || link == Some(false);
-        paint_soft_key(cv, if slide { "Slide" } else { "Select" });
+        paint_soft_key(cv, if slide { "Show how" } else { "Select" });
     }
 
     fn paint_settings(&self, cv: &mut dyn Canvas) {
