@@ -168,6 +168,13 @@ printed; it is measured on the resin's family, not on this resin.
   stands on supports. Next plate: on its end bar's outer edge, 3 degrees off upright
   (`encrust/plate_ab_cover.json`, 16 supports, all on the end bar's rounded outer edge), so the
   rails print as one section the whole way up and no support touches a fit.
+  28-elegoo (2026-12-22): of the two standing covers (one on its head's corner with seven braces on its
+  inner face, one on its end bar) one was missing entirely; which is not known. The end-bar pose holds a
+  54 mm tall door by one row of tips at its foot, and the corner pose was on plate AA when the owner
+  called everything but the lying cover OK, so plate AD carries two on the corner and one on the end bar.
+- **The cover's grip** (owner, 2026-12-22: "no grip notch on that lid"). A 0.7 mm chamfer in the head's
+  top edge gave a nail nothing to pull against. Now three grooves in the outer face at the head's end
+  (`COVER_GRIP`): a steep wall toward the way out, a ramp behind it, 0.5 mm deep. Not printed.
 - **Slab on the Anycubic** (owner, 2026-12-19: not brittle as before, but never off the plate by accident). With
   bottom 25 s x 3 it came off in one piece and sometimes let go in the print; with 35 s x 4 it holds and comes off
   in pieces. Plate AB keeps the four bottom layers and brings the exposure down in 4 layers instead of 15
@@ -178,9 +185,16 @@ printed; it is measured on the resin's family, not on this resin.
   bar two; both 0.05 mm prints came out whole. The owner's own Elegoo profile for this resin is 2.3 s at
   0.05 mm, so 0.1 mm at 2.2 to 2.5 s gives each layer about the dose of one half as thick: too little
   overlap into the layer below, which is what delaminates [Jacobs1992 p.62]. Fix on trial: that profile
-  whole (`resin_saturn_print9.toml`: 0.05 mm, 2.3 s, bottom 32 s x 5). Not proven; the seconds of the two
+  whole (`resin_saturn_print9.toml`: 0.05 mm, 2.3 s, bottom 32 s x 5). 28-elegoo printed with it: the
+  best result ever (owner), no split reported. One print, so not proven; the seconds of the two
   printers are not comparable (the Anycubic bonds 0.1 mm at 2.5 s). The printer's release is preset and it
   starts in fast mode; slow mode is chosen on the printer, not in the file [Elegoo's Saturn 4 FAQ].
+- **Slab on the Saturn at 0.05 mm** (28-elegoo: extremely stuck, came off in little pieces). That profile gives
+  the 1 mm slab 343 s (32 s x 5, then 10 transition layers), against about 209 s for the 0.1 mm slab that
+  came off in one piece. Plate AD: `resin_saturn_print9_soft.toml`, bottom 32 s x 3 and 4 transition layers,
+  195 s; the first layers on the plate are unchanged. Dose is not the whole story on this printer (20-elegoo's
+  slab came off whole and 24-elegoo's chipped on nearly the same exposures). Still stuck: bottom 28 s next,
+  which is the step that risks the plate.
 - **The front's slot prints short for the back's tongue** (noted since print #10.2; #27: the front has to
   be stretched to snap, most easily toward the bottom). The tongue's clearance cannot grow (the north hook
   holds by it): `FRONT_SOUTH_OUT=0.15` moves the bezel's south wall instead, a print variant like

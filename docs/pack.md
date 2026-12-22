@@ -226,8 +226,10 @@ open thermistor line shows that the pack is off.
 - **Stock:** the + clip MY-AAA-20-J has 12 at JLC (6 packs); source it (maker direct or
   Global Sourcing, consigned to JLC) or pick a stocked clip pair. The male is the owner's
   own stock.
-- **The cover is new and unprinted** (2026-12-18): its fit in the rails (0.15 mm a side) and the
-  force of its snap (a 0.45 mm bump, 0.30 mm of hold) are untested. Without it the device rests on
+- **The cover has printed once that we know of** (Saturn, 2026-12-22: the cover and its tray "ok"; no
+  word on the rails' fit, 0.15 mm a side, or the force of its snap, a 0.45 mm bump with 0.30 mm of
+  hold). To pull it out it has three grooves across its outer face at the head's end (2026-12-22,
+  unprinted; the nail notch in its end before them was no grip). Without it the device rests on
   the cells when it lies on its back.
 - **Fuse resistance.** The fuse is 90 mΩ fresh and up to 0.5 Ω after it has tripped.
   At full use from a nearly empty pack (~0.4 A) that is a 40–200 mV drop on 1.8 V.

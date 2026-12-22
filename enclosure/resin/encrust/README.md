@@ -694,6 +694,57 @@ gives a layer half as thick; both prints at 0.05 mm (12-elegoo with this profile
 
 Against 12-elegoo's file (`2026-12-03 C new model saturn.goo`): every header setting equal (layer count, time,
 volume aside), the first 18 layers' exposures and rests equal. 2045 layers, six slabs of 1 mm, first layer 7218 mm2.
-Delivered as `2026-12-21 AB saturn 0.05 print9.goo` (md5 759b74a2f909002f13e0aa999a31ab88). Not printed: this plate
-and these supports have not run at 0.05 mm.
+Delivered as `2026-12-21 AB saturn 0.05 print9.goo` (md5 759b74a2f909002f13e0aa999a31ab88). Printed as 28-elegoo (owner, 2026-12-22: the best result so far; the slab
+extremely stuck and in little pieces; one of the two covers missing).
 
+## Plate AD: covers with a grip, three of them; a softer slab on the Saturn (2026-12-22)
+
+The owner on 28-elegoo: the best result so far, the sizing right, almost no warp. Three things to fix: the slab
+(extremely stuck, came off in little pieces), one of the two covers missing entirely, and the cover that printed has
+no grip notch. The two printers' settings differ from here on: the Anycubic stays on 0.1 mm at 2.8 s (#27, its best),
+the Saturn on 0.05 mm at 2.3 s (28-elegoo).
+
+**The cover** (`generate.py`, `COVER_GRIP`): three grooves across its outer face at the head's end, 0.5 mm deep, a
+steep wall toward the way out and a ramp behind it; the 0.7 mm chamfer in the head's top edge is gone. Tray unchanged
+(its STL is AA's byte for byte). `plate_ad_covers.json`: `coverB` and `coverB2` on the head's corner with seven braces
+on the inner face (AA's `coverB`, 14 contacts each), `coverC` on its end bar (AB's, 16 contacts), the caps moved to
+x 66 to make room. Which pose lost its cover on 28-elegoo is not known; two trays need two covers, so three print.
+
+    ENCLOSURE_BOARD=AC/trial/board/wallet.kicad_pcb ENCLOSURE_OUT=AD/gen BACK_ENDS_OUT=0.3,0.15 FRONT_SOUTH_OUT=0.15 generate.py   # AD/model/cover.stl
+    encrust/scripts/extra_parts.py encrust/plate_ad_covers.json AD/extra
+    encrust/scripts/place_all.py AD/extra/coverB_placed.stl encrust/supports_reference_weight.toml AD/extra/points.json coverB AD/base/coverB.encrust   # and coverB2, coverC
+    encrust estimate AD/extra/cap2_placed.stl ... --project-out AD/base/cap2.encrust                                               # and cap4
+
+**AD, Anycubic.** AC's halves (the front's south wall 0.15 mm out) and trays, the three covers, the caps.
+
+    encrust slice AD/base/{shell,bezel,trayA,trayB,coverB,coverB2,coverC,cap2,cap4}.encrust --printer anycubic-photon-mono-m7-pro --material encrust/resin_print11.toml --no-anti-alias -o AD/base/plate.pwsz
+    PROFILE=AC/in/profile encrust/scripts/run_stack.sh AD/base/plate.pwsz AD/v2 ref "Encrust 0.9.0" AD
+    encrust/scripts/add_slab.py AD/v2/ref.pwsz AD/v2/slab.pwsz --skip 60,8,72,20 --skip 60,26,72,38
+    encrust/scripts/set_settings.py AD/v2/slab.pwsz AD/R.pwsz --exposure 2.2 --bottom 4,35 --rest 2.0 --bottom-rest 30 --down 6 --lift 8,2 --bottom-lift 12,1,10
+    encrust/scripts/set_settings.py AD/R.pwsz AD/AD.pwsz --exposure 2.8 --transition 4
+
+- Settings: AC's. Against AC's file: the resin block identical, no layer's exposure or lift differs. 1024 layers,
+  seven slabs, first layer 8100 mm2 (AC 7235), largest slab layer 9047 mm2, 46.5 ml, 3.0 h.
+- Checks: `check.py` no island over 0.05 mm2 on either half; UVtools 5 islands (AC's four and the second corner
+  cover's single pixel, the twin of the first's), 48 resin traps, 2 suction cups. No cover section starts in mid-air
+  at 0.05 mm steps in either pose.
+
+Delivered as `2026-12-22 AD anycubic grip covers.pwsz` (md5 3fe369c2b2c449be29826e5e7914fe34), to be printed as #24:
+Intelligent Release and Off Compensation unticked. Not printed. The Anycubic's slab is still AB's (bottom 35 s x 4,
+4 transition layers): no report on it yet.
+
+**AD, Saturn.** `AD_saturn_005/make_ad_saturn_005.sh`: 28-elegoo's halves and trays (AB's: the Saturn's sizing is
+right, so no `FRONT_SOUTH_OUT`), the three covers, the caps; all 44 / 26 / 31 / 36 / 14 / 14 / 16 points stood.
+`resin_saturn_print9_soft.toml` is `resin_saturn_print9.toml` with bottom 3 layers (5) and 4 transition layers (10).
+
+    goo_slab.py AD_saturn_005/goo/AD.goo AD_saturn_005/AD_final.goo --layers 20 --skip 141,103,153,115 --skip 141,85,153,97
+
+- **Slab**: its 20 layers get 32, 32, 32, 26.1, 20.1, 14.2, 8.2 s and then 2.3 s: 195 s in all, against 343 s on
+  28-elegoo (32 s x 5, ten transition layers down to 5.0 s). The 0.1 mm slab that came off in one piece on both
+  printers got 209 s. The three layers on the plate keep 32 s and their 1.2 s rest.
+- Against 28-elegoo's file: the header differs in the bottom layer count, the transition count, time, volume and
+  weight only; layers 3 to 14 differ in exposure (and layers 3, 4 in the bottom layers' rest), no other layer's
+  record differs. 2045 layers, seven slabs, first layer 8082 mm2 (28-elegoo 7218), largest slab layer 9067 mm2.
+
+Delivered as `2026-12-22 AD saturn 0.05 soft slab.goo` (md5 8378a7933c24a5222a3f00f50b0a8cab). Not printed: three
+bottom layers have not run on the Saturn at 0.05 mm, and the first layer is 12 % larger than 28-elegoo's.

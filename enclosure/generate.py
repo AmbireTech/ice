@@ -383,12 +383,14 @@ PACK_R, PACK_FILLET = 4.0, 1.0     # (the fillet was 1.5 until the cover: its ra
 # cannot drop out and both parts print without supports. It slides in from the east, under the
 # east wall, until its west edge meets the west wall; its east end is a head as wide as the tray
 # that closes the east wall's foot. A bump on its inner face, between the cells, snaps up behind
-# the east wall's inner face: the door bows COVER_SNAP[0] - COVER_FIT to let it pass. Its head's
-# top edge is cut back in the middle for a fingernail.
+# the east wall's inner face: the door bows COVER_SNAP[0] - COVER_FIT to let it pass. To pull it out,
+# its outer face has a grip at the head's end: grooves across the slide, each with a steep wall a
+# fingernail or fingertip pushes against and a ramp behind it (owner, 2026-12-22: the nail notch in
+# the head's top edge, 0.7 mm at 45 deg, was no grip at all on the print; it is gone).
 COVER_T, COVER_CELL_CLR, COVER_FIT = 1.2, 0.3, 0.15
 COVER_EDGE, COVER_LAND = 0.3, 0.4    # the door's foot past the cavity each side; the rail's lip is COVER_LAND thick at its tip
 COVER_SNAP = (0.45, 6.0, 25.0, 40.0, 0.1)   # the bump: height, width, entry ramp (deg), holding face (deg), its foot east of the wall's inner face
-COVER_NAIL = (14.0, 0.7)             # the fingernail notch in the head's top edge: width, size
+COVER_GRIP = (3, 2.0, 14.0, 0.5, 1.4, 3.0)   # the grip's grooves: how many, pitch, length across the slide, depth, width, the first one's steep wall west of the head's end
 COVER_FOOT = 0.25                    # the door's outer edges chamfered: the plate's first layers print wide
 # The camera must see past the pack: a cone of CAM_FOV from the lens's rim (~66 deg lens,
 # design.md; the stock candidate is 68.7 deg diagonal), taken as a full cone.
@@ -490,7 +492,7 @@ battery-tray.stl  the same layout for any other slicer
 The parts:
   tray       the battery pack's tray: the pack's board sits in its top
   cover      the door under the cells: it slides into the tray's rails from the side and snaps;
-             pull it out by the notch in its end
+             pull it out by the grooves in its outer face
 
 Glue the pack board into the tray's top, the magnetic connector out. Two AAA cells press
 into the clips from underneath, as marked on the board; then slide the cover in. The pack snaps onto the back below
@@ -1609,11 +1611,16 @@ def main():
         can = z_cell - math.sqrt((CELL_D / 2) ** 2 - d_ ** 2) if d_ < CELL_D / 2 else math.inf
         if can - (z_door_in + sh) < COVER_CELL_CLR:
             raise SystemExit(f"the cover's bump comes {can - (z_door_in + sh):.2f} mm from a cell's can")
-    # the fingernail notch: the head's top outer edge cut back at 45 deg, in the middle
-    nw, nn = COVER_NAIL
-    cover -= Pos(0, -y_mid, 0) * extrude(
-        Plane.XZ * Polygon((pack_o[2] - nn, z_door_in + 0.01), (pack_o[2] + 0.01, z_door_in + 0.01), (pack_o[2] + 0.01, z_door_in - nn), align=None),
-        amount=nw / 2, both=True)
+    # the grip: grooves in the outer face at the head's end, the steep wall on the east (the way out), its root
+    # cut at 45 deg (no sharp inside corner in a 1.2 mm door), a ramp to the face on the west
+    gn, gp, gl, gd, gw, g0 = COVER_GRIP
+    if COVER_T - gd < 0.6 or gl / 2 > (cav[3] - cav[1]) / 2 - 2 or gw > gp - 0.4:
+        raise SystemExit(f"the cover's grip: {COVER_T - gd:.2f} mm of door left under a groove, {gl} mm long, {gp - gw:.2f} mm of face between two")
+    for i_ in range(gn):
+        xe = pack_o[2] - g0 - i_ * gp
+        cover -= Pos(0, -y_mid, 0) * extrude(
+            Plane.XZ * Polygon((xe, z_tray - 0.01), (xe, z_tray + gd - 0.15), (xe - 0.15, z_tray + gd), (xe - 0.45, z_tray + gd),
+                               (xe - gw, z_tray - 0.01), align=None), amount=gl / 2, both=True)
 
     tray = pack_body - box(*cav, z_tray - 1, z_face + 1)
     tray -= box(pcb[0], pcb[1] - PACK_PCB_CLR, pcb[2], pcb[3] + PACK_PCB_CLR, z_pcb_bot, z_face + 1)
@@ -1640,7 +1647,7 @@ def main():
     cone = 2 * math.degrees(math.atan((pack_n - lens[1] - LENS_R) / (z_lens - z_tray)))
     report.append(f"the pack's cover: a {COVER_T} mm door {COVER_CELL_CLR} mm under the cells, on 45 deg dovetail rails "
                   f"({flank:.1f} mm of hold each side, {COVER_FIT} mm clear) in the tray's long walls; slides in from the east, "
-                  f"a {sh} x {sw:.0f} mm bump snaps {sh - COVER_FIT:.2f} mm behind the east wall; the tray {COVER_T + COVER_CELL_CLR:.1f} mm "
+                  f"a {sh} x {sw:.0f} mm bump snaps {sh - COVER_FIT:.2f} mm behind the east wall, {gn} grip grooves {gd} mm deep in its outer face; the tray {COVER_T + COVER_CELL_CLR:.1f} mm "
                   f"taller for it, its north edge now outside a {cone:.0f} deg cone from the lens's rim (laid out for {CAM_FOV:.0f})")
 
     report.append(f"the pack {pack_o[2] - pack_o[0]:.1f} x {pack_o[3] - pack_o[1]:.1f} x {z_face - z_tray:.2f} mm with its cover, "
