@@ -25,6 +25,9 @@ panel = "io/touch_panel_lx154a2422cpt23"
 
 [ambire_game]
 
+# Without Stellar: its app takes 38 kB of flash (firmware only)
+[ambire_no_stellar]
+
 [ble]
 
 [nrf]

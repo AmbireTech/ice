@@ -174,6 +174,7 @@ Against the upstream base:
 |---|---|
 | `models/T3T2/boards/ambire_p0.{toml,h}` | the board: pins from `src/parts/mcuAssign.json`, drivers |
 | `models/T3T2/boards/ambire_v4.{toml,h}` (new) | v4: ambire_p0's toml with its own header, which includes ambire_p0.h and moves AIRGAP_SENSE to PB15 |
+| `upymod/build.rs`, `upymod/Cargo.toml`, `projects/firmware/{Cargo,project}.toml` | `[ambire_no_stellar]` in a board's toml: the firmware without Stellar (30 kB of flash; owner, 2026-12-22). Its sources stay for the upstream sync |
 | `io/display/i8080/display_io_spi.c` (new) | ST7789 over 4-wire SPI: polled commands, frame buffer by GPDMA as 16-bit frames |
 | `io/display/i8080/display_io.h`, `display_driver.c`, `display_fb.c`, `display_panel.c` | `DISPLAY_SPI` switches beside the parallel bus |
 | `io/display/build.rs`, `io/Cargo.toml` | the `display_spi` driver |
@@ -475,7 +476,7 @@ The rules, each with a test:
 - Any contract can have an account's functions: at an address that is not the
   signer's own, the page says to check it.
 
-Flash: this takes 16 kB, and v4's firmware is then about 1 kB below its limit.
+Flash: this takes 16 kB. With Stellar left out, v4's firmware is about 31 kB below its limit.
 
 ## QR camera test
 

@@ -7,6 +7,7 @@ uses = [
     "ambire_camera",
     "ambire_joystick",
     "ambire_game",
+    "ambire_no_stellar",
     "backlight",
     "backup_ram",
     "ble",

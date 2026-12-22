@@ -1012,6 +1012,12 @@ impl<'a> MpyBuilder<'a> {
             r"s/from typing import/# &/".to_string(),
         ];
 
+        if cfg!(feature = "ambire_no_stellar") {
+            // Its messages are unknown ones, and the host is told so
+            exprs.push(r"s/msg_type == MessageType\.Stellar[A-Za-z]*/False/".to_string());
+            exprs.push(r"/^ *Capability\.Stellar,$/d".to_string());
+        }
+
         let models_dir = self.crate_dir.join("../models");
         for model in model_ids(&models_dir)? {
             let model_matches = model == self.current_model;
@@ -1268,9 +1274,11 @@ impl<'a> MpyBuilder<'a> {
             files.add(src, "apps/solana/*/*.py")?;
             files.add(src, "trezor/enums/Solana*.py")?;
 
-            files.add(src, "apps/stellar/*.py")?;
-            files.add(src, "apps/stellar/*/*.py")?;
-            files.add(src, "trezor/enums/Stellar*.py")?;
+            if cfg!(not(feature = "ambire_no_stellar")) {
+                files.add(src, "apps/stellar/*.py")?;
+                files.add(src, "apps/stellar/*/*.py")?;
+                files.add(src, "trezor/enums/Stellar*.py")?;
+            }
 
             files.add(src, "apps/tezos/*.py")?;
             files.add(src, "trezor/enums/Tezos*.py")?;

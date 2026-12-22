@@ -582,6 +582,7 @@ async def _confirm(
         amount_label=TR.words__amount if value else None,
         fee=maximum_fee,
         fee_label=TR.send__maximum_fee,
+        title=TR.words__title_summary,
         account_items=account_items or None,
         account_title=TR.address_details__account_info,
         extra_items=[
