@@ -213,4 +213,84 @@ home("locked, unlock", lock, CENTER, ends=True)
 home("locked, games play", lock, LEFT, DOWN, CENTER)
 screen("airgap QR", lambda: ui.ambire_show_ur(title="Scan with Ambire", ur_type="eth-signature", cbor=bytes(range(100))))
 screen("airgap scan", lambda: ui.ambire_scan_ur())
+
+
+# ---- press and hold: the pictures along the way, then the end
+def hold(name, make, steps=(250, 501, 601, 550, 170), let_go=False):
+    global index
+    index += 1
+    print(index, name)
+    ui.disable_animation(False)
+    display.record_start(OUT, index)
+    timers = []
+    done = False
+    with make() as layout:
+        layout.attach_timer_fn(lambda token, ms: timers.append((token, utime.ticks_add(utime.ticks_ms(), ms))), None)
+
+        def run(ms):
+            nonlocal done
+            end = utime.ticks_add(utime.ticks_ms(), ms)
+            while not done and utime.ticks_diff(end, utime.ticks_ms()) > 0:
+                now = utime.ticks_ms()
+                due = [t for t in timers if utime.ticks_diff(t[1], now) <= 0]
+                for t in due:
+                    timers.remove(t)
+                    done = done or layout.timer(t[0]) is ui.LayoutState.DONE
+                utime.sleep_ms(10)
+
+        # past the text page, and the slide to the next
+        run(300)
+        layout.touch_event(1, *NEXT)
+        layout.touch_event(4, *NEXT)
+        run(900)
+        layout.touch_event(1, 120, 165)
+        if let_go:
+            run(1700)
+            layout.touch_event(4, 120, 165)
+            steps = (900,)
+        for ms in steps + (600,):
+            run(ms)
+            assert not (done and ms != 600), name + ": confirmed too early"
+            if not done:
+                layout.request_complete_repaint()
+                layout.paint()
+        if let_go:
+            assert not done, name + ": confirmed though let go"
+        else:
+            assert done, name + ": held to the end, and not confirmed"
+    display.record_stop()
+    ui.disable_animation(True)
+
+
+sign = lambda: ui.confirm_action(title="Sign transaction", action=None, description=None, hold=True, prompt_screen=True, prompt_title="Sign transaction")
+wipe = lambda: ui.confirm_action(title="Wipe device", action="All data will be erased.", description="Do you really want to wipe the device?", hold=True, hold_danger=True, prompt_screen=True)
+screen("hold, at rest", sign, NEXT)
+screen("hold, at rest, danger", wipe, NEXT)
+hold("holding", sign)
+hold("holding, danger", wipe)
+hold("let go too early", sign, let_go=True)
+
+# ---- the accents: each on the picker, then on other screens. The storage is
+# locked here, so nothing is saved, and the picker's choice stays until the
+# next home screen
+SETTINGS = (DOWN, CENTER)
+PICKER = SETTINGS + (DOWN, DOWN, CENTER)
+for name, way in (("purple", (RIGHT,)), ("blue", (RIGHT, RIGHT)), ("orange", (LEFT,)), ("pink", (DOWN,)), ("mint", (DOWN, RIGHT)), ("cyan", (DOWN, LEFT, LEFT)), ("ice", (DOWN, LEFT))):
+    home("accent " + name, grid(), *(PICKER + way))
+    screen(name + " pin", pin, (120, 190), hold=True)
+    screen(name + " hold", sign, NEXT)
+    screen(name + " menu", airgap, (120, 90), hold=True)
+home("accent not saved: back to volt", grid(), *(PICKER + (LEFT, CENTER, CENTER, LEFT)))
+
+# ---- with an unlocked storage the choice is kept
+from trezor import config
+
+config.init()
+assert config.unlock("", None)
+home("accent saved: mint", grid(), *(PICKER + (DOWN, RIGHT, CENTER, LEFT)))
+home("mint again on a new home screen", grid(), RIGHT)
+home("mint on the lock screen", lock, DOWN)
+home("accent saved by touch: orange", grid(), DOWN, CENTER, (120, 142), (207, 72), (207, 72))
+home("orange again", grid(), RIGHT)
+home("scramble off", grid(), *(SETTINGS + (DOWN, CENTER)))
 print("done")

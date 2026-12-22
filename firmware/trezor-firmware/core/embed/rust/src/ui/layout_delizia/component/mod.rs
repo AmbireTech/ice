@@ -45,6 +45,8 @@ mod trade_screen;
 mod welcome_screen;
 #[cfg(feature = "ambire_branding")]
 pub mod ambire_skin;
+#[cfg(all(feature = "ambire_branding", feature = "translations"))]
+mod ambire_ignite;
 #[cfg(feature = "ambire_game")]
 mod ambire_game;
 #[cfg(feature = "ambire_joystick")]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bakes the home screen's artwork (the icons of design.js) into the firmware's
+"""Bakes our screens' artwork (the icons of design.js) into the firmware's
 res/ambire_night.bin, read by ambire_night.rs. Needs Chrome and Pillow: python3 bake.py
 
 The file: a u16 offset per entry, then the entries.
@@ -49,7 +49,28 @@ def icon(img):
     return head + z.compress(q.tobytes().translate(renum)) + z.flush()
 
 
+def flame():
+    """The hold screen's flame (ambire_ignite.rs): width, height, then alpha and the facet's light in
+    4 bits each, raw deflate"""
+    w, h = 78, 118
+    page = f"""<!doctype html><style>body{{margin:0}}img{{display:block;width:{8 * w}px;height:{8 * h}px}}</style>
+<img src="{(HERE.parent / 'ambire_symbol_white.svg').as_uri()}">"""
+    with tempfile.TemporaryDirectory() as tmp:
+        html = Path(tmp) / "flame.html"
+        html.write_text(page)
+        small = shot(html, f"{tmp}/flame.png", 8 * w, 8 * h).convert("RGBa").resize((w, h), Image.BOX).convert("RGBA")
+    px = bytearray()
+    for r, _, _, a in small.getdata():
+        # the logo's three greys, 0xb4 to white
+        px.append(round(a / 17) << 4 | max(0, min(15, round((r - 0xB4) / 5))))
+    z = zlib.compressobj(9, zlib.DEFLATED, -10)
+    out = OUT.with_name("ambire_ignite.bin")
+    out.write_bytes(bytes([w, h]) + z.compress(bytes(px)) + z.flush())
+    print("flame", out.stat().st_size, "->", out)
+
+
 def main():
+    flame()
     with tempfile.TemporaryDirectory() as tmp:
         sheet = shot(HERE / "icons.html", f"{tmp}/icons.png", 4032, 448)
     entries = [icon(sheet.crop((i * 448, 0, i * 448 + 448, 448))) for i in range(8)]

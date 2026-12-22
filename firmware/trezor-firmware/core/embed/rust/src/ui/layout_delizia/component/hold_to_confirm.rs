@@ -10,7 +10,7 @@ use crate::trezorhal::haptic::{self, HapticEffect};
 use crate::ui::component::{Component, Event, EventCtx, Label};
 use crate::ui::constant::screen;
 use crate::ui::display::Color;
-use crate::ui::geometry::{Alignment, Alignment2D, Offset, Point, Rect};
+use crate::ui::geometry::{Alignment, Alignment2D, Insets, Offset, Point, Rect};
 use crate::ui::lerp::Lerp;
 use crate::ui::shape;
 use crate::ui::shape::Renderer;
@@ -164,6 +164,12 @@ pub struct HoldToConfirm {
 }
 
 impl HoldToConfirm {
+    #[cfg(not(feature = "ambire_branding"))]
+    const TOUCH_SIZE: Offset = Offset::uniform(80);
+    /// Ambire boards: the whole flame takes the finger
+    #[cfg(feature = "ambire_branding")]
+    const TOUCH_SIZE: Offset = super::ambire_ignite::SIZE;
+
     pub fn new(circle_color: Color, circle_inner_color: Color) -> Self {
         let button = Button::new(ButtonContent::Empty)
             .styled(theme::button_default())
@@ -185,6 +191,25 @@ impl HoldToConfirm {
             finalizing: false,
         }
     }
+
+    fn title_alpha(&self, elapsed: f32) -> u8 {
+        if self.anim.get_header_opacity2(elapsed) < 255 {
+            self.anim.get_header_opacity2(elapsed)
+        } else {
+            self.anim.get_header_opacity(elapsed)
+        }
+    }
+
+    #[cfg_attr(not(feature = "haptic"), allow(unused_variables))]
+    fn play_haptic(&self, elapsed: f32) {
+        #[cfg(feature = "haptic")]
+        {
+            let hap = self.anim.get_haptic(elapsed);
+            if hap > 0 && !self.anim.is_locked() {
+                haptic::play_custom(hap as i8, 100);
+            }
+        }
+    }
 }
 
 impl Component for HoldToConfirm {
@@ -194,10 +219,15 @@ impl Component for HoldToConfirm {
         self.area = bounds;
         self.button.place(Rect::snap(
             self.area.center(),
-            Offset::uniform(80),
+            Self::TOUCH_SIZE,
             Alignment2D::CENTER,
         ));
-        self.title.place(screen().split_top(TITLE_HEIGHT).0);
+        self.title.place(
+            screen()
+                .split_top(TITLE_HEIGHT)
+                .0
+                .inset(Insets::sides(theme::SPACING + theme::PAGE_SIDE)),
+        );
         bounds
     }
 
@@ -267,6 +297,15 @@ impl Component for HoldToConfirm {
 
         let center = self.area.center();
 
+        // Ambire boards: a flame that catches, in place of the circles
+        #[cfg(feature = "ambire_branding")]
+        if true {
+            self.title.render_with_alpha(target, self.title_alpha(elapsed));
+            super::ambire_ignite::render(target, center, elapsed, self.circle_inner_color);
+            self.play_haptic(elapsed);
+            return;
+        }
+
         const PROGRESS_CIRCLE_RADIUS: i16 = 88;
         const PAD_RADIUS: i16 = 70;
         const CIRCLE_RADIUS: i16 = 50;
@@ -289,13 +328,7 @@ impl Component for HoldToConfirm {
             .render(target);
         }
 
-        let title_alpha = if self.anim.get_header_opacity2(elapsed) < 255 {
-            self.anim.get_header_opacity2(elapsed)
-        } else {
-            self.anim.get_header_opacity(elapsed)
-        };
-
-        self.title.render_with_alpha(target, title_alpha);
+        self.title.render_with_alpha(target, self.title_alpha(elapsed));
 
         let pad_color = self.anim.get_pad_color(elapsed);
         let circle_alpha = self.anim.get_circle_opacity(elapsed);
@@ -333,13 +366,7 @@ impl Component for HoldToConfirm {
             .with_fg(theme::BLACK)
             .render(target);
 
-        #[cfg(feature = "haptic")]
-        {
-            let hap = self.anim.get_haptic(elapsed);
-            if hap > 0 && !self.anim.is_locked() {
-                haptic::play_custom(hap as i8, 100);
-            }
-        }
+        self.play_haptic(elapsed);
     }
 }
 
