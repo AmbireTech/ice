@@ -43,8 +43,8 @@ Ambire internals into GridCore's.
   on both ends") it seats on Xinyangze's SMT magnetic receptacle YZ103915020T-04025-07, J_PACK
   (C54799673), between the MCU and the TFT connector, neither moved; the case holds the pack
   (tongues and a spring lever, `LATCH_*`/`LEVER_*` in `enclosure/generate.py`), the magnets only
-  seat it. Its poles against the male's are unknown until samples: if they repel, turn it 180°
-  at placement (it is symmetric). The touch connector J_CTP is the
+  seat it. Its poles against the male's are unknown until the first boards; if they repel, the latch
+  still holds, and the next order turns it 180° at placement (it is symmetric). The touch connector J_CTP is the
   2.0 mm HC-FPC-1.0-6P-FH20 (the CXH25 ran out).
   `board/wallet.kicad_pcb` is v4 since 2026-10-28 (v3 is in git history before it):
   routed, DRC clean. Never place anything but low parts on the back's touch-tail lane

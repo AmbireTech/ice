@@ -659,8 +659,8 @@ purple (all transparent tints) and clear.
 22. **Pack hold**: the case's latch must hold the pack in a drop from hand height, and the
     lever let it go with a thumb. The magnets only seat it.
 23. **Pack contacts**: resistance of each pin on the receptacle, fresh and after a few hundred
-    matings, and with the pack rocked. First, on samples: the two connectors' magnets must
-    attract (if not, the receptacle turns 180° on the board).
+    matings, and with the pack rocked. Also whether the two
+    connectors' magnets attract (if not, the next order turns the receptacle 180°).
 
 
 ## Flow

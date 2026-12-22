@@ -13,7 +13,8 @@ pads and steel spacers, and the case gets a latch. The pack board does not chang
 already made fit, in a new tray. The last order that arrived (`11a892e`) and the one after it
 (`43f5a84`) have the pads and steel, where the male's pins press only 0.30 of their 1.2 mm.
 The /v4/ page's 3D preview (`docs/v4/`, from `enclosure/generate.py`) is built from this board.
-**The two connectors have never been mated: try samples before ordering boards** (below).
+The two connectors match by their drawings; the order set is cut for this board (owner,
+2026-12-22: no sample step).
 
 ## What it comes to
 
@@ -115,12 +116,11 @@ fill the channel. The MCU's south-side signals now pass them on the front copper
   its tails poke through under the display. Xinyangze YZT0675: hits the MCU and the display
   connector.
 
-**Before ordering boards**, with 3 or more receptacles from LCSC and a pack already made:
+**On the first boards** (owner, 2026-12-22: ordered on the drawings, no samples first):
 
 1. **Poles.** The receptacle's drawing marks one magnet N and the other S; the male's marks
-   nothing. If they repel, the receptacle goes on the board turned 180°: its pads, holes and
-   contacts are symmetric, so nothing else changes. If one end pulls and the other pushes,
-   this pair does not work with its magnets.
+   nothing. If they repel, the pack still connects: the latch, not the magnets, holds it. The
+   next order then places the receptacle turned 180° (it is symmetric, nothing else changes).
 2. **Fit.** The faces meet flat and all four pins land in their dishes.
 3. **Contact.** Resistance per contact, at 0.1 mm between the faces and with the pack rocked.
 

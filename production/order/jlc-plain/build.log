@@ -1,98 +1,97 @@
-BOM refs 153 in 68 lines; CPL rows 153; excluded 15
+BOM refs 152 in 68 lines; CPL rows 152; excluded 11
   CPL not BOM: []
   BOM not CPL: []
   no LCSC part: []
   CPL layers: ['Bottom', 'Top']
-excluded: H1(exclude-from-BOM,board-only,exclude-from-pos), H2(exclude-from-BOM,board-only,exclude-from-pos), H4(exclude-from-BOM,board-only,exclude-from-pos), H5(exclude-from-BOM,board-only,exclude-from-pos), J_PK1(exclude-from-BOM,DNP), J_PK2(exclude-from-BOM,DNP), J_PK3(exclude-from-BOM,DNP), J_PK4(exclude-from-BOM,DNP), TP_3V3(exclude-from-BOM,DNP,exclude-from-pos), TP_GND(exclude-from-BOM,DNP,exclude-from-pos), TP_NRST(exclude-from-BOM,DNP,exclude-from-pos), TP_RSWCLK(exclude-from-BOM,DNP,exclude-from-pos), TP_RSWDIO(exclude-from-BOM,DNP,exclude-from-pos), TP_SWCLK(exclude-from-BOM,DNP,exclude-from-pos), TP_SWDIO(exclude-from-BOM,DNP,exclude-from-pos)
+excluded: H1(exclude-from-BOM,board-only,exclude-from-pos), H2(exclude-from-BOM,board-only,exclude-from-pos), H4(exclude-from-BOM,board-only,exclude-from-pos), H5(exclude-from-BOM,board-only,exclude-from-pos), TP_3V3(exclude-from-BOM,DNP,exclude-from-pos), TP_GND(exclude-from-BOM,DNP,exclude-from-pos), TP_NRST(exclude-from-BOM,DNP,exclude-from-pos), TP_RSWCLK(exclude-from-BOM,DNP,exclude-from-pos), TP_RSWDIO(exclude-from-BOM,DNP,exclude-from-pos), TP_SWCLK(exclude-from-BOM,DNP,exclude-from-pos), TP_SWDIO(exclude-from-BOM,DNP,exclude-from-pos)
 
 stock (boards=10):
-  ok           C106255       251446 need   20 Extended             $0.0059  CC0402KRX5R6BB474          C_BLF1,C_BLF2
-  ok           C107369       910206 need   20 Extended             $0.0051  CL05A225KP5NSNC            C_VDD11A,C_VDD11B
-  ok           C11702      21413404 need   30 Basic                $0.001  0402WGF1001TCE             R_AIRSER,R_BLEN,R_RLED
-  ok           C12624        369186 need   10 Extended             $0.0118  KT-0603G                   D_RADIO
-  ok           C128396        57651 need   10 Extended             $0.2386  TS3USB221ARSER             U6
-  ok           C14442       1005425 need   10 Extended             $0.0033  CL05B102KB5NNNC            C_RCT
-  ok           C14461          4414 need   10 Extended             $0.1957  SN74LVC2G34DCKR            U17
-  ok           C1525       28869669 need  250 Basic                $0.0029  CL05B104KO5NNNC            C_CAMBUF,C_CNS,C_CS,C_DOVDD,C_IMU1,C_IMU2,C_MS,C_NOR,C_NRST,
-  ok           C1562        1581586 need   10 Basic                $0.0016  0402CG330J500NT            C_FFB
-  ok           C15849      12874892 need   20 Basic                $0.0087  CL10A105KB8NNNC            C_BLIN,C_BLOUT
-  ok           C15850       6916772 need   10 Basic                $0.022  CL21A106KAYNNNE            C_BAT
-  ok           C165948       258409 need   10 Extended             $0.186  TYPE-C-31-M-12             J1
-  ok           C16780       1226297 need   20 Basic                $0.0349  CL21A476MQYNNNE            C_BOOST,C_BOOST2
-  ok           C1848364        1573 need   10 Extended             $0.438  TPS60230RGTR               U13
-  ok           C19666       3292097 need   10 Basic                $0.0136  CL10A475KO8NNNC            C_VBUS
-  ok           C19702       8341641 need   30 Basic                $0.0098  CL10A106KP8NNNC            C_BUZ,C_RADIO1,C_VDDB
-  ok           C202423         1337 need   10 Extended             $0.7636  SKRHAAE010                 SW_JOY
-  ok           C20526       3364376 need   10 Basic                $0.0103  MMBT3904(RANGE:100-300)    Q_BTN
-  ok           C2128        4755654 need   10 Basic                $0.0097  1N4148WS                   D_BUZ
-  ok           C2143         213052 need   10 Extended             $0.0115  MMBT3906 2A(RANGE:100-300) Q_PWRJ
-  ok           C22435663       4400 need   10 Extended             $0.0393  MSK12C02G25-B              SW_AIR
-  OUT/SHORT    C23363348          0 need   10 Extended             $3.0348  SLS32AIA010MKUSON10XTMA3   U16
-  ok           C25076       8612561 need   10 Basic                $0.0011  0402WGF1000TCE             R_BUZG
-  OUT/SHORT    C25254888          0 need   10 Extended             $83.6687  NHD-2.4-240320AF-CSXP-CTP  LCD1
-  ok           C25741      12039370 need  160 Basic                $0.0009  0402WGF1003TCE             R_AIRPU,R_BLPD,R_BTN,R_BTNB,R_BUZPD,R_CAMEN,R_CHGHI,R_CHGOFF
-  ok           C25744      30859189 need   20 Basic                $0.0009  0402WGF1002TCE             R_DVPWM,R_STAT
-  ok           C25755        617004 need   20 Extended (preferred) $0.0011  0402WGF1503TCE             R_FBU1,R_PG
-  ok           C25756       1351560 need   20 Basic                $0.0011  0402WGF1502TCE             R_JA,R_JPU
-  ok           C25766        105611 need   10 Extended             $0.0012  0402WGF2102TCE             R_DVB
-  ok           C25771        425632 need   10 Extended (preferred) $0.0009  0402WGF2702TCE             R_JB
-  ok           C25779       1600331 need   30 Basic                $0.0031  0402WGF3302TCE             R_DVSET,R_DVT,R_FBU2
-  ok           C25792       3978138 need   20 Basic                $0.0017  0402WGF4702TCE             R_JC,R_VB1
-  ok           C25871        262990 need   10 Extended             $0.001  0402WGF1801TCE             R_ISETH
-  ok           C25891        395017 need   10 Extended             $0.0012  0402WGF3601TCE             R_ISET
-  ok           C25900      15180434 need   70 Basic                $0.0012  0402WGF4701TCE             R_AVBLEED,R_CSCL,R_CSDA,R_SCL,R_SDA,R_SESCL,R_SESDA
-  ok           C25905       9155145 need   20 Basic                $0.0008  0402WGF5101TCE             R_CC1,R_CC2
-  ok           C25917        770474 need   10 Extended (preferred) $0.0012  0402WGF6801TCE             R_BLSET
-  ok           C26083       3249167 need  100 Basic                $0.0009  0402WGF1004TCE             R_AIRS,R_CS1,R_CS2,R_EN,R_FB1,R_HOLD,R_MS1,R_MS2,R_PWRJBE,R_
-  ok           C262669        75436 need   10 Extended             $0.1202  AFC01-S24FCA-00            J_CAM
-  ok           C2681320       25947 need   10 Extended             $0.3652  TPS22917DBVR               U8
-  ok           C2836813       18345 need   10 Extended             $2.0189  BMI270                     U15
-  ok           C2877852       74686 need   10 Extended             $0.1215  TLV75801PDBVR              U14
-  ok           C3235557       40174 need   10 Extended             $0.2866  TPS2116DRLR                U10
-  ok           C356849          300 need   10 Extended             $7.5755  E73-2G4M08S1C              U11
-  ok           C37704        276204 need   20 Extended (preferred) $0.0133  BAT54C,215                 D_OR,D_PWRJ
-  ok           C398365         5233 need   10 Extended             $0.2141  TLV62569PDDCR              U3
-  ok           C43307         39322 need   20 Extended             $0.1096  AO3416                     Q_BUZ,Q_REV
-  ok           C43676        182592 need   20 Extended             $0.0013  0402WGF3602TCE             R_TMR,R_VSET
-  ok           C45783       4322033 need   30 Basic                $0.05  CL21A226MAQNNNE            C_3V3,C_IN_BOOST,C_USB3V3
-  ok           C462652         1174 need   10 Extended             $3.0853  LTC3539EDCB-2#TRPBF        U2
-  ok           C48502        102060 need   10 Extended             $0.017  BAS116,215                 D_REVG
-  ok           C48838          3625 need   10 Extended             $0.0012  0402WGF5623TCE             R_FB2
-  ok           C49166832       9123 need   10 Extended             $0.0948  HC-FPC-1.0-6P-FH20         J_CTP
-  ok           C505102         2059 need   10 Extended             $1.2569  541324062                  J_TFT
-  ok           C5186957       17684 need   10 Extended             $0.6724  TXU0202DCUR                U9
-  ok           C5189434        3299 need   10 Extended             $1.1706  BQ25172DSGR                U1
-  ok           C5190917         403 need   10 Extended             $4.9038  SE050E2HQ1/Z01Z3Z          U5
-  OUT/SHORT    C5270986           4 need   10 Extended             $10.607  STM32U585VIT6Q             U4
+  ok           C106255       225503 need   20 Extended             $0.0059  CC0402KRX5R6BB474          C_BLF1,C_BLF2
+  ok           C107369       848414 need   20 Extended             $0.0051  CL05A225KP5NSNC            C_VDD11A,C_VDD11B
+  ok           C11702      20479480 need   30 Basic                $0.001  0402WGF1001TCE             R_AIRSER,R_BLEN,R_RLED
+  ok           C12624        334282 need   10 Extended             $0.0118  KT-0603G                   D_RADIO
+  ok           C128396        56932 need   10 Extended             $0.2385  TS3USB221ARSER             U6
+  ok           C14442        931523 need   10 Extended             $0.0033  CL05B102KB5NNNC            C_RCT
+  ok           C14461         16268 need   10 Extended             $0.1827  SN74LVC2G34DCKR            U17
+  ok           C1525       26960313 need  250 Basic                $0.0033  CL05B104KO5NNNC            C_CAMBUF,C_CNS,C_CS,C_DOVDD,C_IMU1,C_IMU2,C_MS,C_NOR,C_NRST,
+  ok           C1562        2282958 need   10 Basic                $0.0016  0402CG330J500NT            C_FFB
+  ok           C15849      12159986 need   20 Basic                $0.0087  CL10A105KB8NNNC            C_BLIN,C_BLOUT
+  ok           C15850       9113334 need   10 Basic                $0.022  CL21A106KAYNNNE            C_BAT
+  ok           C165948       199215 need   10 Extended             $0.186  TYPE-C-31-M-12             J1
+  ok           C16780       1037304 need   20 Basic                $0.035  CL21A476MQYNNNE            C_BOOST,C_BOOST2
+  ok           C1848364        1573 need   10 Extended             $0.4379  TPS60230RGTR               U13
+  ok           C19666       3033196 need   10 Basic                $0.0139  CL10A475KO8NNNC            C_VBUS
+  ok           C19702       8443555 need   30 Basic                $0.015  CL10A106KP8NNNC            C_BUZ,C_RADIO1,C_VDDB
+  ok           C202423         1327 need   10 Extended             $0.7635  SKRHAAE010                 SW_JOY
+  ok           C20526       3218930 need   10 Basic                $0.0103  MMBT3904(RANGE:100-300)    Q_BTN
+  ok           C2128        4224499 need   10 Basic                $0.0097  1N4148WS                   D_BUZ
+  ok           C2143         208506 need   10 Extended             $0.0115  MMBT3906 2A(RANGE:100-300) Q_PWRJ
+  ok           C22435663       4346 need   10 Extended             $0.0393  MSK12C02G25-B              SW_AIR
+  OUT/SHORT    C23363348          0 need   10 Extended             $3.0344  SLS32AIA010MKUSON10XTMA3   U16
+  ok           C25076       8127856 need   10 Basic                $0.0011  0402WGF1000TCE             R_BUZG
+  OUT/SHORT    C25254888          0 need   10 Extended             $83.6575  NHD-2.4-240320AF-CSXP-CTP  LCD1
+  ok           C25741      11415957 need  160 Basic                $0.0009  0402WGF1003TCE             R_AIRPU,R_BLPD,R_BTN,R_BTNB,R_BUZPD,R_CAMEN,R_CHGHI,R_CHGOFF
+  ok           C25744      38320094 need   20 Basic                $0.0009  0402WGF1002TCE             R_DVPWM,R_STAT
+  ok           C25755        567806 need   20 Extended (preferred) $0.0011  0402WGF1503TCE             R_FBU1,R_PG
+  ok           C25756       1218121 need   20 Basic                $0.0011  0402WGF1502TCE             R_JA,R_JPU
+  ok           C25766        102381 need   10 Extended             $0.0012  0402WGF2102TCE             R_DVB
+  ok           C25771        755967 need   10 Extended (preferred) $0.0009  0402WGF2702TCE             R_JB
+  ok           C25779       1575858 need   30 Basic                $0.0031  0402WGF3302TCE             R_DVSET,R_DVT,R_FBU2
+  ok           C25792       3861419 need   20 Basic                $0.0017  0402WGF4702TCE             R_JC,R_VB1
+  ok           C25871        258413 need   10 Extended             $0.001  0402WGF1801TCE             R_ISETH
+  ok           C25891        371138 need   10 Extended             $0.0012  0402WGF3601TCE             R_ISET
+  ok           C25900      14177593 need   70 Basic                $0.0012  0402WGF4701TCE             R_AVBLEED,R_CSCL,R_CSDA,R_SCL,R_SDA,R_SESCL,R_SESDA
+  ok           C25905       8845962 need   20 Basic                $0.0008  0402WGF5101TCE             R_CC1,R_CC2
+  ok           C25917        761548 need   10 Extended (preferred) $0.0012  0402WGF6801TCE             R_BLSET
+  ok           C26083       3802612 need  100 Basic                $0.0009  0402WGF1004TCE             R_AIRS,R_CS1,R_CS2,R_EN,R_FB1,R_HOLD,R_MS1,R_MS2,R_PWRJBE,R_
+  ok           C262669        71848 need   10 Extended             $0.1202  AFC01-S24FCA-00            J_CAM
+  ok           C2681320       32073 need   10 Extended             $0.3652  TPS22917DBVR               U8
+  ok           C2836813        8548 need   10 Extended             $2.0186  BMI270                     U15
+  ok           C2877852       70617 need   10 Extended             $0.1215  TLV75801PDBVR              U14
+  ok           C3235557       41424 need   10 Extended             $0.2866  TPS2116DRLR                U10
+  ok           C356849          219 need   10 Extended             $7.5745  E73-2G4M08S1C              U11
+  ok           C37704        111994 need   20 Extended (preferred) $0.0133  BAT54C,215                 D_OR,D_PWRJ
+  ok           C398365         4942 need   10 Extended             $0.2141  TLV62569PDDCR              U3
+  ok           C43307         39056 need   20 Extended             $0.1096  AO3416                     Q_BUZ,Q_REV
+  ok           C43676        180199 need   20 Extended             $0.0013  0402WGF3602TCE             R_TMR,R_VSET
+  ok           C45783       4019898 need   30 Basic                $0.05  CL21A226MAQNNNE            C_3V3,C_IN_BOOST,C_USB3V3
+  ok           C462652         1174 need   10 Extended             $3.0848  LTC3539EDCB-2#TRPBF        U2
+  ok           C48502        101429 need   10 Extended             $0.017  BAS116,215                 D_REVG
+  ok           C48838          3565 need   10 Extended             $0.0012  0402WGF5623TCE             R_FB2
+  ok           C49166832       5611 need   10 Extended             $0.0948  HC-FPC-1.0-6P-FH20         J_CTP
+  ok           C505102         2024 need   10 Extended             $1.2568  541324062                  J_TFT
+  ok           C5186957       20227 need   10 Extended             $0.7847  TXU0202DCUR                U9
+  ok           C5189434        3292 need   10 Extended             $1.1705  BQ25172DSGR                U1
+  ok           C5190917         357 need   10 Extended             $4.9032  SE050E2HQ1/Z01Z3Z          U5
+  OUT/SHORT    C5270986           1 need   10 Extended             $10.6056  STM32U585VIT6Q             U4
   ok           C5291913         972 need   10 Extended             $0.0373  CKCSA201610-2.2uH/M        L_BUCK
-  ok           C52923      11914831 need   90 Basic                $0.0043  CL05A105KA5NQNC            C_AVIN,C_AVOUT,C_CHGIN,C_DVOUT,C_DVSET,C_EN,C_RIN,C_TFT1,C_V
-  ok           C53099         27639 need   10 Extended             $0.065  ME6211C28M5G-N             U12
-  ok           C5360192         301 need   20 Extended             $0.5471  9774010243R                MH_PK1,MH_PK2
-  ok           C7394016       41146 need   10 Extended             $0.0487  SN74LVC1G02DBVR(UMW)       U7
-  ok           C7519          42745 need   10 Extended             $0.1614  USBLC6-2SC6                D_ESD
-  ok           C83571        290768 need   10 Extended             $0.1021  2N7002DW-7-F               Q_CHG
-  ok           C84374         55747 need   30 Extended             $0.0331  PESD5V0S1BL,315            D_PKMID,D_PKNEG,D_PKNTC
-  ok           C94598         70389 need   10 Extended             $0.3919  MLT-5020                   LS1
-  ok           C98361         56080 need   10 Extended             $0.0766  WPN4020H2R2MT              L_BOOST
+  ok           C52923      10480225 need   90 Basic                $0.0042  CL05A105KA5NQNC            C_AVIN,C_AVOUT,C_CHGIN,C_DVOUT,C_DVSET,C_EN,C_RIN,C_TFT1,C_V
+  ok           C53099         25207 need   10 Extended             $0.065  ME6211C28M5G-N             U12
+  ok           C54799673        358 need   10 Extended             $1.1282  YZ103915020T-04025-07      J_PACK
+  ok           C7394016       41003 need   10 Extended             $0.0492  SN74LVC1G02DBVR(UMW)       U7
+  ok           C7519          44793 need   10 Extended             $0.1614  USBLC6-2SC6                D_ESD
+  ok           C83571        282124 need   10 Extended             $0.1021  2N7002DW-7-F               Q_CHG
+  ok           C84374         53678 need   30 Extended             $0.0331  PESD5V0S1BL,315            D_PKMID,D_PKNEG,D_PKNTC
+  ok           C94598         67632 need   10 Extended             $0.3919  MLT-5020                   LS1
+  ok           C98361         55307 need   10 Extended             $0.0766  WPN4020H2R2MT              L_BOOST
 
 rotation review:
   D_BUZ     Diode_SMD:D_SOD-323                                        board   90.0 db   0.0 -> CPL  90.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
   D_ESD     Package_TO_SOT_SMD:SOT-23-6                                board    0.0 db 180.0 -> CPL   0.0  anchor-padctr 0.000  db-rule
   D_OR      Package_TO_SOT_SMD:SOT-23                                  board   90.0 db 180.0 -> CPL 270.0  anchor-padctr 0.000  db-rule
-  D_PKMID   Diode_SMD:D_SOD-882                                        board   90.0 db   0.0 -> CPL  90.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
+  D_PKMID   Diode_SMD:D_SOD-882                                        board    0.0 db   0.0 -> CPL 180.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
   D_PKNEG   Diode_SMD:D_SOD-882                                        board    0.0 db   0.0 -> CPL 180.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
-  D_PKNTC   Diode_SMD:D_SOD-882                                        board   90.0 db   0.0 -> CPL  90.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
+  D_PKNTC   Diode_SMD:D_SOD-882                                        board    0.0 db   0.0 -> CPL 180.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
   D_PWRJ    Package_TO_SOT_SMD:SOT-23                                  board  180.0 db 180.0 -> CPL   0.0  anchor-padctr 0.000  db-rule
   D_RADIO   LED_SMD:LED_0603_1608Metric                                board   90.0 db   0.0 -> CPL  90.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
   D_REVG    Package_TO_SOT_SMD:SOT-23                                  board    0.0 db 180.0 -> CPL   0.0  anchor-padctr 0.000  db-rule
   J1        wallet:USB_C_Receptacle_HRO_TYPE-C-31-M-12_BoardEdge       board  180.0 db   0.0 -> CPL   0.0  anchor-padctr 1.460  NO KNOWN CORRECTION -> eye check in JLC preview
   J_CAM     wallet:Jushuo_AFC01-S24FCA-00                              board   90.0 db   0.0 -> CPL  90.0  anchor-padctr 0.195  NO KNOWN CORRECTION -> eye check in JLC preview
   J_CTP     wallet:FPC_HC-FPC-1.0-6P-FH20                              board  180.0 db   0.0 -> CPL   0.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
+  J_PACK    wallet:Xinyangze_YZ103915020T-04025-07                     board  180.0 db   0.0 -> CPL   0.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
   J_TFT     wallet:Molex_54132-4062                                    board  180.0 db   0.0 -> CPL   0.0  anchor-padctr 0.325  NO KNOWN CORRECTION -> eye check in JLC preview
   LCD1      hand-fit:LCD_NHD-2.4in-CTP_42.8x59.9                       board    0.0 db   0.0 -> CPL   0.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
   LS1       wallet:Buzzer_Huaneng_MLT-5020_5x5.5mm                     board  -90.0 db   0.0 -> CPL 270.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
-  MH_PK1    wallet:Wurth_WA-SMSI_M2_L1.0                               board  180.0 db   0.0 -> CPL   0.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
-  MH_PK2    wallet:Wurth_WA-SMSI_M2_L1.0                               board  180.0 db   0.0 -> CPL   0.0  anchor-padctr 0.000  NO KNOWN CORRECTION -> eye check in JLC preview
   Q_BTN     Package_TO_SOT_SMD:SOT-23                                  board  -90.0 db 180.0 -> CPL  90.0  anchor-padctr 0.000  db-rule
   Q_BUZ     Package_TO_SOT_SMD:SOT-23                                  board   90.0 db 180.0 -> CPL 270.0  anchor-padctr 0.000  db-rule
   Q_CHG     Package_TO_SOT_SMD:SOT-363_SC-70-6                         board  -90.0 db 180.0 -> CPL  90.0  anchor-padctr 0.000  db-rule
