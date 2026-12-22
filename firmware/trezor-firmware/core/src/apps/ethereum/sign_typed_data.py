@@ -40,21 +40,18 @@ async def sign_typed_data(
     from apps.common import paths
 
     from .helpers import address_from_bytes
-    from .layout import require_confirm_address
 
     await paths.validate_path(keychain, msg.address_n)
 
     node = keychain.derive(msg.address_n)
     address_bytes: bytes = node.ethereum_pubkeyhash()
 
-    # Display address so user can validate it
-    await require_confirm_address(address_bytes)
-
     data_hash = await _generate_typed_data_hash(
         msg.primary_type,
         msg.metamask_v4_compat,
         msg.show_message_hash,
         msg.definitions,
+        address_bytes,
     )
 
     progress_obj = progress(title=TR.progress__signing_transaction)
@@ -75,6 +72,7 @@ async def _generate_typed_data_hash(
     metamask_v4_compat: bool = True,
     show_message_hash: AnyBytes | None = None,
     definitions: EthereumDefinitions | None = None,
+    signer: bytes | None = None,
 ) -> bytes:
     """
     Generate typed data hash according to EIP-712 specification
@@ -89,7 +87,17 @@ async def _generate_typed_data_hash(
         confirm_empty_typed_message,
         confirm_message_hash,
         confirm_typed_data_final,
+        require_confirm_address,
     )
+
+    # Safe and Ambire account transactions are shown as the calls they make,
+    # with the signing address at the end
+    from . import ambire_calls
+
+    accounts = primary_type in ambire_calls.PRIMARY_TYPES
+    if signer is not None and not accounts:
+        # Display address so user can validate it
+        await require_confirm_address(signer)
 
     progress_obj = progress(indeterminate=True)
 
@@ -99,13 +107,13 @@ async def _generate_typed_data_hash(
     )
     await typed_data_envelope.collect_types(lambda p: progress_obj.report(int(p * 700)))
 
-    # Safe and Ambire account transactions are shown as the calls they make
-    from . import ambire_calls
-
-    review = await ambire_calls.typed_data(typed_data_envelope, definitions)
-    if review is not None:
-        progress_obj.stop()
-        return await review.confirm(show_message_hash)
+    if accounts:
+        review = await ambire_calls.typed_data(typed_data_envelope, definitions)
+        if review is not None:
+            progress_obj.stop()
+            return await review.confirm(show_message_hash, signer)
+        if signer is not None:
+            await require_confirm_address(signer)
 
     domain_separator = await typed_data_envelope.hash_struct(
         "EIP712Domain",

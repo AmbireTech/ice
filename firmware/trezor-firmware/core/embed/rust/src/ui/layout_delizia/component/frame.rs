@@ -367,6 +367,13 @@ fn frame_event(
     header.as_mut()?.event(ctx, event)
 }
 
+/// Where a page with this title and a one-line footer has its content
+#[cfg(all(feature = "ambire_branding", feature = "micropython"))]
+pub fn content_area(header: Header, footer: Footer) -> Rect {
+    let screen = crate::ui::constant::screen();
+    frame_place(&mut Some(header), &mut Some(footer), screen, 0)
+}
+
 fn frame_place(
     header: &mut Option<Header>,
     footer: &mut Option<Footer>,

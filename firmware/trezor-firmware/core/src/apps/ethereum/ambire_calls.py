@@ -10,6 +10,11 @@
 # Rules: decode everything before showing anything. What cannot be decoded is
 # shown as an unknown call with all of its data, never left out. A delegate
 # call is never decoded, except to Safe's own MultiSend contracts.
+#
+# The pages: an overview that lists the calls, one page for each, and a last one
+# to hold. Technical values with no say in what happens are in the overview's
+# menu. Names stand without their address only when the firmware itself knows
+# the address, or the address was on the overview.
 
 from micropython import const
 from typing import TYPE_CHECKING
@@ -27,6 +32,9 @@ from .clear_signing import (
     ContainerPath,
     DisplayFormat,
     InvalidFormatDefinition,
+    RawFormatter,
+    TokenAmountFormatter,
+    _word_bytes,
     find_display_format,
 )
 from .helpers import address_from_bytes, format_ethereum_amount, keccak256
@@ -58,6 +66,18 @@ _CALL_OVERHEAD = const(50_000)
 # What decoding hostile data can raise; not the wire's exceptions, such as a
 # cancellation by the host
 _UNDECODABLE = (ClearSigningFailed, DataError, ValueError, OverflowError, IndexError)
+
+# What a row's value is, which sets its look (ui/layout/util.rs, ambire_look);
+# None is plain monospace, for an address to check
+_HEX = const(2)
+_NAME = const(3)
+_AMOUNT = const(4)
+_WARN = const(5)
+
+# Lines of the overview
+_MAX_STEPS = const(8)
+
+PRIMARY_TYPES = ("SafeTx", "AmbireOperation", "Ambire4337AccountOp")
 
 _DELEGATE = "A delegate call runs this contract's code as your account. It can take everything in it."
 _OWN_CALL = "This calls the account itself. It can change who controls it."
@@ -143,6 +163,7 @@ def _walk(params: Any, path: Any, to: bytes) -> Any:
         raise InvalidFormatDefinition
     for step in path:
         if isinstance(step, tuple):
+            params = _word_bytes(params)
             if not isinstance(params, bytes):
                 raise InvalidFormatDefinition
             params = params[step[0] :] if len(step) == 1 else params[step[0] : step[1]]
@@ -162,46 +183,71 @@ class Review:
         defs: Definitions,
         ask: bool = False,
         me: bytes | None = None,
+        mine: str = "This account",
     ) -> None:
         # the account that signs: the sender, or the one the message is bound to
         self.me = me
+        self.mine = mine  # what the pages call it
         self.n_calls = 0
         self.chain_id = chain_id
         self.defs = defs
         self.ask = ask  # the host can be asked for signed definitions
         # (title, subtitle, rows), (text, value) for warnings, (title, data)
         self.pages: list[tuple] = []
+        # one line for each call: (text, is a warning, the number on its page)
+        self.steps: list[tuple[str, bool, str]] = []
+        self.number = ""  # of the call being decoded
+        self.overview: list[StrPropertyType] | None = None  # rows of the first page
+        self.shown: bytes | None = None  # the account there, with its address
+        self.details: list[StrPropertyType] = []  # behind its menu
+        self.fee: list[StrPropertyType] = []  # for the last page
+        self.blind = False  # something could not be decoded
 
     # --- Rows
 
-    def address(self, address: bytes, account: bytes | None = None) -> str:
+    def who(
+        self, label: str, address: bytes, account: bytes | None = None
+    ) -> list[StrPropertyType]:
+        """An address: its name, when the firmware knows it, or itself"""
         from .sc_constants import lookup_known_address
 
-        text = address_from_bytes(address, self.defs.network)
         name = (
-            "This account"
+            self.mine
             if address == self.me
-            else "The calling account"
-            if address == account
             else formats.name_of(self.chain_id, address)
             or lookup_known_address(self.chain_id, address)
         )
-        return f"{name}\n{text}" if name else text
+        if name:
+            return [(label, name, _NAME)]
+        text = address_from_bytes(address, self.defs.network)
+        if address == account:
+            rows: list[StrPropertyType] = [(label, "The same account", _NAME)]
+            if address != self.shown:
+                rows.append((None, text, _HEX))
+            return rows
+        return [(label, text, None)]
 
     def native(self, amount: int) -> str:
         return format_ethereum_amount(amount, None, self.defs.network)
 
-    def network(self) -> StrPropertyType:
+    def network(self) -> str:
         from .networks import UNKNOWN_NETWORK
 
         if self.defs.network is UNKNOWN_NETWORK:
-            return ("Chain ID", str(self.chain_id), None)
-        return ("Network", self.defs.network.name, None)
+            return f"Chain ID {self.chain_id}"
+        return self.defs.network.name
 
     def props(
         self, title: str, where: str | None, rows: list[StrPropertyType]
     ) -> None:
         self.pages.append((title, where, rows))
+
+    def step(self, text: str, warning: bool = False) -> None:
+        self.steps.append((text, warning, self.number))
+
+    def mark_warning(self) -> None:
+        text, _, number = self.steps[-1]
+        self.steps[-1] = (text, True, number)
 
     def warn(self, text: str, value: str = "") -> None:
         self.pages.append((text, value))
@@ -222,11 +268,13 @@ class Review:
         if self.n_calls > _MAX_CALLS:
             raise InvalidFormatDefinition
         if n == 0:
-            self.props("No action", None, [("Effect", "Makes no calls", None)])
+            self.step("No action")
+            self.props("No action", None, [("Effect", "Makes no calls", _NAME)])
         for i, row in enumerate(rows):
             number = f"{at}{i + 1}"
-            where = f"Action {number} of {at}{n}" if at or n > 1 else None
-            mark = len(self.pages)
+            where = f"{number} of {at}{n}" if at or n > 1 else None
+            mark = len(self.pages), len(self.steps)
+            self.number = number if where else ""
             try:
                 known = await self.call(
                     row, account, safe, where, number + "." if where else "", depth
@@ -237,23 +285,27 @@ class Review:
                 known = False
             if not known:
                 # drop the pages of the part that did decode
-                self.pages = self.pages[:mark]
+                self.pages = self.pages[: mark[0]]
+                self.steps = self.steps[: mark[1]]
+                self.number = number if where else ""
                 self.unknown(row, account, where)
 
     def unknown(self, row: Row, account: bytes | None, where: str | None) -> None:
         to, value, data, operation = row
         title = "Unknown call"
-        rows: list[StrPropertyType] = [("Contract", self.address(to, account), None)]
+        self.blind = True
+        rows = self.who("Contract", to, account)
         if operation:
             title = "Delegate call"
             self.warn(_DELEGATE, address_from_bytes(to, self.defs.network))
             if operation != 1:
-                rows.append(("Operation", str(operation), None))
+                rows.append(("Operation", str(operation), _NAME))
         elif to == account:
             self.warn(_OWN_CALL)
         if value:
-            rows.append(("Value sent", self.native(value), None))
-        rows.append(("The device can't read it", "Check it in the app", None))
+            rows.insert(0, ("Value sent", self.native(value), _AMOUNT))
+        rows.append(("The device can't read it", "Check it in the app", _WARN))
+        self.step(title, True)
         self.props(title, where, rows)
         if data:
             self.pages.append(("Call data", data))
@@ -286,16 +338,13 @@ class Review:
                 return False
             if value == 0 and to in (account, formats.ZERO):
                 effect = "Does nothing but use up its nonce"
-                self.props("No action", where, [("Effect", effect, None)])
+                self.step("No action")
+                self.props("No action", where, [("Effect", effect, _NAME)])
             else:
-                self.props(
-                    "Send",
-                    where,
-                    [
-                        ("Amount", self.native(value), None),
-                        ("To", self.address(to, account), None),
-                    ],
-                )
+                amount = self.native(value)
+                self.step("Send " + amount)
+                rows: list[StrPropertyType] = [("Amount", amount, _AMOUNT)]
+                self.props("Send", where, rows + self.who("To", to, account))
             return True
 
         if to == formats.FEE_COLLECTOR and value == 0:
@@ -313,6 +362,8 @@ class Review:
                 if found[1] is not None:
                     self.warn(found[1])
                 await self.format(found[0], row, account, where, at, depth)
+                if found[1] is not None:
+                    self.mark_warning()
                 return True
 
         # Safe's and Ambire's accounts are proxies, each at its own address
@@ -327,6 +378,9 @@ class Review:
         if display_format is None:
             return False
         await self.format(display_format, row, account, where, at, depth)
+        if found is not None and found[1] is not None:
+            self.mark_warning()
+            self.blind = True  # only a hash is approved
         return True
 
     def gas_tank_fee(self, data: bytes, where: str | None) -> bool:
@@ -336,14 +390,12 @@ class Review:
             return False
         if not all(c.isalpha() or c.isdigit() or c == "." for c in symbol):
             return False
+        amounts = formats.gas_tank_amount(amount, symbol)
+        self.step("Pay fee " + amounts)
         self.props(
             "Pay fee",
             where,
-            [
-                ("From", "Ambire gas tank", None),
-                ("Token", symbol, None),
-                ("Amount in base units", str(amount), None),
-            ],
+            [("Fee", amounts, _AMOUNT), ("From", "Ambire gas tank", _NAME)],
         )
         return True
 
@@ -383,37 +435,77 @@ class Review:
             self.defs,
         )
 
-        rows: list[StrPropertyType] = []
-        if f.binding_context is not None or nested:
-            rows.append(
-                ("Contract", f.provider_name or self.address(to, account), None)
-            )
-        elif to == account:
+        if f.binding_context is None and not nested and to == account:
             raise InvalidFormatDefinition  # an account is no token
+        # amounts first: they are what the page is about
+        amounts: list[StrPropertyType] = []
+        rows: list[StrPropertyType] = []
+        step = f.intent
         for d, ((label, text, _), token, token_address) in zip(plain, fields):
+            look = _NAME
             if isinstance(text, AboveThreshold):
+                # "All" of a balance is an amount; anything else is no limit
                 text = text.message
-                if token is not None and token is not UNKNOWN_TOKEN:
+                look = _AMOUNT if text == "All" else _WARN
+                # (the lines of a list have their symbols)
+                if token not in (None, UNKNOWN_TOKEN) and "\n" not in text:
                     text = f"{text} {token.symbol}"
-            if d.formatter is AddressNameFormatter:
-                if d.path == ContainerPath.From and text is None and account:
-                    text = self.address(account, account)
-                elif d.path != ContainerPath.From and not isinstance(d.path, str):
-                    where_to = _walk(params, d.path, to)
-                    if isinstance(where_to, bytes) and len(where_to) == 20:
-                        text = self.address(where_to, account)
+            elif d.formatter is AmountFormatter or isinstance(
+                d.formatter, (TokenAmountFormatter, formats.Steps)
+            ):
+                look = _AMOUNT
             if text is None:
                 raise InvalidFormatDefinition
-            rows.append((label, text, None))
+            if d.formatter is AddressNameFormatter:
+                if d.path != ContainerPath.From and not isinstance(d.path, str):
+                    whom = _walk(params, d.path, to)
+                    if isinstance(whom, bytes) and len(whom) == 20:
+                        rows.extend(self.who(label, whom, account))
+                        continue
+                    look = _HEX  # not an address: no name of ours either
+            elif look == _NAME and (
+                # text from the call itself must not pass for a name of ours
+                (d.formatter is RawFormatter and not text.isdigit())
+                or (len(text) > 24 and " " not in text)
+            ):
+                look = _HEX
+            if look in (_NAME, _HEX):
+                rows.append((label, text, look))
+                continue
+            # the step tells every amount but what comes back, each once
+            line = text.replace("\n", " + ")
+            if not amounts:
+                step = f"{step} {line}"
+            elif "eceive" not in label and all(row[1] != text for row in amounts):
+                step = f"{step} + {line}"
+            amounts.append((label, text, look))
             if token is UNKNOWN_TOKEN:
                 assert token_address is not None
                 contract = address_from_bytes(token_address, self.defs.network)
-                rows.append(("Unknown token", contract, None))
+                amounts.append(("Unknown token", contract, None))
         if value and not value_shown:
-            rows.append(("Value sent", self.native(value), None))
-        if to != self.me and any(isinstance(d.formatter, formats.Calls) for d in nested):
+            text = self.native(value)
+            step = f"{step} + {text}" if amounts else f"{step} {text}"
+            amounts.append(("Value sent", text, _AMOUNT))
+        rows = amounts + rows
+        batch = any(isinstance(d.formatter, formats.Calls) for d in nested)
+        if batch and to != self.me:
             # any contract can have a function of this name
-            rows.append(("Is this your account?", "Any contract can claim it", None))
+            contract = address_from_bytes(to, self.defs.network)
+            rows.append(("Account (check it's yours)", contract, None))
+            if depth == 0:
+                self.shown = to
+        elif batch:
+            rows.extend(self.who("Account", to))
+        elif f.provider_name:
+            rows.append(("App", f.provider_name, _NAME))
+        elif (f.binding_context is not None or nested) and (to != self.me or not rows):
+            rows.extend(self.who("Contract", to, account))
+        if nested and self.overview is None and not self.pages:
+            self.overview = rows
+            where = self.network()
+        if amounts or not nested:  # what it moves itself is an action too
+            self.step(step, any(row[2] == _WARN for row in rows))
         self.props(f.intent, where, rows)
 
         for d in nested:
@@ -449,48 +541,65 @@ class Review:
         from .tokens import UNKNOWN_TOKEN
 
         safe_gas, base_gas, gas_price, gas_token, receiver = p[4:9]
-        rows: list[StrPropertyType] = []
-        title = "Gas settings"
-        if gas_price:
-            title = "Gas refund"
-            self.warn("The Safe also pays a gas refund for this transaction.")
-            token = None if gas_token == formats.ZERO else self.defs.get_token(gas_token)
-            # with a gas price, the call itself gets safeTxGas and no more
-            # (and data costs gas to copy, more the longer it is)
-            most = (safe_gas + base_gas + _CALL_OVERHEAD + 16 * len(p[2])) * gas_price
-            whom = "Whoever sends it" if receiver == formats.ZERO else self.address(receiver)
-            rows = [
-                (
-                    "Refund, up to about",
-                    format_ethereum_amount(most, token, self.defs.network),
-                    None,
-                ),
-                ("Paid to", whom, None),
-                ("Paid by", self.address(safe), None),
-            ]
-            if token is UNKNOWN_TOKEN:
-                rows.append(("Unknown token", self.address(gas_token), None))
+        if not gas_price:
+            return  # then the Safe pays nothing, whatever the rest says
+        self.warn("The Safe also pays a gas refund for this transaction.")
+        token = None if gas_token == formats.ZERO else self.defs.get_token(gas_token)
+        # with a gas price, the call itself gets safeTxGas and no more
+        # (and data costs gas to copy, more the longer it is)
+        most = (safe_gas + base_gas + _CALL_OVERHEAD + 16 * len(p[2])) * gas_price
+        amount = format_ethereum_amount(most, token, self.defs.network)
+        rows: list[StrPropertyType] = [("Refund, up to about", amount, _AMOUNT)]
+        if token is UNKNOWN_TOKEN:
+            rows.append(
+                ("Unknown token", address_from_bytes(gas_token, self.defs.network), None)
+            )
+        if receiver == formats.ZERO:
+            rows.append(("Paid to", "Whoever sends it", _NAME))
         else:
-            if gas_token != formats.ZERO:
-                rows.append(("Gas token", self.address(gas_token), None))
-            if receiver != formats.ZERO:
-                rows.append(("Gas receiver", self.address(receiver), None))
-        if base_gas:
-            rows.append(("Base gas", str(base_gas), None))
-        if safe_gas:
-            rows.append(("Safe tx gas", str(safe_gas), None))
-        if rows:
-            self.props(title, where, rows)
+            rows.extend(self.who("Paid to", receiver))
+        rows.extend(self.who("Paid by", safe))
+        self.fee.append(("Gas refund, up to", amount, _AMOUNT))
+        self.props("Gas refund", where, rows)
 
     # --- Showing
+
+    def start(
+        self, title: str, where: str, label: str, account: bytes
+    ) -> None:
+        """The overview of an account's message, with the account in full"""
+        contract = address_from_bytes(account, self.defs.network)
+        self.overview = [(label, contract, None)]
+        self.props(title, where, self.overview)
 
     async def show(self) -> None:
         from trezor.ui.layouts import confirm_blob, confirm_properties, show_danger
 
+        steps = self.steps
+        if self.overview is not None and steps:
+            n = len(steps)
+            rows = self.overview
+            label = f"{n} actions" if n > 1 else "Action"
+            room = _MAX_STEPS
+            # when they don't all fit, the ones with a warning go first
+            for text, warning, number in (
+                steps
+                if n <= room
+                else [s for s in steps if s[1]] + [s for s in steps if not s[1]]
+            )[:room]:
+                if number:
+                    text = f"{number}. {text}"
+                rows.append((label, text, _WARN if warning else _NAME))
+                label = None
+            if n > _MAX_STEPS:
+                rows.append((None, f"and {n - _MAX_STEPS} more", _WARN))
         for page in self.pages:
             if len(page) == 3:
                 title, where, rows = page
-                await confirm_properties("ambire_call", title, rows, where)
+                if rows is self.overview and self.details:
+                    await _confirm_overview(title, where, rows, self.details)
+                else:
+                    await confirm_properties("ambire_call", title, rows, where)
             elif isinstance(page[1], str):
                 await show_danger("ambire_warning", page[0], page[1])
             else:
@@ -499,7 +608,24 @@ class Review:
                 )
 
 
-# --- Transactions ---------------------------------------------------------------------
+async def _confirm_overview(
+    title: str,
+    where: str | None,
+    rows: list[StrPropertyType],
+    details: list[StrPropertyType],
+) -> None:
+    import trezorui_api
+    from trezor import TR
+    from trezor.ui.layouts import create_info_menu_leaf
+    from trezor.ui.layouts.menu import Menu, cancel_leaf, confirm_with_menu
+
+    menu = Menu(
+        [create_info_menu_leaf("Details", details), cancel_leaf(TR.buttons__cancel)]
+    )
+    with trezorui_api.confirm_properties(
+        title=title, subtitle=where, items=rows, external_menu=True
+    ) as layout:
+        await confirm_with_menu(layout, menu, "ambire_call")
 
 
 async def try_confirm(
@@ -527,13 +653,13 @@ async def confirm_nested(
     data: AnyBytes,
     display_format: DisplayFormat,
     to: bytes,
+    sender: bytes | None,
     msg: MsgInSignTx,
     defs: Definitions,
     maximum_fee: str,
 ) -> None:
-    """Confirms a transaction whose format (Trezor's or the host's) has
-    `calldata` fields"""
-    await _confirm(data, display_format, to, None, msg, defs, maximum_fee)
+    """Confirms a transaction that has a format (Trezor's or the host's)"""
+    await _confirm(data, display_format, to, sender, msg, defs, maximum_fee)
 
 
 class _UndecodableTx(ClearSigningFailed):
@@ -557,7 +683,7 @@ async def _confirm(
     from .helpers import get_account_and_path
 
     value = int.from_bytes(msg.value, "big")
-    review = Review(msg.chain_id, defs, bool(msg.supports_definition_request), sender)
+    review = Review(msg.chain_id, defs, bool(msg.supports_definition_request), sender, "Your account")
     if warning is not None:
         review.warn(warning)
     try:
@@ -587,7 +713,7 @@ async def _confirm(
         account_title=TR.address_details__account_info,
         extra_items=[
             (TR.words__address, address_from_bytes(to, defs.network), None),
-            review.network(),
+            ("Network", review.network(), None),
         ],
         extra_title=TR.ethereum__contract_address,
     ) as layout:
@@ -652,29 +778,43 @@ class TypedDataReview:
         self.domain_hash = domain_hash
         self.message_hash = message_hash
 
-    async def confirm(self, show_message_hash: AnyBytes | None) -> bytes:
+    async def confirm(
+        self, show_message_hash: AnyBytes | None, signer: bytes | None = None
+    ) -> bytes:
         """Shows the message and returns the digest to sign"""
-        from trezor.ui.layouts import confirm_value
-
-        from .layout import confirm_message_hash, confirm_typed_data_final
+        from trezor.ui.layouts import confirm_properties, confirm_value
 
         h = keccak256(b"\x19\x01")
         h.extend(self.domain_hash)
         h.extend(self.message_hash)
         digest = h.get_digest()
+        shown = "0x" + digest.hex()
 
         if show_message_hash is not None and self.message_hash != show_message_hash:
             raise DataError("Message hash mismatch")
-        await self.review.show()
-        if show_message_hash is not None:
-            await confirm_message_hash(self.message_hash)
-        await confirm_value(
-            "Transaction hash",
-            "0x" + digest.hex(),
-            "Compare it with the app's",
-            "ambire_hash",
+        review = self.review
+        review.details.append(("Transaction hash", shown, None))
+        if show_message_hash is not None and len(review.details) < 4:
+            # (the page takes four; this one was compared above)
+            review.details.append(("Message hash", "0x" + self.message_hash.hex(), None))
+        await review.show()
+        if review.blind:
+            # the one way left to know what is signed
+            await confirm_value(
+                "Transaction hash", shown, "Compare it with the app's", "ambire_hash"
+            )
+        n = len(review.steps)
+        rows: list[StrPropertyType] = [
+            ("You approve", f"{n} actions" if n > 1 else review.steps[0][0], _WARN if any(s[1] for s in review.steps) else _NAME),
+        ]
+        rows.extend(review.fee)
+        if signer is not None:
+            rows.append(
+                ("Signing key", address_from_bytes(signer, review.defs.network), _HEX)
+            )
+        await confirm_properties(
+            "ambire_sign", "Sign", rows, review.network(), hold=True
         )
-        await confirm_typed_data_final()
         return digest
 
 
@@ -684,11 +824,7 @@ async def typed_data(
     """Decodes an account's transaction. None: the message is something else,
     and is shown field by field."""
     primary = envelope.primary_type
-    if primary not in (
-        "SafeTx",
-        "AmbireOperation",
-        "Ambire4337AccountOp",
-    ):
+    if primary not in PRIMARY_TYPES:
         return None
     # The types must be the contracts' own, to the letter. Names of letters
     # only: one with a comma could spell several members.
@@ -710,7 +846,16 @@ async def typed_data(
     domain, domain_hash = await _struct(envelope, "EIP712Domain", [0])
     m, message_hash = await _struct(envelope, primary, [1])
     chain_id, account = domain[-2:] if safe else domain[2:4]
-    review = Review(chain_id, _definitions(definitions, chain_id), me=account)
+    # A host that answers definition requests says so with an empty display
+    # format: the message has no field for it, and typed data no format
+    ask = definitions is not None and definitions.encoded_display_format == b""
+    review = Review(
+        chain_id,
+        _definitions(definitions, chain_id),
+        ask,
+        account,
+        "This Safe" if safe else "This account",
+    )
     try:
         if safe:
             await _safe_tx(review, account, m)
@@ -750,34 +895,28 @@ async def _safe_tx(review: Review, safe: bytes, m: list[Any]) -> None:
     to, value, data, operation = m[:4]
     if operation > 1:
         raise InvalidFormatDefinition  # the Safe refuses it
-    review.props(
-        "Safe transaction",
-        None,
-        [
-            ("Safe", review.address(safe), None),
-            review.network(),
-            ("Nonce", str(m[9]), None),
-        ],
-    )
+    review.start("Safe transaction", f"{review.network()}, nonce {m[9]}", "Safe", safe)
     await review.calls([(to, value, data, operation)], safe, True)
+    if m[4]:
+        review.details.append(("Safe tx gas", str(m[4]), None))
     review.refund(m, safe)
 
 
 async def _ambire_op(
     review: Review, account: bytes, m: list[Any], message_type: bytes
 ) -> None:
-    rows = [("Account", review.address(account), None), review.network()]
+    review.start("Ambire account", review.network(), "Account", account)
     if message_type == _OPERATION:
+        review.blind = True
+        review.step("Blind signing", True)
         review.warn(formats.WARNINGS["H"])
-        rows.append(("Operation hash", m[1].hex(), None))
-        review.props("Blind signing", None, rows)
+        review.details.append(("Operation hash", m[1].hex(), None))
         return
 
     calls = [(c[0], c[1], c[2], 0) for c in m[-2]]
     if m[1] != review.chain_id:
         raise InvalidFormatDefinition
-    rows.append(("Nonce", str(m[2]), None))
-    review.props("Account transaction", None, rows)
+    review.details.append(("Nonce", str(m[2]), None))
 
     init_code, gas_limits, pre_gas, fees, paymaster, call_data = m[3:9]
     # The account runs callData; the calls are there to be read, and must be
@@ -797,15 +936,14 @@ async def _ambire_op(
         + int.from_bytes(gas_limits[16:], "big")
         + pre_gas
     )
-    rows = []
     if paymaster:
         if len(paymaster) < 20:
             raise InvalidFormatDefinition
-        rows.append(("Fee paid by", review.address(paymaster[:20]), None))
-        rows.append(("Paymaster data", paymaster[20:].hex(), None))
+        review.fee = review.who("Network fee paid by", paymaster[:20])
+        review.details.append(("Paymaster data", paymaster[20:].hex(), None))
     else:
         fee = gas * int.from_bytes(fees[16:], "big")
-        rows.append(("Maximum fee", review.native(fee), None))
+        review.fee = [("Network fee, at most", review.native(fee), _AMOUNT)]
     if init_code:
-        rows.append(("Init code", init_code.hex(), None))
-    review.props("Network fee", None, rows)
+        review.fee.append(("New account", "Created with this transaction", _NAME))
+        review.details.append(("Init code", init_code.hex(), None))

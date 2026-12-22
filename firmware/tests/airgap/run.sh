@@ -6,6 +6,11 @@
 # libraries. Needs node, cargo, python3 with pycryptodome, and the Ambire app
 # checkout with its node_modules (AMBIRE_APP, default ~/Projects/ambire-app).
 set -euo pipefail
+# in the background on a Mac: the Rust build and node would take every core
+if [ "$(uname -s)" = Darwin ] && [ -z "${AMBIRE_QUIET:-}" ]; then
+  AMBIRE_QUIET=1 exec taskpolicy -b "$0" "$@"
+fi
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 out="${1:-$(mktemp -d)}"
 mkdir -p "$out"

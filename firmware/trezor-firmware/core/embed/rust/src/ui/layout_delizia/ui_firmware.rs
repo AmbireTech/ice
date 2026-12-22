@@ -453,6 +453,26 @@ impl FirmwareUI for UIDelizia {
     ) -> Result<impl LayoutMaybeTrace, Error> {
         let paragraphs = PropsList::new(items)?;
 
+        // Ambire boards: "1 / 2" when the rows take more than one page
+        #[cfg(feature = "ambire_branding")]
+        let long = {
+            use super::component::{content_area, Footer};
+            use crate::ui::component::{Component, Paginate};
+
+            let mut header = Header::left_aligned(title).with_menu_button();
+            if let Some(subtitle) = subtitle {
+                header = header.with_subtitle(subtitle);
+            }
+            let mut rows = PropsList::new(items)?.into_paragraphs();
+            rows.place(content_area(
+                header,
+                Footer::new(TR::instructions__tap_to_continue, None),
+            ));
+            !rows.pager().is_single()
+        };
+        #[cfg(not(feature = "ambire_branding"))]
+        let long = false;
+
         let flow = flow::new_confirm_action_simple(
             paragraphs.into_paragraphs(),
             if external_menu {
@@ -461,7 +481,9 @@ impl FirmwareUI for UIDelizia {
                 ConfirmActionExtra::Menu(ConfirmActionMenuStrings::new())
             },
             ConfirmActionStrings::new(title, subtitle, None, hold.then_some(title)),
-            ConfirmActionOptions::new().with_hold(hold),
+            ConfirmActionOptions::new()
+                .with_hold(hold)
+                .with_page_counter(long),
         )?;
         Ok(flow)
     }

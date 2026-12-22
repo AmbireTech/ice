@@ -146,6 +146,10 @@ impl ParagraphSource<'static> for PropsList {
         let block = move || {
             let entry = self.items.get(index / 2)?;
             let [key, value, value_is_mono]: [Obj; 3] = iter_into_array(entry)?;
+            #[cfg(feature = "ambire_branding")]
+            let look = ambire_look(value_is_mono, value)?;
+            #[cfg(not(feature = "ambire_branding"))]
+            let look: Option<&'static TextStyle> = None;
             let value_is_mono: bool = bool::try_from(value_is_mono)?;
             let obj: Obj;
             let style: &TextStyle;
@@ -157,7 +161,9 @@ impl ParagraphSource<'static> for PropsList {
                 style = self.key_font;
                 obj = key;
             } else {
-                if value_is_mono {
+                if let Some(look) = look {
+                    style = look;
+                } else if value_is_mono {
                     style = self.value_mono_font;
                 } else {
                     if value.is_bytes() {
@@ -203,6 +209,26 @@ impl ParagraphSource<'static> for PropsList {
     fn size(&self) -> usize {
         2 * self.items.len()
     }
+}
+
+/// Ambire boards: what a property's value is, when Python says so with a
+/// number (ambire_calls.py) in place of the "is mono" flag, sets its look
+#[cfg(feature = "ambire_branding")]
+fn ambire_look(kind: Obj, value: Obj) -> Result<Option<&'static TextStyle>, Error> {
+    if !kind.is_small_int() {
+        return Ok(None);
+    }
+    let kind: i32 = kind.try_into()?;
+    Ok(match kind {
+        2 => Some(&theme::TEXT_MONO_GREY_LIGHT),
+        3 => Some(&theme::TEXT_BOLD),
+        4 => {
+            let text: TString = value.try_into()?;
+            Some(theme::amount_style(text))
+        }
+        5 => Some(&theme::TEXT_WARNING),
+        _ => None,
+    })
 }
 
 /// RecoveryType as defined in `common/protob/messages-management.proto`,

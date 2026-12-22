@@ -17,6 +17,23 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+
+# On a Mac: one build at a time, and the Docker VM at background priority
+# (macOS then keeps it on the efficiency cores) until the build is over.
+if [ "$(uname -s)" = Darwin ] && [ -z "${AMBIRE_BUILD_LOCK:-}" ]; then
+  export AMBIRE_BUILD_LOCK=1
+  echo ">>> one build at a time: waits here if another one runs"
+  exec lockf -k "${TMPDIR:-/tmp}/ambire-ice-build.lock" "$here/$(basename "${BASH_SOURCE[0]}")" "$@"
+fi
+if [ "$(uname -s)" = Darwin ]; then
+  vm="$(lsof -t "$HOME/.colima/_lima/colima/disk")" || { vm=""; echo ">>> no Colima VM found: the build runs at normal priority" >&2; }
+  for p in $vm; do
+    taskpolicy -b -p "$p" || echo ">>> could not lower the priority of the VM ($p)" >&2
+  done
+  back() { for p in $vm; do taskpolicy -B -p "$p" || echo ">>> VM $p still at background priority" >&2; done; }
+  trap back EXIT
+fi
+
 tree="$here/trezor-firmware"
 MODEL="${MODEL:-T3T2}"
 BOARD="${BOARD:-ambire_p0}"
@@ -37,7 +54,7 @@ esac
 if ! "$DOCKER" image inspect "$IMAGE" > /dev/null 2>&1; then
   echo ">>> building $IMAGE (first run downloads the Nix toolchain, several GB)"
   ctx="$(mktemp -d)"
-  trap 'rm -rf "$ctx"' EXIT
+  trap 'rm -rf "$ctx"; [ -z "${vm:-}" ] || back' EXIT
   tarball="alpine-minirootfs-3.15.0-$arch.tar.gz"
   curl --fail --no-progress-meter -L -o "$ctx/$tarball" \
     "https://dl-cdn.alpinelinux.org/alpine/v3.15/releases/$arch/$tarball"
@@ -83,7 +100,7 @@ fi
 repo="$(cd "$(git -C "$here" rev-parse --show-toplevel)" && pwd -P)"
 workdir="/repo/${tree#"$repo"/}"
 echo ">>> in $IMAGE at $workdir: $cmd"
-"$DOCKER" run --rm \
+"$DOCKER" run --rm --cpus "${CPUS:-2}" \
   -v "$repo:/repo" \
   -v "ambire-ice-fw-venv-$nix_hash:/venv" \
   -v "ambire-ice-fw-cargo-$nix_hash:/root/.cargo" \

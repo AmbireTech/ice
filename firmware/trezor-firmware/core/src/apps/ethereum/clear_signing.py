@@ -262,6 +262,18 @@ def _get_parser(t: int, is_dynamic: bool) -> Parser:
         return parse_bool
     elif t == T.ABI_INT160:
         return make_int_parser(160)
+    elif t == T.ABI_INT128:
+        return make_int_parser(128)
+    elif t == T.ABI_INT64:
+        return make_int_parser(64)
+    elif t == T.ABI_INT32:
+        return make_int_parser(32)
+    elif t == T.ABI_INT24:
+        return make_int_parser(24)
+    elif t == T.ABI_INT256:
+        return make_int_parser(256)
+    elif t == T.ABI_UINT216:
+        return make_uint_parser(216)
     elif t == T.ABI_BYTES32:
         return make_fixed_bytes_parser(32)
     elif t == T.ABI_BYTES20:
@@ -609,6 +621,7 @@ async def _format_field_value(
     from trezor.ui.layouts.properties import AboveThreshold
 
     lines: list[str] = []
+    above = False
     # The same formatter instance is reused for every element, so a
     # `tokenAmount`'s single `token_path` resolves to the same token on each
     # iteration: the token is shared across the array and returned once.
@@ -619,7 +632,10 @@ async def _format_field_value(
             element, msg, defs, path_walker
         )
         if isinstance(formatted, AboveThreshold):
+            above = True
             formatted = formatted.message
+            if element_token is not None and len(value) > 1:
+                formatted = f"{formatted} {element_token.symbol}"
         if formatted is None:
             # Raise if any member returns None.
             raise InvalidFormatDefinition
@@ -628,7 +644,8 @@ async def _format_field_value(
             token = element_token
         if element_address is not None:
             token_address = element_address
-    return "\n".join(lines), token, token_address
+    text = "\n".join(lines)
+    return AboveThreshold(text) if above else text, token, token_address
 
 
 # https://eips.ethereum.org/EIPS/eip-7730#context-section
@@ -909,6 +926,8 @@ class FieldDefinition:
             selector = bytes(info.selector) if info.selector is not None else None
             if selector is not None and len(selector) != SC_FUNC_SIG_BYTES:
                 raise InvalidFormatDefinition
+            if info.callee_path is None:  # newer: a constant callee
+                raise InvalidFormatDefinition
             formatter = CalldataFormatter(decode_path(info.callee_path), selector)
         elif fmt_type == FT.FORMATTER_ENUM:
             if not info.enum_values:
@@ -1148,15 +1167,24 @@ async def request_definitions(
     if res.definitions is None:
         return None, None
 
-    definitions = Definitions.from_encoded(
-        res.definitions.encoded_network, res.definitions.encoded_token, chain_id
-    )
+    try:
+        definitions = Definitions.from_encoded(
+            res.definitions.encoded_network, res.definitions.encoded_token, chain_id
+        )
 
-    display_format = (
-        DisplayFormat.from_encoded(res.definitions.encoded_display_format)
-        if res.definitions.encoded_display_format is not None
-        else None
-    )
+        display_format = (
+            DisplayFormat.from_encoded(res.definitions.encoded_display_format)
+            if res.definitions.encoded_display_format is not None
+            else None
+        )
+    except DataError as e:
+        # one this firmware can't read (Trezor's are signed for their newest):
+        # as good as none, which the host could have said
+        if __debug__:
+            from trezor import log
+
+            log.warning(__name__, "unusable definitions: %s", e.message)
+        return None, None
 
     return definitions, display_format
 
@@ -1356,6 +1384,7 @@ async def try_confirm(
     maximum_fee: str,
     fee_items: Sequence[StrPropertyType],
     payment_request_verifier: PaymentRequestVerifier | None,
+    sender: bytes | None = None,
 ) -> bool:
     from .clear_signing_definitions import (
         APPROVE_DISPLAY_FORMAT,
@@ -1404,22 +1433,12 @@ async def try_confirm(
             fee_items,
             payment_request_verifier,
         )
-    elif any(isinstance(f.formatter, CalldataFormatter) for f in display_format.field_definitions):
-        # its nested calls are reviewed one by one
+    else:
+        # any other function that has a `DisplayFormat`, and its nested calls
         from .ambire_calls import confirm_nested
 
         await confirm_nested(
-            data, display_format, contract_address, msg, defs, maximum_fee
-        )
-    else:
-        # generic UI for any function that has a `DisplayFormat`
-        await _handle_generic_ui(
-            calldata,
-            display_format,
-            contract_address,
-            msg,
-            defs,
-            maximum_fee,
+            data, display_format, contract_address, sender, msg, defs, maximum_fee
         )
     return True
 
@@ -1570,79 +1589,3 @@ async def _handle_transfer(
             chunkify=bool(msg.chunkify),
             native_amount=native_amount,
         )
-
-
-async def _handle_generic_ui(
-    calldata: memoryview,
-    display_format: DisplayFormat,
-    address_bytes: bytes,
-    msg: MsgInSignTx,
-    defs: Definitions,
-    maximum_fee: str,
-) -> None:
-    from trezor.ui.layouts.properties import AboveThreshold
-
-    from . import tokens
-    from .helpers import bytes_from_address
-    from .layout import require_confirm_clear_signing
-    from .networks import UNKNOWN_NETWORK
-    from .sc_constants import lookup_known_address
-
-    # Surface the native ETH value in the summary when non-zero - unless one of
-    # the display format's own fields already renders it (e.g. a swap's "Amount
-    # to Send"), in which case repeating it in the summary is pure duplication.
-
-    value = int.from_bytes(msg.value, "big")
-    amount = format_ethereum_amount(value, None, defs.network) if value else None
-
-    _, fields = await display_format.parse_calldata(calldata, msg, defs)
-
-    properties_to_confirm = []
-    # By the field's path, not its text: "Minimum to receive" can read the same
-    value_shown_as_field = any(
-        f.path == ContainerPath.Value and f.formatter is AmountFormatter
-        for f in display_format.field_definitions
-    )
-
-    for (label, formatted, is_mono), actual_token, actual_token_address in fields:
-        if isinstance(formatted, AboveThreshold):
-            formatted = formatted.message
-            if actual_token is not None and actual_token is not tokens.UNKNOWN_TOKEN:
-                formatted = f"{formatted} {actual_token.symbol}"
-        properties_to_confirm.append((label, formatted, is_mono))
-        if actual_token is tokens.UNKNOWN_TOKEN:
-            assert actual_token_address is not None
-            token_address_str = address_from_bytes(actual_token_address, defs.network)
-            token_address_property: StrPropertyType = (
-                TR.ethereum__token_contract,
-                token_address_str,
-                None,
-            )
-            properties_to_confirm.append(token_address_property)
-
-    contract_name = (
-        (lookup_known_address(msg.chain_id, bytes_from_address(msg.to)) or msg.to)
-        if display_format.provider_name is None
-        else display_format.provider_name
-    )
-
-    account, account_path = get_account_and_path(msg.address_n)
-
-    # Name the chain when we recognize it, otherwise fall back to the bare chain ID.
-    chain_info: StrPropertyType = (
-        (TR.ethereum__approve_chain_id, str(msg.chain_id), None)
-        if defs.network is UNKNOWN_NETWORK
-        else (TR.words__chain, defs.network.name, None)
-    )
-
-    await require_confirm_clear_signing(
-        contract_name=contract_name,
-        intent=display_format.intent,
-        properties=properties_to_confirm,
-        maximum_fee=maximum_fee,
-        contract_address=address_from_bytes(address_bytes, defs.network),
-        chain_info=chain_info,
-        amount=None if value_shown_as_field else amount,
-        account=account,
-        account_path=account_path,
-    )

@@ -19,6 +19,9 @@ use font_ttsatoshi_demibold_21::Font_TTSatoshi_DemiBold_21_info;
 #[cfg(not(feature = "bootloader"))]
 use font_ttsatoshi_demibold_42::Font_TTSatoshi_DemiBold_42_info;
 
+#[cfg(all(feature = "ambire_branding", not(feature = "bootloader")))]
+pub mod font_ambire_amount;
+
 pub const FONT_DEMIBOLD: crate::ui::display::Font = &Font_TTSatoshi_DemiBold_21_info;
 
 #[cfg(feature = "bootloader")]

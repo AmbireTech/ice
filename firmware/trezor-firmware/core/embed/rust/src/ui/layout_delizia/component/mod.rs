@@ -74,6 +74,8 @@ pub use coinjoin_progress::CoinJoinProgress;
 pub use error::ErrorScreen;
 pub use fido::FidoCredential;
 pub use footer::Footer;
+#[cfg(all(feature = "ambire_branding", feature = "micropython"))]
+pub use frame::content_area;
 pub use frame::{Frame, FrameMsg};
 pub use header::Header;
 #[cfg(feature = "translations")]

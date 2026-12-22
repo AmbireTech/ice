@@ -1172,6 +1172,11 @@ impl Component for Lockscreen {
 }
 
 pub fn check_homescreen_format(image: BinaryData) -> bool {
+    // Ambire boards: our home screen shows no photo, so none is taken; the
+    // JPEG decoder is then left out of the build
+    if cfg!(feature = "ambire_joystick") {
+        return false;
+    }
     match ImageInfo::parse(image) {
         ImageInfo::Jpeg(info) => {
             info.width() == HOMESCREEN_IMAGE_WIDTH

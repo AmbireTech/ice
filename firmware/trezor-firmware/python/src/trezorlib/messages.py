@@ -345,6 +345,7 @@ class DefinitionType(IntEnum):
 class EthereumABIType(IntEnum):
     ABI_ADDRESS = 0
     ABI_UINT256 = 1
+    ABI_UINT216 = 50
     ABI_UINT248 = 2
     ABI_UINT160 = 3
     ABI_UINT128 = 4
@@ -361,6 +362,11 @@ class EthereumABIType(IntEnum):
     ABI_UINT8 = 15
     ABI_BOOL = 16
     ABI_INT160 = 17
+    ABI_INT128 = 18
+    ABI_INT64 = 19
+    ABI_INT32 = 40
+    ABI_INT24 = 41
+    ABI_INT256 = 42
     ABI_BYTES32 = 20
     ABI_BYTES16 = 21
     ABI_BYTES8 = 22

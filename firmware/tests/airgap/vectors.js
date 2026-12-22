@@ -162,7 +162,7 @@ const requests = [
     primaryType: 'AmbireOperation',
     domain: { name: 'Ambire', version: '1', chainId: 1, verifyingContract: '0x' + '56'.repeat(20), salt: '0x' + '00'.repeat(32) },
     message: { account: '0x' + '56'.repeat(20), hash: '0x' + randBytes(32).toString('hex') },
-  }, 0, ['Blind signing']),
+  }, 0, ['Ambire account']),
   typed('safe-tx', {
     types: {
       EIP712Domain: [{ name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' }],
@@ -183,7 +183,7 @@ const requests = [
   typed('safe-send', safeTx(USDC, '0', send, '0'), 1, ['Safe transaction', 'Send']),
   typed('safe-batch', safeTx(MULTISEND_CALL_ONLY, '0', multiSend, '1'), 1, ['Safe transaction', 'Send', 'Send', 'Unknown call']),
   typed('safe-delegate', safeTx(USDC, '0', send, '1'), 1, ['Safe transaction', 'Delegate call']),
-  typed('ambire-user-op', userOp(batchCalls), 1, ['Account transaction', 'Send', 'Send', 'Unknown call', 'Network fee']),
+  typed('ambire-user-op', userOp(batchCalls), 1, ['Ambire account', 'Send', 'Send', 'Unknown call']),
   // calls that are not what callData runs: refused
   typed('ambire-user-op-lie', userOp(batchCalls.slice(1)), 1),
   typed('mail-arrays', {

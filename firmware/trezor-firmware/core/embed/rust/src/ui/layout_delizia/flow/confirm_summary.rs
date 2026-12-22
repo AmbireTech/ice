@@ -79,14 +79,22 @@ pub fn new_confirm_summary(
     let mut summary_paragraphs = ParagraphVecLong::new();
     if let (Some(amount_label), Some(amount)) = (amount_label, amount) {
         summary_paragraphs.add(Paragraph::new(&theme::TEXT_SUB_GREY, amount_label).no_break());
-        summary_paragraphs.add(Paragraph::new(&theme::TEXT_MONO_GREY_LIGHT, amount));
+        #[cfg(feature = "ambire_branding")]
+        let style = theme::amount_style(amount);
+        #[cfg(not(feature = "ambire_branding"))]
+        let style = &theme::TEXT_MONO_GREY_LIGHT;
+        summary_paragraphs.add(Paragraph::new(style, amount));
         summary_paragraphs.add(Paragraph::new::<TString<'static>>(
             &theme::TEXT_SUB_GREY,
             " ".into(),
         ));
     }
     summary_paragraphs.add(Paragraph::new(&theme::TEXT_SUB_GREY, fee_label).no_break());
-    summary_paragraphs.add(Paragraph::new(&theme::TEXT_MONO_GREY_LIGHT, fee));
+    #[cfg(feature = "ambire_branding")]
+    let style = &theme::TEXT_BOLD;
+    #[cfg(not(feature = "ambire_branding"))]
+    let style = &theme::TEXT_MONO_GREY_LIGHT;
+    summary_paragraphs.add(Paragraph::new(style, fee));
 
     let mut summary_frame = Frame::with_header(
         Header::left_aligned(title).with_menu_button(),

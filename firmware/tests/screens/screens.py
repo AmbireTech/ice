@@ -142,8 +142,8 @@ def account_transactions():
     batch = [(usdc, 0, approve, 0), (aave, 0, supply, 0), (bob, 10**17, b"", 0), (some, 0, b"\xde\xad\xbe\xef" + b"\x07" * 64, 0)]
 
     def pages(rows, tail=None):
-        review = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=me)
-        review.props("Safe transaction", None, [("Safe", review.address(me), None), review.network(), ("Nonce", "42", None)])
+        review = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=me, mine="This Safe")
+        review.start("Safe transaction", review.network() + ", nonce 42", "Safe", me)
         try:
             coro = review.calls(rows, me, True)
             coro.send(None)
@@ -151,6 +151,7 @@ def account_transactions():
             pass
         if tail:
             review.refund(tail, me)
+        review.overview.extend((None, text, 5 if warning else 3) for text, warning, _ in review.steps)
         return review.pages
 
     everything = pages(batch) + pages([(me, 0, owner, 0)], [0, 0, b"", 0, 0, 60000, 10**9, none, none])[1:] + pages([(some, 0, send, 1)])[1:]

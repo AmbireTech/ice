@@ -141,8 +141,8 @@ AMBIRE_EXECUTE = b"\x61\x71\xd1\xc9"
 AMBIRE_BY_SENDER = b"\xab\xc5\x34\x5e"
 ENTRY_POINTS = """6a761202|Safe transaction|aubuuuuaab|:co:
 d4d9bdcd|Approve Safe hash|w|Hash to approve:r:0|!H
-6171d1c9|Account transaction|[(aub)]b|:c:0
-abc5345e|Account transaction|[(aub)]|:c:0"""
+6171d1c9|Ambire account|[(aub)]b|:c:0
+abc5345e|Ambire account|[(aub)]|:c:0"""
 
 _AAVE_V3 = """617ba037|Supply|auau|Amount to supply:t:1:0|Collateral recipient:a:2
 69328dec|Withdraw|aua|Amount to withdraw:m:1:0|To recipient:a:2
@@ -318,15 +318,34 @@ def find(func_sig: bytes, chain_id: int, address: bytes) -> DisplayFormat | None
     return None
 
 
+# Pays the network fee of user operations (ambire-common's AMBIRE_PAYMASTER)
+PAYMASTER = b"\xbb\x92\x8a\x44\xc6\x81\xf5\x7f\xb5\xfe\x7c\x13\xe6\xd1\xe0\x14\xd9\x2a\x12\x51"
+
+
 def name_of(chain_id: int, address: bytes) -> str | None:
     """The name of a contract the formats know"""
     if address == FEE_COLLECTOR:
         return "Ambire gas tank"
+    if address == PAYMASTER:
+        return "Ambire paymaster"
     for name, deployments, _ in _protocols():
         for chains, where in deployments:
             if where == address and chain_id in chains:
                 return name
     return None
+
+
+def gas_tank_amount(amount: int, symbol: str) -> str:
+    """The gas tank's note names a token, not its address, so not its decimals.
+    Those of a dollar coin are 6, or 18 on a few chains: never read as less."""
+    from trezor.strings import format_amount
+
+    if symbol in ("USDC", "USDT", "USDC.E", "USDT.E"):
+        if amount < 10**14:
+            return f"{format_amount(amount, 6)} {symbol}"
+    elif symbol in ("ETH", "WETH", "BNB", "POL", "AVAX", "XDAI", "DAI", "WALLET"):
+        return f"{format_amount(amount, 18)} {symbol}"
+    return f"{amount} base units of {symbol}"
 
 
 def token(chain_id: int, address: bytes) -> EthereumTokenInfo | None:

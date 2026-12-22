@@ -16,7 +16,8 @@ bench, never for funds.
 
 ## Build
 
-Needs Docker (on macOS: colima or Docker Desktop). The first run builds the
+Needs Docker (on macOS: colima or Docker Desktop). On a Mac with colima, builds wait for each
+other and run at background priority (`docker-build.sh`; `CPUS=1` for less). The first run builds the
 toolchain image from Trezor's own Nix setup (~11 GB, about 20 minutes).
 
 ```sh
@@ -455,9 +456,23 @@ device shows those calls, one page each, over USB, Bluetooth and QR
 | Ambire `AmbireOperation` (EIP-712), `approveHash` | no: only a hash is signed, and the device says so |
 | any other ERC-7730 format with `calldata` fields | yes, up to four levels |
 
-It runs on Trezor's ERC-7730 engine. Typed data and QR requests cannot fetch
-signed formats from the host, so the common ones are built in, as text tables in
-`ambire_formats.py`: Aave v2/v3, LI.FI, 1inch, Permit2, WALLET staking, Safe and Ambire.
+The first page is the overview: the account and one line per call. Each call's
+page starts with its amounts; the last page is held to sign. Nonces, gas and
+hashes are in the overview's menu ("Details"). The hash to compare with the
+app's is a page only when some call could not be read. Colour has a meaning:
+amounts are in the accent colour (large when they fit, in our own font,
+`assets/fonts/genAmountFont.py`), names are bold, addresses are plain, and
+orange is for what can lose the account or cannot be read
+(`ambire_look` in `rust/src/ui/layout/util.rs`).
+
+It runs on Trezor's ERC-7730 engine. Over USB and Bluetooth the device asks the
+host for the format of any call it does not know, and the Ambire app fetches it
+from Trezor's public server (`data.trezor.io/firmware/definitions/eth/…/display-format/`),
+signed by Trezor: that covers most of the public ERC-7730 registry and takes no
+flash. A format this firmware cannot read counts as none. For typed data, the
+host says it can be asked with an empty `definitions.encoded_display_format`.
+A QR request cannot fetch any, so the common formats are built in, as text
+tables in `ambire_formats.py`: Aave v2/v3, LI.FI, 1inch, Permit2, WALLET staking, Safe and Ambire.
 A new line there needs its function in `test_apps.ethereum.ambire_calls.py`,
 which checks the selector and the types.
 
@@ -476,7 +491,11 @@ The rules, each with a test:
 - Any contract can have an account's functions: at an address that is not the
   signer's own, the page says to check it.
 
-Flash: this takes 16 kB. With Stellar left out, v4's firmware is about 31 kB below its limit.
+Rows that need more than one page have a counter in the footer. A user operation
+that Ambire's paymaster pays for ends with who pays, without a fee in ETH.
+
+Flash: v4's firmware is about 27 kB below its limit of 1,679,360 bytes. The
+limit is the chip's 2 MB less the bootloaders, storage and assets.
 
 ## QR camera test
 

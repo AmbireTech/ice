@@ -190,6 +190,7 @@ async def confirm_tx_data(
                 maximum_fee,
                 fee_items,
                 payment_request_verifier,
+                sender_bytes,
             )
         except clear_signing.ClearSigningFailed:
             clear_signed = False

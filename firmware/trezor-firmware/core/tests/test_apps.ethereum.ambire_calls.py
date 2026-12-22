@@ -118,10 +118,10 @@ class TestAmbireCalls(unittest.TestCase):
 
     def test_erc20(self):
         pages = self.review([(USDC, 0, transfer(BOB, 1_500_000), 0)])
-        self.assertEqual(pages, [("Send", None, [("To", addr(BOB), None), ("Amount", "1.5 USDC", None)])])
+        self.assertEqual(pages, [("Send", None, [("Amount", "1.5 USDC", ambire_calls._AMOUNT), ("To", addr(BOB), None)])])
         pages = self.review([(USDC, 0, approve(LIFI, MAX), 0)])
         rows = self.rows(pages[0])
-        self.assertEqual(rows["Spender"], "LI.FI\n" + addr(LIFI))
+        self.assertEqual(rows["Spender"], "LI.FI")
         self.assertTrue(rows["Amount"].endswith(" USDC"))
         # an unknown token shows its contract
         pages = self.review([(ROUTER, 0, transfer(BOB, 5), 0)])
@@ -131,7 +131,7 @@ class TestAmbireCalls(unittest.TestCase):
         self.assertEqual(self.rows(pages[0])["Value sent"], "1 ETH")
         # to itself
         pages = self.review([(USDC, 0, transfer(ACCOUNT, 5), 0)])
-        self.assertEqual(self.rows(pages[0])["To"], "This account\n" + addr(ACCOUNT))
+        self.assertEqual(self.rows(pages[0])["To"], "This account")
         pages = self.review([(WALLET, 0, transfer(BOB, 10**18), 0)])
         self.assertEqual(self.rows(pages[0])["Amount"], "1 WALLET")
         # Ethereum's token is not another chain's
@@ -189,12 +189,12 @@ class TestAmbireCalls(unittest.TestCase):
         )
         pages = self.review([(MULTISEND, 0, batch, 1)])
         self.assertEqual(self.titles(pages), ["Approve", "Send", "!", "Delegate call", "data"])
-        self.assertEqual(pages[0][1], "Action 1 of 3")
-        self.assertEqual(pages[3][1], "Action 3 of 3")
+        self.assertEqual(pages[0][1], "1 of 3")
+        self.assertEqual(pages[3][1], "3 of 3")
         # nested batches
         outer = multisend((0, BOB, 1, b""), (1, MULTISEND, 0, batch))
         pages = self.review([(MULTISEND, 0, outer, 1)])
-        self.assertEqual(pages[1][1], "Action 2.1 of 2.3")
+        self.assertEqual(pages[1][1], "2.1 of 2.3")
 
     def test_multisend_malformed(self):
         """A batch is shown whole or not at all"""
@@ -243,9 +243,9 @@ class TestAmbireCalls(unittest.TestCase):
         supply = b"\x61\x7b\xa0\x37" + args(USDC, 10**6, ACCOUNT, 0)
         pages = self.review([(AAVE, 0, supply, 0)])
         rows = self.rows(pages[0])
-        self.assertEqual(rows["Contract"], "Aave v3")
+        self.assertEqual(rows["App"], "Aave v3")
         self.assertEqual(rows["Amount to supply"], "1 USDC")
-        self.assertEqual(rows["Collateral recipient"], "This account\n" + addr(ACCOUNT))
+        self.assertEqual(rows["Collateral recipient"], "This account")
         # only at Aave's address, on its chain
         self.assertUnknown(self.review([(ROUTER, 0, supply, 0)]), supply)
         self.assertUnknown(self.review([(AAVE, 0, supply, 0)], chain_id=10), supply)
@@ -273,7 +273,7 @@ class TestAmbireCalls(unittest.TestCase):
         pages = self.review([(BOB, 0, data, 0)])
         self.assertEqual(
             self.titles(pages),
-            ["Safe transaction", "Account transaction", "Send", "Send", "Gas settings"],
+            ["Safe transaction", "Ambire account", "Send", "Send"],
         )
         # too deep: raw, not dropped
         for _ in range(4):
@@ -287,7 +287,7 @@ class TestAmbireCalls(unittest.TestCase):
             [(BOB, 0, execute([(USDC, 0, bad), (USDC, 0, transfer(BOB, 7))]), 0)]
         )
         self.assertEqual(
-            self.titles(pages), ["Account transaction", "Unknown call", "data", "Send"]
+            self.titles(pages), ["Ambire account", "Unknown call", "data", "Send"]
         )
 
     def test_gas_tank(self):
@@ -295,6 +295,12 @@ class TestAmbireCalls(unittest.TestCase):
         note = args(("dyn", dyn(b"gasTank")), 1234, ("dyn", dyn(b"USDC")))
         pages = self.review([(tank, 0, note, 0)], safe=False)
         self.assertEqual(self.titles(pages), ["Pay fee"])
+        self.assertEqual(self.rows(pages[0])["Fee"], "0.001234 USDC")
+        # never less than it is: 18 decimals on some chains, or an unknown token
+        f = ambire_formats.gas_tank_amount
+        self.assertEqual(f(10**18, "USDC"), "1000000000000000000 base units of USDC")
+        self.assertEqual(f(5, "ABC"), "5 base units of ABC")
+        self.assertEqual(f(10**16, "ETH"), "0.01 ETH")
         for bad in (
             args(("dyn", dyn(b"gasTanks")), 1, ("dyn", dyn(b"USDC"))),
             args(("dyn", dyn(b"gasTank")), 1, ("dyn", dyn(b"0 USDC only"))),
@@ -302,7 +308,7 @@ class TestAmbireCalls(unittest.TestCase):
         ):
             self.assertUnknown(self.review([(tank, 0, bad, 0)], safe=False), bad)
         pages = self.review([(tank, 5 * 10**17, b"", 0)], safe=False)
-        self.assertEqual(self.rows(pages[0])["To"], "Ambire gas tank\n" + addr(tank))
+        self.assertEqual(self.rows(pages[0])["To"], "Ambire gas tank")
 
     def test_refund(self):
         def pages(price, token=ZERO):
@@ -310,7 +316,7 @@ class TestAmbireCalls(unittest.TestCase):
             r.refund([0, 0, b"", 0, 0, 50_000, price, token, ZERO], ACCOUNT)
             return r.pages
 
-        self.assertEqual(self.titles(pages(0)), ["Gas settings"])
+        self.assertEqual(pages(0), [])
         p = pages(10**9)
         self.assertEqual(self.titles(p), ["!", "Gas refund"])
         self.assertEqual(self.rows(p[1])["Refund, up to about"], "0.0001 ETH")
@@ -320,6 +326,133 @@ class TestAmbireCalls(unittest.TestCase):
         # a price per gas that drains the Safe is seen as such
         p = pages(20 * 10**6, USDC)
         self.assertEqual(self.rows(p[1])["Refund, up to about"], "2,000,000 USDC")
+
+    def test_host_definitions(self):
+        """The host is asked for the format of an unknown call, if it answers;
+        one the firmware can't read is as good as none"""
+        asked = []
+
+        async def request(chain_id, address, func_sig):
+            asked.append((chain_id, address, func_sig))
+            f = clear_signing.DisplayFormat(
+                clear_signing.BindingContext([(1, where)]), b"\xde\xad\xbe\xef", "Tick",
+                [clear_signing.Atomic(clear_signing.make_int_parser(24))],
+                [clear_signing.FieldDefinition((0,), "Lower", clear_signing.RawFormatter)],
+                "Some App",
+            )
+            return None, f
+
+        data = b"\xde\xad\xbe\xef" + w(MAX)
+        saved = clear_signing.request_definitions
+        clear_signing.request_definitions = request
+        try:
+            for where, known in ((ROUTER, True), (BOB, False)):
+                r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), True, ACCOUNT)
+                await_result(r.calls([(ROUTER, 0, data, 0)], ACCOUNT))
+                self.assertEqual(asked.pop(), (1, ROUTER, data[:4]))
+                self.assertEqual(r.blind, not known)
+                if known:
+                    self.assertEqual(self.rows(r.pages[0]), {"Lower": "-1", "App": "Some App"})
+            self.assertUnknown(self.review([(ROUTER, 0, data, 0)]), data)
+            self.assertEqual(asked, [])
+        finally:
+            clear_signing.request_definitions = saved
+
+    def ask(self, row, definitions):
+        """The review with a host that answers every request with these"""
+        from trezor.messages import EthereumDefinitionAck
+
+        async def answer(req, _expected):
+            return EthereumDefinitionAck(definitions=definitions)
+
+        saved = context.call
+        context.call = answer
+        try:
+            r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), True, ACCOUNT)
+            await_result(r.calls([row], ACCOUNT))
+            return r
+        finally:
+            context.call = saved
+
+    def test_junk_definitions(self):
+        """as good as none"""
+        from trezor.messages import EthereumDefinitions
+
+        junk = EthereumDefinitions(encoded_token=b"junk", encoded_display_format=b"junk")
+        call = b"\x61\x7b\xa0\x37" + w(BOB) + w(5) + w(ACCOUNT) + w(0)
+        for definitions in (None, junk):
+            r = self.ask((AAVE, 0, call, 0), definitions)
+            self.assertEqual(r.pages[0][0], "Supply")
+            self.assertEqual(self.rows(r.pages[0])["Unknown token"], addr(BOB))
+            data = b"\xde\xad\xbe\xef" + w(1)
+            self.assertUnknown(self.ask((ROUTER, 0, data, 0), definitions).pages, data)
+
+    def steps(self, rows, account=ACCOUNT):
+        r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=account)
+        await_result(r.calls(rows, account, True))
+        return r
+
+    def test_steps_tell_all_that_moves(self):
+        empty = b"\xab\xc5\x34\x5e" + w(32) + w(0)
+        r = self.steps([(ROUTER, 100 * 10**18, empty, 0)])
+        self.assertEqual(r.steps[0], ("Ambire account 100 ETH", False, ""))
+        # native currency beside a token
+        r = self.steps([(USDC, 5 * 10**18, transfer(BOB, 10**6), 0)])
+        self.assertEqual(r.steps, [("Send 1 USDC + 5 ETH", False, "")])
+        # a hash approved from inside is as blind as one at the top
+        r = self.steps([(BOB, 1, b"", 0), (ROUTER, 0, b"\xd4\xd9\xbd\xcd" + b"\x07" * 32, 0)])
+        self.assertTrue(r.blind)
+        self.assertEqual([s[1:] for s in r.steps], [(False, "1"), (True, "2")])
+
+    def test_raw_text_is_no_name(self):
+        """Text from the call must not look like a name the firmware gives"""
+        f = clear_signing.DisplayFormat(
+            None, b"\xde\xad\xbe\xef", "Swap",
+            [clear_signing.DynamicLeaf(clear_signing.parse_string), clear_signing.Atomic(clear_signing.parse_uint256)],
+            [
+                clear_signing.FieldDefinition((0,), "To", clear_signing.RawFormatter),
+                clear_signing.FieldDefinition((1, (-20,)), "Packed", clear_signing.AddressNameFormatter),
+            ],
+        )
+        text = b"This Safe"
+        data = f.func_sig + w(64) + w((1 << 255) | int.from_bytes(BOB, "big")) + w(len(text)) + text + bytes(23)
+        r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=ACCOUNT)
+        await_result(r.format(f, (ROUTER, 0, data, 0), ACCOUNT, None, "", 0))
+        self.assertEqual(r.pages[0][2][0], ("To", "This Safe", ambire_calls._HEX))
+        self.assertEqual(r.pages[0][2][1], ("Packed", addr(BOB), None))
+
+    def test_step_has_every_amount_sent(self):
+        amount = lambda n, label, token: clear_signing.FieldDefinition(
+            (n,), label, clear_signing.TokenAmountFormatter(const_token_address=token)
+        )
+        f = clear_signing.DisplayFormat(
+            None, b"\xde\xad\xbe\xef", "Add",
+            [clear_signing.Atomic(clear_signing.parse_uint256)] * 3
+            + [clear_signing.DynamicLeaf(clear_signing.parse_string)],
+            [
+                amount(0, "Amount A", ROUTER), amount(1, "Amount B", USDC),
+                amount(2, "Minimum to receive", USDC),
+                clear_signing.FieldDefinition((3,), "Recipient", clear_signing.AddressNameFormatter),
+            ],
+        )
+        data = f.func_sig + w(1) + w(10**11) + w(5) + w(128) + w(9) + b"This Safe" + bytes(23)
+        r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=ACCOUNT)
+        await_result(r.format(f, (ROUTER, 0, data, 0), ACCOUNT, None, "", 0))
+        self.assertEqual(r.steps[0][0], "Add 1 Wei UNKN + 100,000 USDC")
+        self.assertIn(("Recipient", "This Safe", ambire_calls._HEX), r.pages[0][2])
+
+    def test_unlimited_in_a_list(self):
+        f = clear_signing.DisplayFormat(
+            None, b"\xde\xad\xbe\xef", "Approve",
+            [clear_signing.Array(clear_signing.Atomic(clear_signing.parse_uint256))],
+            [clear_signing.FieldDefinition((0,), "Amounts", clear_signing.TokenAmountFormatter(const_token_address=USDC, threshold=MAX))],
+        )
+        for values, text in (([MAX], "Unlimited USDC"), ([10**6, MAX], "1 USDC\nUnlimited USDC")):
+            data = f.func_sig + w(32) + w(len(values)) + b"".join(w(v) for v in values)
+            r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=ACCOUNT)
+            await_result(r.format(f, (ROUTER, 0, data, 0), ACCOUNT, None, "", 0))
+            self.assertEqual(r.pages[0][2][0], ("Amounts", text, ambire_calls._WARN))
+            self.assertTrue(r.steps[0][1])
 
     def test_approve_hash(self):
         data = b"\xd4\xd9\xbd\xcd" + w(7)
@@ -332,11 +465,11 @@ class TestAmbireCalls(unittest.TestCase):
         pages = self.review([(ROUTER, 10**19, inner, 0)])
         rows = self.rows(pages[0])
         self.assertEqual(rows["Value sent"], "10 ETH")
-        self.assertIn("Is this your account?", rows)
+        self.assertIn("Account (check it's yours)", rows)
         self.assertFalse("This account" in self.rows(pages[1])["To"])
         # the user's own needs no such row, and every page has rows
         pages = self.review([(ACCOUNT, 0, inner, 0)], safe=False)
-        self.assertFalse("Is this your account?" in self.rows(pages[0]))
+        self.assertFalse("Account (check it's yours)" in self.rows(pages[0]))
         by_self = b"\x67\x69\xde\x82" + args(("dyn", calls_body([(BOB, 1, b"")])))
         pages += self.review([(ACCOUNT, 0, by_self, 0)], safe=False)
         for p in pages:
@@ -368,31 +501,53 @@ class TestAmbireCalls(unittest.TestCase):
     def test_top_level_value(self):
         """A 1inch swap can take ETH beside the token, as much as it promises
         to return: the amount sent must still be shown"""
-        seen = []
+        router = bytes.fromhex("111111125421ca6dc452d289314280a0f8842a65")
+        head = args(ROUTER, USDC, b"\xee" * 20, ROUTER, BOB, 10**8, 5 * 10**18, 2)
+        data = b"\x07\xed\x23\x79" + head + w(32 * 9) + dyn(b"")
+        rows = self.rows(self.review([(router, 5 * 10**18, data, 0)])[0])
+        self.assertEqual(rows["Value sent"], "5 ETH")
+        self.assertEqual(rows["Amount to send"], "100 USDC")
 
-        async def confirm(**kw):
-            seen.append(kw)
+    def test_overview(self):
+        """The first page lists every call, and says when it cannot"""
+        shown = []
 
-        from apps.ethereum import layout
+        async def confirm(_br, title, rows, where=None, **_kw):
+            shown.append((title, rows))
 
-        saved = layout.require_confirm_clear_signing
-        layout.require_confirm_clear_signing = confirm
+        from trezor.ui import layouts
+
+        saved = layouts.confirm_properties
+        layouts.confirm_properties = confirm
         try:
-            router = bytes.fromhex("111111125421ca6dc452d289314280a0f8842a65")
-            head = args(ROUTER, USDC, b"\xee" * 20, ROUTER, BOB, 10**8, 5 * 10**18, 2)
-            data = b"\x07\xed\x23\x79" + head + w(32 * 9) + dyn(b"")
-            value = 5 * 10**18
-            msg = EthereumSignTx(
-                gas_price=b"\x01", gas_limit=b"\x01", chain_id=1, value=value.to_bytes(8, "big"),
-                to=router.hex(), address_n=[], data_length=len(data),
-            )
-            defs = Definitions.from_encoded(None, None, 1)
-            self.assertTrue(
-                await_result(clear_signing.try_confirm(data, router, msg, defs, "1 ETH", (), None))
-            )
-            self.assertEqual(seen[0]["amount"], "5 ETH")
+            for n in (1, 3, 11):
+                shown.clear()
+                r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=ACCOUNT)
+                r.start("Safe transaction", "Ethereum", "Safe", ACCOUNT)
+                rows = [(USDC, 0, approve(BOB, MAX), 0)] + [(BOB, 1, b"", 0)] * (n - 1)
+                await_result(r.calls(rows, ACCOUNT, True))
+                await_result(r.show())
+                title, lines = shown[0]
+                self.assertEqual(lines[0], ("Safe", addr(ACCOUNT), None))
+                self.assertEqual(lines[1][0], "Action" if n == 1 else f"{n} actions")
+                self.assertEqual(lines[1][2], ambire_calls._WARN)  # unlimited
+                self.assertEqual(len(lines), {1: 2, 3: 4, 11: 10}[n])
+                if n == 11:
+                    self.assertEqual(lines[-1][1], "and 3 more")
+                self.assertEqual(len(shown), n + 1)
         finally:
-            layout.require_confirm_clear_signing = saved
+            layouts.confirm_properties = saved
+
+    def test_names_only_for_known_addresses(self):
+        """An address stands behind a name only when the firmware knows it"""
+        r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=ACCOUNT)
+        self.assertEqual(len(r.who("To", ACCOUNT, BOB)), 1)
+        self.assertEqual(r.who("To", ROUTER, BOB), [("To", addr(ROUTER), None)])
+        rows = r.who("To", BOB, BOB)
+        self.assertEqual((rows[0][1], rows[1][1]), ("The same account", addr(BOB)))
+        # nor is an account known when the signer's own is not
+        r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1))
+        self.assertEqual(r.who("To", ROUTER), [("To", addr(ROUTER), None)])
 
     def test_transaction(self):
         """execute() sent as a transaction: all is decoded before any page"""
@@ -418,8 +573,8 @@ class TestAmbireCalls(unittest.TestCase):
 
             with self.assertRaises(EOFError):
                 confirm(execute([(USDC, 0, transfer(BOB, 5))]))
-            self.assertEqual(self.titles(shown[0]), ["Account transaction", "Send"])
-            self.assertEqual(self.rows(shown[0][0])["Contract"], addr(ACCOUNT))
+            self.assertEqual(self.titles(shown[0]), ["Ambire account", "Send"])
+            self.assertEqual(self.rows(shown[0][0])["Account (check it's yours)"], addr(ACCOUNT))
             # not decodable, or not an account's: Trezor's own flow takes over
             for data in (execute([])[:40], transfer(BOB, 5), b"", b"\x61\x71"):
                 self.assertFalse(confirm(data))
@@ -503,6 +658,10 @@ class TestAmbireFormats(unittest.TestCase):
             self.assertIsNotNone(f.lookup(line, selector))
 
 
+def self_titles(r):
+    return [p[0] if len(p) == 3 else "!" for p in r.review.pages]
+
+
 class Host:
     """Answers with the message's values, and counts the requests for each"""
 
@@ -556,7 +715,8 @@ class TestAmbireTypedData(unittest.TestCase):
     def test_safe(self):
         r = self.decode("SafeTx", self.SAFE, [w(1), ACCOUNT], self.safe_message())
         self.assertEqual([p[0] for p in r.review.pages], ["Safe transaction", "Send"])
-        self.assertEqual(r.review.pages[0][2][2], ("Nonce", "42", None))
+        self.assertEqual(r.review.pages[0][1], "Ethereum, nonce 42")
+        self.assertEqual(r.review.pages[0][2][0], ("Safe", addr(ACCOUNT), None))
         # the hash is Safe's getTransactionHash, computed here the contract's way
         k = lambda b: keccak256(b).get_digest()
         self.assertEqual(
@@ -625,11 +785,11 @@ class TestAmbireTypedData(unittest.TestCase):
         r = self.user_op(calls, by_sender)
         self.assertEqual(
             [p[0] for p in r.review.pages],
-            ["Account transaction", "Send", "Send", "Network fee"],
+            ["Ambire account", "Send", "Send"],
         )
-        self.assertEqual(r.review.pages[-1][2], [("Maximum fee", "0.00025 ETH", None)])
+        self.assertEqual(r.review.fee[0][1], "0.00025 ETH")
         r = self.user_op(calls, by_sender, paymaster=ROUTER + b"\x01")
-        self.assertEqual(r.review.pages[-1][2][0], ("Fee paid by", addr(ROUTER), None))
+        self.assertEqual(r.review.fee[0], ("Network fee paid by", addr(ROUTER), None))
         # `calls` is for reading only; the account runs callData
         other = [(USDC, 0, transfer(ROUTER, 5)), calls[1]]
         for lie in (other, calls[:1], []):
@@ -650,7 +810,8 @@ class TestAmbireTypedData(unittest.TestCase):
         types = {"EIP712Domain": self.AMBIRE_DOMAIN, "AmbireOperation": "address account,bytes32 hash"}
         domain = [b"Ambire", b"1", w(1), ACCOUNT, w(0)]
         r = self.decode("AmbireOperation", types, domain, [ACCOUNT, w(7)])
-        self.assertEqual(r.review.pages[1][0], "Blind signing")
+        self.assertEqual(self_titles(r), ["Ambire account", "!"])
+        self.assertTrue(r.review.blind)
         with self.assertRaises(ProcessError):
             self.decode("AmbireOperation", types, domain, [BOB, w(7)])
         domain[0] = b"Other"

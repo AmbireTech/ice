@@ -824,6 +824,19 @@ pub const TEXT_MONO_GREY_LIGHT: TextStyle = TextStyle {
 };
 /// Ambire boards: four chunks to a line still, inside the page's margins
 const ADDRESS_CHUNK_GAP: i16 = if cfg!(feature = "ambire_branding") { 7 } else { 10 };
+/// Ambire boards: an amount is what a page is about. In the accent colour, and
+/// large when it fits on a line.
+#[cfg(all(feature = "ambire_branding", not(feature = "bootloader")))]
+pub fn amount_style(text: crate::strutil::TString<'_>) -> &'static TextStyle {
+    use fonts::font_ambire_amount::{has, INFO};
+    const LARGE: TextStyle = TextStyle::new(&INFO, GREEN_LIME, BG, GREY, GREY);
+    const WIDTH: i16 = crate::ui::constant::WIDTH - 2 * PAGE_SIDE;
+    if text.map(|t| has(t) && INFO.text_width(t) <= WIDTH) {
+        &LARGE
+    } else {
+        &TEXT_MAIN_GREEN_LIME
+    }
+}
 /// Makes sure that the displayed text (usually address) will get divided into
 /// smaller chunks.
 pub const TEXT_MONO_ADDRESS_CHUNKS: TextStyle = TEXT_MONO_DATA

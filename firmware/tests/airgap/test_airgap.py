@@ -178,6 +178,7 @@ _module(
     confirm_message_hash=_no,
     confirm_typed_data_final=_no,
     confirm_typed_value=_no,
+    require_confirm_address=_no,
     extract_properties=lambda *a: None,
 )
 
@@ -303,7 +304,14 @@ def firmware_tx_digest(req, msg, data):
     return sign_tx_eip1559._finish_digest(msg, [], sha)
 
 
+async def _overview(title, where, rows, details):
+    PAGES.append(("ambire_call", title, rows, where))
+
+
 def firmware_typed_digest(sign_data):
+    from apps.ethereum import ambire_calls
+
+    ambire_calls._confirm_overview = _overview
     typed = td.TypedData(sign_data)
     ANSWER[0] = sign._answer_typed(typed)
     return run(sign_typed_data._generate_typed_data_hash(typed.primary_type, True, None))
