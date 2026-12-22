@@ -309,18 +309,15 @@ pub fn switch(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, right: bool) 
     orb(cv, cx, y + h / 2, h as f32 / 2.0 - 2.5, tint(a.second, 0.55), a.deep);
 }
 
-/// Three chevrons centred on (cx, cy): which way to slide
-pub fn chevrons(cv: &mut dyn Canvas, cx: i16, cy: i16, right: bool) {
-    for n in 0..3 {
-        // the one that leads is the brightest
-        let alpha = [90, 160, 255][n as usize];
-        let x = if right { cx - 18 + n * 14 } else { cx + 14 - n * 14 };
-        for i in -6..=6i16 {
-            let tip = 6 - i.abs();
-            let px = if right { x + tip } else { x - tip };
-            fill(cv, px, cy + i, 4, 1, accent::now().main, alpha);
-        }
+/// An arrow to the left edge at row y, and a light on the edge: something is
+/// there on the case
+pub fn point_left(cv: &mut dyn Canvas, y: i16) {
+    let c = accent::now().main;
+    fill(cv, 0, y - 18, 4, 36, c, 255);
+    for i in 0..16 {
+        fill(cv, 10 + i, y - i, 1, 2 * i + 1, c, 255);
     }
+    fill(cv, 26, y - 4, 34, 9, c, 255);
 }
 
 /// A glossy ball

@@ -160,7 +160,7 @@ enum Page {
     Connect,
     /// This link is off: slide the switch. Leaves by itself when that is done
     LinkOff(Tile),
-    /// What the switch does
+    /// What the switch does, and where it is
     Switch,
     NoPin,
     NotSaved,
@@ -173,7 +173,7 @@ impl Page {
         match self {
             Page::Connect => "Connect",
             Page::LinkOff(tile) => tile.name(),
-            Page::Switch => "Side switch",
+            Page::Switch => "Air-gap switch",
             Page::NoPin => "Lock",
             Page::NotSaved => "Not saved",
             #[cfg(not(feature = "ambire_game"))]
@@ -184,10 +184,10 @@ impl Page {
     fn lines(self, airgapped: bool) -> [&'static str; 3] {
         match self {
             Page::Connect => ["Open the Ambire app", "and connect by USB", "or Bluetooth."],
-            Page::LinkOff(Tile::Air) => ["Slide the side switch", "to AIR to sign with", "QR codes."],
-            Page::LinkOff(_) => ["Slide the side switch", "off AIR to use USB", "and Bluetooth."],
+            Page::LinkOff(Tile::Air) => ["Slide the switch on", "the left side to sign", "with QR codes."],
+            Page::LinkOff(_) => ["Slide the switch on", "the left side to use", "USB and Bluetooth."],
             Page::Switch if airgapped => ["USB and Bluetooth", "are cut off. Only QR", "codes go in and out."],
-            Page::Switch => ["USB and Bluetooth", "are on. Slide to AIR", "to cut them off."],
+            Page::Switch => ["USB and Bluetooth", "are on. Slide the switch", "to cut them off."],
             Page::NoPin => ["Set a PIN first.", "Without one, the", "device cannot lock."],
             Page::NotSaved => ["The setting could", "not be saved.", "Please try again."],
             #[cfg(not(feature = "ambire_game"))]
@@ -379,6 +379,10 @@ const TILE_H: i16 = 80;
 
 /// The title bar of a page ends here, as on Trezor's
 const PAGE_TITLE: i16 = 44;
+/// Where the airgap switch is on v4, beside the screen on its left: the lever
+/// is 51 mm down the board (SW_AIR), the 320 rows run from 7.5 to 56.5 mm.
+/// That is row 284; the arrow points at the part of it above the bottom bar.
+const SWITCH_Y: i16 = 272;
 
 fn tile_pos(i: usize) -> Point {
     Point::new(6 + (i % 3) as i16 * 78, 30 + (i / 3) as i16 * 88)
@@ -866,27 +870,24 @@ impl Home {
         ambire_skin::paint_bars(cv, PAGE_TITLE, night::BAR_BOTTOM);
         night::text(cv, Face::Name, page.title(), 7, 27, INK);
         let icon = match page {
-            Page::LinkOff(_) | Page::Switch => None,
-            Page::Connect => Some(Icon::Wallet),
-            Page::NoPin | Page::NotSaved => Some(Icon::Settings),
+            Page::LinkOff(Tile::Air) => Icon::Air,
+            Page::Switch if self.airgapped => Icon::Air,
+            Page::LinkOff(_) | Page::Switch => Icon::Bluetooth,
+            Page::Connect => Icon::Wallet,
+            Page::NoPin | Page::NotSaved => Icon::Settings,
             #[cfg(not(feature = "ambire_game"))]
-            Page::NoMaze => Some(Icon::Maze),
+            Page::NoMaze => Icon::Maze,
         };
-        if let Some(icon) = icon {
-            night::draw_icon(cv, icon, 120, 108, 1, 255);
-            if page == Page::NoPin {
-                night::draw_icon(cv, Icon::Lock, 142, 128, 1, 255);
-            }
-        } else {
-            // the switch as it is now, and where to slide it
-            night::switch(cv, 60, 70, 120, 44, self.airgapped);
-            night::chevrons(cv, if self.airgapped { 98 } else { 142 }, 92, !self.airgapped);
-            for (icon, x, live) in [(Icon::Bluetooth, 82, !self.airgapped), (Icon::Air, 158, self.airgapped)] {
-                night::draw_icon(cv, icon, x, 136, 2, if live { 255 } else { 110 });
-            }
+        night::draw_icon(cv, icon, 120, 108, 1, 255);
+        if page == Page::NoPin {
+            night::draw_icon(cv, Icon::Lock, 142, 128, 1, 255);
+        }
+        if matches!(page, Page::LinkOff(_) | Page::Switch) {
+            night::point_left(cv, SWITCH_Y);
+            night::text(cv, Face::Text, "The switch is here", 72, SWITCH_Y + 6, accent::now().text);
         }
         for (i, line) in page.lines(self.airgapped).into_iter().enumerate() {
-            night::text_lit(cv, Face::Name, line, 120, 192 + 26 * i as i16, INK);
+            night::text_lit(cv, Face::Name, line, 120, 180 + 26 * i as i16, INK);
         }
         paint_soft_key(cv, "Back");
     }
