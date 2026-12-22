@@ -295,8 +295,8 @@ settled in the bezel (owner, 2026-12-09).
 - Each tail's end is square in its connector, fully in, latch closed.
 - The touch tail runs in its own lane along the east edge. The TFT tail stays between the
   cutout and `J_TFT`.
-- The four gold pads and the two steel spacers just north of `J_TFT` are uncovered: the
-  battery pack lands on them.
+- The pack's connector (the white bar just north of `J_TFT`) is uncovered: the battery pack
+  lands on it.
 
 #### Can go wrong
 
@@ -583,9 +583,10 @@ Not in the eight steps, but the device is not complete without them.
 
 #### The battery pack
 
-- The pack snaps onto the back just below the camera. Its connector drops through the
-  window in the shell onto the four gold pads; its two magnets hold it on the steel
-  spacers. A tab on the connector lets it on only one way round.
+- Hook the pack's two tongues under the back just below the camera, then press its other end
+  down until the lever snaps. Its connector drops through the window in the shell onto its
+  partner on the board. It goes on only one way round.
+- To take it off, press the lever toward the pack and lift that end.
 - Building the pack: `pack/README.md` and `docs/pack.md`.
 
 #### Later firmware updates

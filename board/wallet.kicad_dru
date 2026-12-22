@@ -25,15 +25,10 @@
   (condition "A.Type == 'Pad' && A.memberOfFootprint('R_VSET') && A.Pad_Number == '2'")
   (constraint min_resolved_spokes 1))
 
-# The pack's steel spacers (magnet partners) carry no current; GND only keeps them from
-# floating. The B.Cu pour reaches each with one spoke, enough for that, and no tie via.
-(rule "Pack spacers: one spoke"
-  (condition "A.Type == 'Pad' && (A.memberOfFootprint('MH_PK1') || A.memberOfFootprint('MH_PK2'))")
-  (constraint min_resolved_spokes 1))
-
-# The pack's steel spacers: Wurth's land is the GND pad ringing the spacer's own 3.0 mm NPTH
-# (its spigot drops into it). The pad round its own hole is the design, not a clearance fault.
-(rule "Pack spacers: the land rings its own hole"
+# The pack's receptacle fills the channel between the MCU and the display connector: its housing
+# stands 0.17 mm off either part's pads (0.6 mm off the MCU's lead tips), inside the 0.25 mm
+# margin their courtyards carry.
+(rule "Pack receptacle: courtyards of its neighbours"
   (severity ignore)
-  (condition "A.Type == 'Pad' && B.Type == 'Pad' && ((A.memberOfFootprint('MH_PK1') && B.memberOfFootprint('MH_PK1')) || (A.memberOfFootprint('MH_PK2') && B.memberOfFootprint('MH_PK2')))")
-  (constraint hole_clearance (min 0mm)))
+  (condition "(A.Reference == 'J_PACK' && (B.Reference == 'U4' || B.Reference == 'J_TFT')) || (B.Reference == 'J_PACK' && (A.Reference == 'U4' || A.Reference == 'J_TFT'))")
+  (constraint courtyard_clearance (min 0mm)))

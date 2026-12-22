@@ -11,8 +11,7 @@ toward the device), the pack lines up with the device seen from the front.
 
   F (outer face, against the device's back): the Xinyangze magnetic pogo male (through-
     hole), its pins in a row east-west, its tab north; a BAT- pour; nothing else on it.
-    It lands on the device's back: its pins on four plain ENIG pads, its magnets on two
-    steel spacers, which hold the pack.
+    It seats on the receptacle on the device's back; the case's latch holds the pack.
   B (inner face): two AAA cells east-west in series, in MYOUNG clips copied from the
     device board (the south cell as proto 1's cell sat, + east; the north cell turned
     end for end, + west; the west clips are the mid-point); the fuse, the thermistor and
@@ -39,19 +38,22 @@ KICAD_FP = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"
 
 # ── geometry: the outline and the cells from the case generator ─────────────
 _PACK = json.load(open(ENCLOSURE))["pack"]
-OUTLINE = tuple(_PACK["board"])           # x0, y0, x1, y1
-CELL_YS = tuple(_PACK["cells"]["y"])      # north, south
+# On the device the pack sits where its receptacle is; this board keeps its own frame ("at" is the offset between them).
+_AX, _AY = _PACK["at"][:2]
+_own = lambda r: tuple(round(v - (_AY if i % 2 else _AX), 3) for i, v in enumerate(r))
+OUTLINE = _own(_PACK["board"])            # x0, y0, x1, y1
+CELL_YS = tuple(round(y - _AY, 3) for y in _PACK["cells"]["y"])   # north, south
 CORNER_R = 1.0
 THICKNESS = 0.8
 CLIP_X = (5.5, 42.5)                      # the clips' base centres, west and east (proto 1's)
 # The clips' steel lying on this board (each foot: a body along the clip, a short tab across
 # it that the arms rise from), as the case reads it from their models: x0, y0, x1, y1.
-CLIP_STEEL = [tuple(r) for r in _PACK["clipSteel"]]
+CLIP_STEEL = [_own(r) for r in _PACK["clipSteel"]]
 # The connector, where the case puts it: over the device's pads, long axis east-west
 # along the south cell, its tab north. Its pins stand in a row under the cell's south
 # flank, clear of the clips (they hold the cells' ends). Its joints on the inner face (flat:
 # the tails end in the board) must clear the clips' steel (check_pins_clear_clips).
-_MALE = _PACK["male"]["outline"]
+_MALE = _own(_PACK["male"]["outline"])
 CONN_X, CONN_Y = round((_MALE[0] + _MALE[2]) / 2, 3), round((_MALE[1] + _MALE[3]) / 2, 3)
 CONN_ROT = 180                            # long axis east-west, tab north
 CONN_PAD = 1.5                            # the land's pad (see the footprint)

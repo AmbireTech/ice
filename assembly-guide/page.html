@@ -175,7 +175,7 @@ const STEPS = [
     note: "No glue yet. The bezel sets the glass's place in step 6; it is glued to the board there." },
   { id: "4", ch: 2, title: "Z-fold the display tails",
     text: "Lay each tail toward its connector and fold it back and forward again, so the slack lies flat in a Z. Slide the end in, contacts toward the board, and close the latch.",
-    check: ["Both tails flat, nothing bows", "Both ends square and latched", "The pack's gold pads stay uncovered"],
+    check: ["Both tails flat, nothing bows", "Both ends square and latched", "The pack's connector stays uncovered"],
     note: "The wide tail goes into the TFT connector, the narrow one into the touch connector. Slack left standing pushes the back of the case out." },
   { id: "5", ch: 2, title: "Mount the QR camera",
     text: "Flip the camera connector's lock open, slide the flex in with its contacts toward the board and close the lock. Set the head down in the corner, lens up.",
@@ -194,8 +194,8 @@ const STEPS = [
     check: ["Three heads flush with the back", "Seam still closed, no crack at a hole"],
     note: "Each screw cuts its own thread in the bezel. Stop when the head sits flush: it is printed resin." },
   { id: "after", ch: 4, title: "Battery pack and cap",
-    text: "Drop the battery pack onto the back: its magnets pull it onto the two steel spacers, and its tab lets it on one way only. Turn the device over and press the joystick's cap straight onto the stem.",
-    check: ["Pack seated on its magnets", "Cap on, joystick moves freely"],
+    text: "Hook the battery pack's two tongues under the back, just below the camera, and press the other end down until its lever snaps. Turn the device over and press the joystick's cap straight onto the stem.",
+    check: ["Pack latched, no gap at its rim", "Cap on, joystick moves freely"],
     note: "A drop of glue if the cap comes loose." },
 ];
 
@@ -474,7 +474,7 @@ async function main() {
   node("dev", null);
   node("stack", "dev");          // the board and what is mounted on it
 
-  // the board, with what KiCad's export leaves out: the flame, the pack's pads and steel spacers, the touch connector
+  // the board, with what KiCad's export leaves out: the flame, the touch connector
   const F = GEO.flex;
   {
     const scheme = MODELS.scheme;
@@ -484,9 +484,6 @@ async function main() {
       new THREE.MeshStandardMaterial({ map: flameTexture(E.flame, scheme), roughness: 0.6, alphaTest: 0.5, side: THREE.DoubleSide }));
     flame.position.set((fx0 + fx1) / 2, -(fy0 + fy1) / 2, E.maskBack - 0.01);
     const extra = [flame];
-    const ct = E.pack.contacts, gold = std(0xd8b25a, { metal: 1, rough: 0.3 }), steel = std(0xb9bcc2, { metal: 0.9, rough: 0.35 });
-    for (const { x, y } of ct.discs) extra.push(rod(x, y, BACK_Z - ct.discH, BACK_Z, ct.discD / 2, gold));
-    for (const { x, y } of ct.steel) extra.push(rod(x, y, BACK_Z - ct.steelH, BACK_Z, ct.steelD / 2, steel));
     const [cx0, cy0, cx1, cy1, ctop] = F.ctp.conn;      // not modelled: the touch connector, a box on its land
     extra.push(box(cx0, cy0, cx1, cy1, BACK_Z, ctop, std(0xd9d4c6, { rough: 0.7 })),
       box(cx0 + 0.6, cy1 - 1.7, cx1 - 0.6, cy1, ctop + 0.25, ctop - 0.02, std(0x26272c, { rough: 0.6 })));
@@ -769,7 +766,7 @@ async function main() {
       parts: { ...BUILT, bezel: still(), shell: still(),
         markScrew0: shown(0, 0.3), markScrew1: shown(0, 0.6), markScrew2: shown(0, 0.9),
         screw0: drive(0, 0.04, 0.34), screw1: drive(1, 0.34, 0.64), screw2: drive(2, 0.64, 0.94) } },
-    // the pack onto its magnets; turned over; the cap onto the stem
+    // the pack into its latch; turned over; the cap onto the stem
     after: { dur: 7, cam: view(30, 34, 440, [0, 4, 0]), glow: ["pack", "joycap"],
       dev: [[0, BACK_UP], [0.46, BACK_UP], [0.72, FACE_UP]],
       parts: { ...BUILT, bezel: still(), shell: still(), ...SCREWS_IN,

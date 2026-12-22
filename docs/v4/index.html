@@ -302,7 +302,7 @@ footer svg { width: 18px; height: 27px; color: var(--violet); }
           <button type="button" class="tog onstage" id="explode" aria-pressed="false">Take apart</button>
           <button type="button" class="tog onstage" id="packTog" aria-pressed="false">Battery pack</button>
         </div>
-        <figcaption>Drag to turn it, or take it apart. The battery pack snaps onto the back just below the camera: a magnetic pogo connector on the pack reaches through the back into its magnetic partner on the board, and their magnets hold it. The airgap switch is on the left edge, the joystick (its centre press is the power key) and USB-C at the bottom; the QR camera looks out through a window in the back. <span id="dims"></span></figcaption>
+        <figcaption>Drag to turn it, or take it apart. The battery pack snaps onto the back just below the camera: a magnetic pogo connector on the pack reaches through the back into its magnetic partner on the board, and a latch holds the pack. The airgap switch is on the left edge, the joystick (its centre press is the power key) and USB-C at the bottom; the QR camera looks out through a window in the back. <span id="dims"></span></figcaption>
       </figure>
 
       <div class="config">
@@ -511,12 +511,12 @@ footer svg { width: 18px; height: 27px; color: var(--violet); }
     </div>
     <div class="status">
       <span class="badge">Concept</span>
-      <p><b>The cells move off the device.</b> Two AAA cells ride in a pack that snaps onto the back just below the camera, clear of its view, held by the magnets of a magnetic pogo connector and connected by its four spring pins. The device itself is 10.2 mm thick, flat front and back apart from the camera; with the pack on it is 21.7 mm across the pack, which is open underneath to stay as thin as two cells allow.</p>
+      <p><b>The cells move off the device.</b> Two AAA cells ride in a pack that snaps onto the back just below the camera, held by a latch and connected by a magnetic pogo connector. The device itself is 11.5 mm thick, flat front and back apart from the camera; with the pack and its cover on it is 24.4 mm.</p>
       <h3>What changes from v3</h3>
       <ul class="plain">
         <li>Two AAA cells in series, in a pack, instead of one cell on the board: twice the energy.</li>
-        <li>The pack sits high on the back, under the camera, and its cells show underneath: no door, no extra thickness.</li>
-        <li>The pack's contacts reach through a window in the back. A magnetic pogo connector on the pack presses its four spring pins on four gold pads on the board, and its two magnets hold the pack on two steel spacers beside them; its tab lets the pack on only one way round. Four contacts: the pack's plus and minus, the point between its two cells, and its temperature sensor.</li>
+        <li>The pack sits high on the back, under the camera, with a sliding cover over its cells.</li>
+        <li>The pack's contacts reach through a window in the back. A magnetic pogo connector on the pack seats on its partner on the board, its four spring pins at their working height. Two tongues and a spring lever hold the pack to the case, and it goes on only one way round. Four contacts: the pack's plus and minus, the point between its two cells, and its temperature sensor.</li>
         <li>The device is 1.3 mm thinner: USB-C no longer sets the depth of the back, and the touch connector is a 2.0 mm part.</li>
         <li>A printed cap on the joystick: a flat 8 mm pad in a countersunk well, which stops its tilt before the switch can be strained.</li>
         <li>The airgap switch sits in an opening in the left edge, wide enough to flick it either way with a fingernail or a pen tip; no loose parts.</li>
@@ -524,9 +524,9 @@ footer svg { width: 18px; height: 27px; color: var(--violet); }
       </ul>
       <h3>Next</h3>
       <ul class="plain">
-        <li>Order the board: the discs and steel spacers in place of the cell clips, the charger set for two cells.</li>
+        <li>Order the board: the pack's connector in place of the cell clips, the charger set for two cells.</li>
         <li>Order the pack's own board: the connector, the clips, a fuse and a temperature sensor.</li>
-        <li>On the first boards, measure how firmly the magnets hold the pack on the steel, and the contacts' resistance over a few hundred matings.</li>
+        <li>Before the boards, try the two connectors on each other. On the first ones, measure the contacts' resistance over a few hundred matings, and drop-test the latch.</li>
       </ul>
     </div>
   </section>
@@ -885,23 +885,11 @@ async function main() {
     screws.add(head, shank);
   }
   // The battery pack: its board (the mask follows the print scheme), its magnetic connector and
-  // the clips and cells, then the tray round them. The pins press on gold pads on
-  // the device board's back; the magnets hold the pack on two steel spacers beside them.
+  // the clips and cells, then the tray round them. The male seats on
+  // the receptacle on the device board's back (in the board's own model).
   const pk = d.pack;
-  const gold = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 1, roughness: 0.3 });
   const pack = new THREE.Group().add(boardMesh(packData, maskMat), tray);
   pack.visible = false;
-  const rod = (r, z0, z1, x, y, mat) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, Math.abs(z1 - z0), 32), mat);
-    m.rotation.x = Math.PI / 2;
-    m.position.set(x, -y, (z0 + z1) / 2);
-    return m;
-  };
-  // the contacts: four gold pads and two tin-plated steel spacers on the board’s back
-  const ct = pk.contacts;
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xb9bcc2, metalness: 0.9, roughness: 0.35 });
-  for (const { x, y } of ct.discs) board.add(rod(ct.discD / 2, z.boardBack - ct.discH, z.boardBack, x, y, gold));
-  for (const { x, y } of ct.steel) board.add(rod(ct.steelD / 2, z.boardBack - ct.steelH, z.boardBack, x, y, steelMat));
   // The joystick's printed cap rides on the stem, so it moves with the board; solid #5446e5.
   const capMat = new THREE.MeshPhysicalMaterial({ color: 0x5446e5, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 });
   joycap.children[0].material = capMat;

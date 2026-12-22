@@ -3729,6 +3729,39 @@
   "package": "SOT-23-8",
   "stock": 239
  },
+ "C54799673": {
+  "describe": "SMD,P=2.54mm Pogo Pin Spring Probe Connector ROHS",
+  "land": {
+   "holes": [],
+   "pads": 4,
+   "pitch": 2.54,
+   "sizes": [
+    [
+     1.8,
+     1.8
+    ],
+    [
+     1.8,
+     1.8
+    ],
+    [
+     1.8,
+     1.8
+    ],
+    [
+     1.8,
+     1.8
+    ]
+   ],
+   "span": [
+    0.0,
+    7.62
+   ]
+  },
+  "model": "YZ103915020T-04025-07",
+  "package": "SMD,P=2.54mm",
+  "stock": 358
+ },
  "C6276862": {
   "describe": "-40\u2103~+85\u2103 10000 times 2.54mm 2mm 4P 50m\u03a9 Brass Gold Magnetic Spring Pogo Pin Receptacle - Pogo Pin Spring Probe Connector ROHS",
   "land": {

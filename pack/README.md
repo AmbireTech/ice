@@ -3,8 +3,7 @@
 Ambire Ice v4 runs from two AAA cells in a pack that snaps onto its back (why and how:
 [../docs/pack.md](../docs/pack.md)). This is the pack's own board: the cells' clips on
 one face, Xinyangze's 4-pin magnetic pogo male on the other, the face toward the device.
-The male's magnets hold the pack on two steel spacers on the device board; its pins press
-on four plain gold pads there.
+It seats on a magnetic receptacle on the device board; the case's latch holds the pack.
 
 48.0 × 26.4 mm, 2 layers, 0.8 mm thick, ENIG, routed.
 
@@ -91,6 +90,6 @@ $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pac
 - The board is 0.8 mm thick and ENIG: pick both in the order form.
 
 What the checks cover: DRC at every severity (none found, with and without a zone
-refill), full connectivity, no stale copper. What they do not: the magnets' hold on the
-device's steel spacers and the pins' contact on its pads, the clips holding cells on a 0.8 mm board, the fuse's heating at full
+refill), full connectivity, no stale copper. What they do not: the male's fit and contact
+on the device's receptacle, the clips holding cells on a 0.8 mm board, the fuse's heating at full
 load, the fit in the tray. These files have not been ordered yet.

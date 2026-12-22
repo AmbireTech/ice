@@ -15,12 +15,11 @@ Every feature that has to line up with the board is read from the board, not typ
 The rest are datasheet constants, each with its source below.
 
 v4 takes the cell off the board (docs/pack.md): two AAA cells in series ride in a pack
-high on the device's back, just below the camera. A magnetic pogo pair connects and holds
-it: Xinyangze's magnetic male on the pack's own board lands its four spring pins on plain
-ENIG pads and its two magnets on steel spacers on the device board's back; the male's
-magnets, on the steel, are the only ones, and its tab keys the pack in the back's window.
-The pack clips' models come from enclosure/pack_clips.kicad_pcb, and the male goes over
-the board's pads J_PK1-4.
+high on the device's back, just below the camera. A magnetic pogo pair connects it:
+Xinyangze's magnetic male on the pack's own board seats on their magnetic receptacle on the
+device board's back (J_PACK); its tab keys the pack in the back's window. The case holds it:
+two tongues on the tray's north edge hook under the back, a spring lever on its south edge
+snaps in. The pack clips' models come from enclosure/pack_clips.kicad_pcb.
 
 Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
 
@@ -29,7 +28,7 @@ Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
           front half is solid, a locating pin where a screw cannot go;
           USB-C opening, the airgap switch's opening, an open window the camera head stands
           through, a hole over the buzzer, a groove along the north tongue; a window in
-          the back the pack's connector drops through onto the pads, a shallow bay over
+          the back the pack's connector drops through, a channel over
           the pack's board
   bezel   front plate with the display window (open south of the viewing area, over the
           glass's bottom border) and walls down to the parting line;
@@ -193,8 +192,7 @@ CAM_EAST = 1.35
 CAM_CLR = 0.4         # window around the camera head's keep-out
 UNMODELLED_MAX_H = {"U1": 0.8, "U2": 0.8, "U5": 0.6, "U6": 0.6, "U10": 0.6, "U13": 1.0, "U16": 1.0,
                     "LS1": 2.0, "L_BOOST": 2.0, "L_BUCK": 1.0,
-                    # the touch connector, Hong Cheng FH20: 2.00 +-0.15 tall; the pack's contacts
-                    "J_CTP": 2.0, "J_PK1": 0.0, "J_PK2": 0.0, "J_PK3": 0.0, "J_PK4": 0.0, "MH_PK1": 1.0, "MH_PK2": 1.0}
+                    "J_CTP": 2.0}   # the touch connector, Hong Cheng FH20: 2.00 +-0.15 tall
 BACK_CLEAR = 0.6      # between the deepest part and the inside of the back
 # Parts that do not set the back's depth (owner, 2026-10-28: USB-C may stand into the
 # floor or out of it): the floor gets a pocket over them, PROTRUDE_CLR clear, and opens
@@ -219,12 +217,11 @@ PRINT_MIN_WALL = 0.8
 WALL = 2.6
 # The back is 2.5 mm since 2026-12-02 (was 1.5; owner: a stronger back, at most 1 mm thicker): the
 # display tails, slack on the back since the screen moved south, pushed it out. A plate's
-# stiffness goes with its thickness cubed: 4.6x. The pack keeps its seat where it was, FLOOR_PACK
-# under the cavity, in a channel across the back (the male's reach fixes the pack board's
-# distance from the device board, so a thicker back there would only deepen the bay): trays
-# printed before still fit, and the device with the pack on is no thicker.
+# stiffness goes with its thickness cubed: 4.6x. Under the pack a channel across the back leaves
+# FLOOR_PACK, about what the pack board's bay left there before (0.9 mm): the receptacle holds the
+# pack board clear of the back, so the bay is gone and the channel's depth goes to the latch.
 FLOOR = 2.5
-FLOOR_PACK = 1.5
+FLOOR_PACK = 1.0
 PACK_SEAT_CLR = 0.2   # the tray in its channel, north and south
 LIP = 0.8             # bezel over the glass
 GAP = 0.3             # board edge to wall
@@ -318,11 +315,11 @@ RIM_R, CAM_R, CAM_CORNER_MIN = 0.5, 0.8, 0.2
 #             a nail catches on.
 #   FLOOR_R   inside, where the back meets its walls (a sharp root is where a wall bends from).
 #   HOLE_R    the mouths of the holes in the back (the screws' counterbores, the buzzer's port),
-#             the rim of the male's window in the bay, the display window's rim in the front.
+#             the rim of the male's window in the channel, the display window's rim in the front.
 #   WEB_R     the standoffs' webs, in plan.
 # The display window's four corners are WIN_R in plan (the south two were square).
 # Left square on purpose, because they are fits: the tongue, its slot and the north hook; the
-# standoffs' tops (the board's seat); the screen's pocket; the pack's channel and bay (the tray's
+# standoffs' tops (the board's seat); the screen's pocket; the pack's channel (the tray's
 # and the pack board's seats); the joystick's well (joycap.py's tilt stop is laid out on it).
 SEAM_R, FLOOR_R, HOLE_R, WEB_R, WIN_R = 0.3, 1.0, 0.3, 1.0, 0.8
 
@@ -352,24 +349,22 @@ ARM_GAP = 2 * ARM_SWING
 SMALL_CLR = 0.3       # the pack board's small parts under the cells' cans
 PACK_PCB_T = 0.8      # the pack's board
 PACK_LEDGE = 1.0      # its north and south edges rest on the tray's walls this far
-PACK_PCB_CLR = 0.1    # the pack board in the tray's top and in the back's bay, each side (the board's own outline tolerance)
+PACK_PCB_CLR = 0.1    # the pack board in the tray's top, each side (the board's own outline tolerance)
 PACK_CLR = 0.3        # the clips to the tray's walls
 PACK_RIM = 1.4        # the tray's walls round the pack board, where the tray seats on the back face
-BAY_CLR = 0.2         # a pack board standing proud of the tray's rim gets a bay in the back this much deeper:
-                      # the magnets on the steel hold the pack, never its board on the case
-MIN_FLOOR = 0.8       # the back left over the bay
-PACK_CORNER_R = 1.0   # the pack board's corners (pack/makePack.py's CORNER_R): the bay's follow them
-# The shell prints upright, north up. Supports in the male's window and on the bay's north step
-# broke the back there, which the bay left 0.9 mm thin (owner, 2026-11-26). So: the bay's walls
-# slope at 45 deg; the window is one convex outline, the body's stadium under a 45 deg roof
+MIN_FLOOR = 0.8       # the back left over the latch's pockets
+# The male's centre on the pack board, from its west and north edges (pack/pack.kicad_pcb): the
+# pack goes where the receptacle is, so pack boards already made still fit.
+PACK_MALE_AT = (22.0, 21.563)
+# The shell prints upright, north up. Supports in the male's window
+# broke the back there, which was 0.9 mm thin (owner, 2026-11-26). So the window is one convex outline, the body's stadium under a 45 deg roof
 # that takes in the tab, its peak rounded WIN_PEAK_R; and inside, a frame (below).
 WIN_PEAK_R = 1.0
 # A frame round the male's window, on the inside, tied into both side walls (owner,
-# 2026-11-26: thicker, on the inside, joined to the side walls): across the bay's band
+# 2026-11-26: thicker, on the inside, joined to the side walls): across the pack board's band
 # (FRAME_BAND past it north and south) the back steps up toward the board as far as the part
 # under each spot allows, FRAME_CLR clear of it. FRAME_LEVELS are the back's thicknesses
-# there, measured from the bay's floor (the back is FLOOR - bay thick under the bay as it
-# was); each step is under 0.5 mm with its south-facing side a 45 deg ramp, so none hangs
+# there, measured from the channel's floor; each step is under 0.5 mm with its south-facing side a 45 deg ramp, so none hangs
 # when the shell prints upright, and a tread FRAME_TREAD wide is left on each. Nothing under FRAME_MIN wide is kept. The touch tail's
 # lane and the airgap notch stay as they were.
 FRAME_LEVELS = (1.2, 1.6, 2.0, 2.4)
@@ -392,36 +387,45 @@ COVER_EDGE, COVER_LAND = 0.3, 0.4    # the door's foot past the cavity each side
 COVER_SNAP = (0.45, 6.0, 25.0, 40.0, 0.1)   # the bump: height, width, entry ramp (deg), holding face (deg), its foot east of the wall's inner face
 COVER_GRIP = (3, 2.0, 14.0, 0.5, 1.4, 3.0)   # the grip's grooves: how many, pitch, length across the slide, depth, width, the first one's steep wall west of the head's end
 COVER_FOOT = 0.25                    # the door's outer edges chamfered: the plate's first layers print wide
-# The camera must see past the pack: a cone of CAM_FOV from the lens's rim (~66 deg lens,
-# design.md; the stock candidate is 68.7 deg diagonal), taken as a full cone.
-CAM_FOV, LENS_R = 70.0, 2.6
-# The contacts (owner, 2026-10-31: the device side commodity parts; 2026-11-19: the pack side
-# is Xinyangze's own magnetic male again, now in the owner's JLC library via Global Sourcing,
-# on the device board as it is routed, the steel back to 1.0 mm). On the device board's
-# back, four plain 2.235 mm ENIG pads (J_PK1-4, no part) at 2.50 mm, and two Wurth WA-SMSI
-# 9774010243R steel spacers (M2 x 1.0, 4.35 mm, steel; JLC C5360192) 15.41 mm apart.
-CONN_DEV = {"part": "4x ENIG pad + 2x Wurth 9774010243R", "lcsc": "- / C5360192",
-            "len": 15.41 + 4.35, "wid": 4.35, "steel_h": 1.0, "steel_d": 4.35, "disc_h": 0.0, "disc_d": 2.235,
-            "refs": ("J_PK1", "J_PK2", "J_PK3", "J_PK4"), "steel": ("MH_PK1", "MH_PK2")}
+# The latch (2026-12-22). The connector's magnets only seat it; the case holds the pack. Two tongues
+# on the tray's north edge hook under the back (tilt the pack in, north first); a spring lever on
+# its south edge snaps under it, and a thumb pressing the lever toward the pack frees it. Both
+# hold on LATCH_SLOPE faces (from the back's plane). Everything stays under the tray's top face,
+# which prints on the plate, and hangs at 45 deg or steeper that way up: no supports.
+LATCH_SLOPE, LATCH_CLR = 30.0, 0.1
+TONGUES = ((12.0, 8.0), (36.0, 8.0))      # centre x, width
+TONGUE_REACH, TONGUE_TIP = 0.7, (0.15, 0.55)     # the tip's top and bottom below the tray's top face
+LEVER_X, LEVER_W, LEVER_T, LEVER_GAP = 24.0, 14.0, 1.1, 0.9
+HOOK_REACH, HOOK_TIP, HOOK_CLR = 0.6, (0.4, 0.55), 0.15   # HOOK_CLR: the lever's face to the back's lip
+LEVER_ROOT = (1.0, 2.2)                   # its root on the tray's wall: from the tray's bottom, and how tall
+LEVER_STRAIN = 0.015                      # at most, pressed home against the tray
+RESIN_E = 2000.0                          # MPa, a typical rigid resin: for the report's force only
+# The camera must see past the pack: how wide a cone from the lens's rim the pack leaves is
+# reported; the lens is about 66 deg on the diagonal, so 55 deg along the picture's long side.
+LENS_R, CAM_CONE = 2.6, 55.0
+# The contacts: a magnetic pogo pair (2026-12-22; before it, the male on bare pads and steel
+# spacers, its pins pressed 0.30 of 1.20 mm). On the device board's back, Xinyangze's SMT
+# receptacle YZ103915020T-04025-07 (C54799673; drawing 2024-04-03, STEP of the -02): a 22.30 x
+# 7.70 mm stadium, contacts at 2.54 mm dished 0.2 mm into its face, a SmCo magnet in each end
+# 14.60 mm apart. Its face is 2.0 mm over its underside, which stands 0.1 mm off the board on its contacts.
+CONN_DEV = {"ref": "J_PACK", "part": "YZ103915020T-04025-07", "lcsc": "C54799673",
+            "len": 22.3, "wid": 7.7, "face": 2.1, "dish": 0.2}
+FACE_GAP = 0.1        # the two faces, held apart by the tray on its seat, so the pins stand at their working height
 # On the pack board's outer face, Xinyangze's 4-pin magnetic male YZP0048-20048-04025-03 (LCSC
 # C5126845, through-hole; drawing 2022-03-24): body 21.20 x 6.86 mm with a 5.03 x 2.31 mm tab,
-# 2.80 thick, pins at 2.50 mm, 4.10 free, 3.10 working, 2.90 pressed; 30 +-20 g each; NdFeB
+# 2.80 thick, pins at 2.50 mm, 4.10 free, 3.10 working, 2.90 pressed; 30 +-20 % g each; NdFeB
 # magnets 3.0 x 2.0 mm flush with its face, 15.41 mm apart. Its tab is a flange 0.9 mm thick
-# at the pack board, not the full body (Xinyangze's STEP, pack/3d/): mated it stands 2.9-3.8 mm
-# off the device board, over the MCU (1.58 mm). Mated, its face rests on the steel (1.0 mm off
-# the board) and its pins stand at 3.80 mm on the bare pads: 0.30 of their 1.20 mm stroke
-# (owner, 2026-11-19: accepted over re-routing for the matching receptacle).
+# at the pack board, not the full body (Xinyangze's STEP, pack/3d/), over the MCU (1.58 mm).
 CONN_PACK = {"part": "YZP0048-20048-04025-03", "lcsc": "C5126845", "len": 21.2, "wid": 6.86, "tab": (5.03, 2.31),
              "tab_t": 0.9, "body_t": 2.8, "free": 4.1, "work": 3.1, "pressed": 2.9, "pitch": 2.5,
              "plunger_d": 0.9, "barrel_d": 1.5, "magnet_d": 3.0, "magnet_pitch": 15.41,
              "pad_d": 1.5}   # pack board land: 1.5 mm rings on 0.8 mm holes (pack/makePack.py)
-# Mated, the male's face rests on the steel: its pins stand this far off its seating face on the pads
-PIN_MATED = CONN_DEV["steel_h"] - CONN_DEV["disc_h"] + CONN_PACK["body_t"]
-MIN_STROKE = 0.25     # the pins must press at least this far into their stroke
-PAD_DRAW_H = 0.05     # a bare pad adds no height to the stack; the page draws it this thick so it shows
+# Mated, its pins stand this far off its seating face, in the receptacle's dished contacts
+PIN_MATED = CONN_PACK["body_t"] + FACE_GAP + CONN_DEV["dish"]
+PIN_STAND = (0.1, 0.4)  # they must stay this far short of fully pressed, and at most this far out of their working height
 CONN_JOINT_CLR = 0.3  # the male's through-hole joints (inner face) to the clips' steel
-CONN_NETS = ("BAT+", "MID", "NTC", "BAT-")   # east to west: J_PK1-4's nets (BAT, CELL_MID, CHG_TS, BAT_N)
-# Where the pair goes: wherever the device board places the pads (J_PK1-4), long axis
+CONN_NETS = ("BAT+", "MID", "NTC", "BAT-")   # east to west: J_PACK 1-4 (BAT, CELL_MID, CHG_TS, BAT_N)
+# Where the pair goes: wherever the device board places the receptacle, long axis
 # east-west, south of the MCU over the display connector (v4, 2026-10-28: the back's east
 # side is the touch tail's lane). The male lies along the south cell, its pins in a row
 # under the cell's south flank, clear of the clips (they hold the cells' ends); the cells
@@ -495,10 +499,10 @@ The parts:
              pull it out by the grooves in its outer face
 
 Glue the pack board into the tray's top, the magnetic connector out. Two AAA cells press
-into the clips from underneath, as marked on the board; then slide the cover in. The pack snaps onto the back below
-the camera, the connector through the window (its tab keys it), its pins on the pads on the
-device's board, its magnets on the steel spacers beside them; the cells charge over USB in
-the device.
+into the clips from underneath, as marked on the board; then slide the cover in. To put the
+pack on, hook the two tongues on its top edge under the back, just below the camera, and press
+the other end down until the lever snaps. To take it off, press the lever toward the pack and
+lift. The cells charge over USB in the device.
 
 """ + PRINT_NOTE
 
@@ -1010,8 +1014,11 @@ def main():
         clip_prims = [pr for pr in kicad_glb(PACK_CLIPS, Path(tmp), "--no-board-body") if pr[0] in BOARD_CELL_CLIPS]
     if {pr[0] for pr in clip_prims} != set(BOARD_CELL_CLIPS):
         raise SystemExit(f"{PACK_CLIPS.name} must hold {BOARD_CELL_CLIPS} with their models")
-    if not all(r in b["fps"] for r in CONN_DEV["refs"] + CONN_DEV["steel"]):
-        raise SystemExit(f"the board lacks the pack's contacts {CONN_DEV['refs'] + CONN_DEV['steel']}")
+    if CONN_DEV["ref"] not in b["fps"]:
+        raise SystemExit(f"the board lacks the pack's receptacle {CONN_DEV['ref']}")
+    # the pack follows the receptacle: its clips too
+    pack_dx = b["fps"][CONN_DEV["ref"]]["x"] - PACK_MALE_AT[0]
+    clip_prims = [(r_, m_, v_ + np.array([pack_dx, 0, 0]), t_) for r_, m_, v_, t_ in clip_prims]
 
     back = {ref: v for ref, v in parts.items() if v[:, 2].min() < -0.01}
     # not fitted (DNP: the optional edge buttons) = not there; the case gets no opening for them
@@ -1022,9 +1029,11 @@ def main():
     if surprise:
         raise SystemExit(f"back-side parts with no 3D model and no height bound: {surprise}")
 
+    # (the pack's receptacle does not set the depth either: its face stands in the male's window)
     cam = b["zones"]["no parts: Camera module"]
     cam = (cam[0] + CAM_EAST, cam[1], cam[2] + CAM_EAST, cam[3])
-    deepest_ref, deepest = max(((r, -v[:, 2].min()) for r, v in back.items() if r not in PROTRUDE), key=lambda kv: kv[1])
+    deepest_ref, deepest = max(((r, -v[:, 2].min()) for r, v in back.items()
+                                if r not in (*PROTRUDE, CONN_DEV["ref"])), key=lambda kv: kv[1])
     bounds = {r: UNMODELLED_MAX_H[r] for r in unmodelled}
     depth = max(deepest, *bounds.values())
     driver = deepest_ref if depth == deepest else max(bounds, key=bounds.get)
@@ -1338,78 +1347,71 @@ def main():
         shell = soften(shell, lambda e: on_circle(e, lx, ly, z_floor_in, SOUND_R), HOLE_R, "buzzer port: its inner mouth", report)
 
     # ── the battery pack: high on the back, just south of the camera's view ──
-    clip_boxes = sorted([tuple(np.r_[fab_world(clips_b["fps"][r]).min(0), fab_world(clips_b["fps"][r]).max(0)]) for r in BOARD_CELL_CLIPS])
+    clip_boxes = sorted([tuple(np.r_[fab_world(clips_b["fps"][r]).min(0), fab_world(clips_b["fps"][r]).max(0)] + np.array([pack_dx, 0, pack_dx, 0])) for r in BOARD_CELL_CLIPS])
     cell_cx = sum((c[0] + c[2]) / 2 for c in clip_boxes) / 2
     clip_cy = sum((c[1] + c[3]) / 2 for c in clip_boxes) / 2          # the cell's axis on today's board
     clip_half = max((c[3] - c[1]) / 2 for c in clip_boxes)
 
-    # Z: the male's face rests on the steel spacers, its pins pressed onto the pads, which
-    # puts the pack board this far out; the cells hang under it.
+    # Z: the tray's rim seats on the back and holds the male FACE_GAP off the receptacle's face,
+    # which puts the pack board this far out; the cells hang under it.
     z_face = z_floor_in - FLOOR_PACK                  # the pack's seat: the floor of its channel in the back
-    z_body = z_back - CONN_DEV["steel_h"]             # the male's face, in the device's cavity
+    z_body = z_back - CONN_DEV["face"] - FACE_GAP     # the male's face, in the device's cavity
     z_pcb_top = z_body - CONN_PACK["body_t"]
-    if not CONN_PACK["pressed"] + 0.1 <= PIN_MATED <= CONN_PACK["free"] - MIN_STROKE:
-        raise SystemExit(f"the male's pins would stand at {PIN_MATED:.2f} mm on the pads: outside "
-                         f"{CONN_PACK['pressed'] + 0.1:.2f}-{CONN_PACK['free'] - MIN_STROKE:.2f} (free {CONN_PACK['free']})")
-    out = z_face - z_pcb_top                          # the pack board stands this far off the back face
-    bay = -out + BAY_CLR if out < 0 else 0.0          # ...or into it: a bay in the back over the board
-    if FLOOR_PACK - bay < MIN_FLOOR:
-        raise SystemExit(f"the pair is {-out:.2f} mm shorter than the back is deep: a bay for the pack board "
-                         f"would leave {FLOOR_PACK - bay:.2f} mm of back (under {MIN_FLOOR})")
+    if not CONN_PACK["pressed"] + PIN_STAND[0] <= PIN_MATED <= CONN_PACK["work"] + PIN_STAND[1]:
+        raise SystemExit(f"the male's pins would stand at {PIN_MATED:.2f} mm: outside {CONN_PACK['pressed'] + PIN_STAND[0]:.2f}-"
+                         f"{CONN_PACK['work'] + PIN_STAND[1]:.2f} (working {CONN_PACK['work']}, pressed {CONN_PACK['pressed']})")
+    out = z_face - z_pcb_top                          # the pack board sits this far below the tray's rim
+    if out < 0:
+        raise SystemExit(f"the pack board would stand {-out:.2f} mm into the back")
     z_pcb_bot = z_pcb_top - PACK_PCB_T
     z_cell = z_pcb_bot - CELL_BASE - CELL_D / 2
     z_pack = z_pcb_bot - CELL_BASE - CELL_D          # open: the cells' lowest line is the pack's bottom
 
     lens = ((cam[0] + cam[2]) / 2, (cam[1] + cam[3]) / 2)
     z_lens = z_back - CAM_HEAD_H
-    cam_n = max(lens[1] + LENS_R + max(z_lens - z_pack, 0) * math.tan(math.radians(CAM_FOV / 2)),
-                cam[3] + CAM_CLR + PACK_RIM)
     n = len(CONN_NETS)
     cell_pitch = 2 * clip_half + ARM_GAP             # side by side, the arms ARM_GAP apart
-    cx = sum(b["fps"][r]["x"] for r in CONN_DEV["refs"]) / 4     # the contacts as the board places them: the pins' centre
-    cy = sum(b["fps"][r]["y"] for r in CONN_DEV["refs"]) / 4
-    hr = (CONN_DEV["len"] / 2, CONN_DEV["wid"] / 2)   # long axis east-west
+    dev = b["fps"][CONN_DEV["ref"]]
+    cx, cy = dev["x"], dev["y"]                      # the receptacle's centre: the male's too
+    pads = {}                                        # its contacts as the board places them
+    for pd in kids(dev["node"], "pad"):
+        if pd[1]:
+            (lx, ly), th = xy(kid(pd, "at")), math.radians(dev["rot"])
+            pads[pd[1]] = (cx + lx * math.cos(th) + ly * math.sin(th), cy - lx * math.sin(th) + ly * math.cos(th))
     hm = (CONN_PACK["len"] / 2, CONN_PACK["wid"] / 2)
     tw, tl = CONN_PACK["tab"]
-    strip = (cx - hr[0], cy - hr[1], cx + hr[0], cy + hr[1])
     male = (cx - hm[0], cy - hm[1], cx + hm[0], cy + hm[1])
     tab = (cx - tw / 2, male[1] - tl, cx + tw / 2, male[1])     # its tab north: a flange at the pack board, over the MCU
-    # the pads where the board has them, east to west (J_PK1, the pack's plus, east)
-    contacts = [(net, b["fps"][r]["x"], b["fps"][r]["y"]) for net, r in zip(CONN_NETS, CONN_DEV["refs"])]
-    if [round(x, 2) for _, x, _ in contacts] != sorted((round(x, 2) for _, x, _ in contacts), reverse=True):
-        raise SystemExit(f"the pads {CONN_DEV['refs']} must run east to west")
-    steel_xy = [(b["fps"][r]["x"], b["fps"][r]["y"]) for r in CONN_DEV["steel"]]
+    contacts = [(net, *pads[str(i + 1)]) for i, net in enumerate(CONN_NETS)]
     pins = [(net, cx + (1.5 - i) * CONN_PACK["pitch"], cy) for i, net in enumerate(CONN_NETS)]
-    if max(abs(sy - cy) for _, sy in steel_xy) > 0.01 or abs(sum(sx for sx, _ in steel_xy) / 2 - cx) > 0.01:
-        raise SystemExit(f"the steel spacers {CONN_DEV['steel']} must sit on the pads' line, either side of their centre")
-    if abs(abs(steel_xy[0][0] - steel_xy[1][0]) - CONN_PACK["magnet_pitch"]) > 0.1:
-        raise SystemExit(f"the steel spacers {CONN_DEV['steel']} must sit under the male's magnets, {CONN_PACK['magnet_pitch']} mm apart")
-
+    off = max(math.hypot(x - px, y - py) for (_, x, y), (_, px, py) in zip(contacts, pins))
+    if off > 0.1:
+        raise SystemExit(f"the receptacle's contacts do not meet the male's pins (plus east, minus west): {off:.2f} mm apart")
     # what stands on the board's back: modelled parts, and the bounded ones by their fab outline
     near = [(r, v[:, 0].min(), v[:, 1].min(), v[:, 0].max(), v[:, 1].max(), -v[:, 2].min()) for r, v in back.items()]
     for r in unmodelled:
         fw = fab_world(b["fps"][r])
         near.append((r, *fw.min(0), *fw.max(0), UNMODELLED_MAX_H[r]))
     overlaps = lambda e, o, m: e[1] - m < o[2] and e[3] + m > o[0] and e[2] - m < o[3] and e[4] + m > o[1]
-    ours = set(CONN_DEV["refs"] + CONN_DEV["steel"])
     z_tab = z_pcb_top + CONN_PACK["tab_t"]           # the tab's face: a flange at the pack board
-    to_move = sorted({e[0] for e in near if e[0] not in ours and
+    to_move = sorted({e[0] for e in near if e[0] != CONN_DEV["ref"] and
                       ((overlaps(e, male, CONN_CLR) and e[5] > z_back - z_body - CONN_CLR) or
                        (overlaps(e, tab, CONN_CLR) and e[5] > z_back - z_tab - CONN_CLR))})
     if to_move:
         raise SystemExit(f"the male (its face {z_back - z_body:.2f} mm off the board, its tab's "
                          f"{z_back - z_tab:.2f}) lands on {to_move}")
 
-    # North edge: outside a CAM_FOV cone from the lens's rim, at the pack's farthest face.
-    pack_n = cam_n
-    pcb_n = pack_n + PACK_RIM
+    # The pack board goes where its male meets the receptacle; its tray's rim runs round it.
+    pcb_n = cy - PACK_MALE_AT[1]
+    pack_n = pcb_n - PACK_RIM
+    if pack_n - PACK_SEAT_CLR < cam[3] + CAM_CLR + PRINT_MIN_WALL:
+        raise SystemExit(f"the pack's channel (y {pack_n - PACK_SEAT_CLR:.2f}) runs into the camera's window")
     cell_ys = (pcb_n + PACK_LEDGE + PACK_CLR + clip_half, pcb_n + PACK_LEDGE + PACK_CLR + clip_half + cell_pitch)
     small = [(cx + dx - w / 2, cy + dy - h / 2, cx + dx + w / 2, cy + dy + h / 2, t, label) for dx, dy, w, h, t, label in PACK_SMALL]
     south = max(cell_ys[1] + clip_half + PACK_CLR + PACK_LEDGE, male[3] + 0.5, max(sm[3] for sm in small) + 0.5)
-    pcb = (0.0, pcb_n, W, south)
+    pcb = (pack_dx, pcb_n, W + pack_dx, south)
     face = outline(b, GAP + WALL - DRAFT_BACK_MM / 2 * (z_split - z_face) / (z_split - z_floor_out))   # the back at the pack's seat
     pack_o = (face[0], pack_n, face[2], pcb[3] + PACK_RIM)
-    north_by = "the camera's 70 deg cone"
 
     def under_can(x0, y0, x1, y1):
         """The least gap between the cells' cans and the board over this box (inf if no can is over it)."""
@@ -1486,70 +1488,58 @@ def main():
                       f"({PACK_SEAT_CLR} mm clear of the tray each end), 45 deg ramps up to the back face; "
                       f"the back {FLOOR} mm thick outside it, {FLOOR_PACK} in it")
     shell &= skin_round(shell_core, skin_cuts, RIM_R, "shell")
-    bay_solid = None
-    if bay:
-        # the bay: the board's outline PACK_PCB_CLR clear at its bottom, its walls at 45 deg
-        mouth = PACK_PCB_CLR + bay
-        bay_box = (pcb[0] - mouth, pcb[1] - mouth, pcb[2] + mouth, pcb[3] + mouth)
-        in_bay = [(hx, hy) for hx, hy in screw_holes if bay_box[0] - CB_R < hx < bay_box[2] + CB_R and bay_box[1] - CB_R < hy < bay_box[3] + CB_R]
-        if in_bay:
-            raise SystemExit(f"screw heads {in_bay} would stand in the pack board's bay")
-        bay_solid = (rr_prism_drafted(*bay_box, PACK_CORNER_R + mouth, z_face, z_face + bay, 45.0)
-                     + rr_prism(*bay_box, PACK_CORNER_R + mouth, z_face - 1, z_face))
-        shell -= bay_solid
-        # inside, the frame: the back stepped up toward the board across the bay's band, as far
-        # as the part under each spot allows
-        z_bay = z_face + bay                 # the back's outer face inside the bay
-        band = (-GAP - 1, bay_box[1] - FRAME_BAND, W + GAP + 1, bay_box[3] + FRAME_BAND)
-        tx0, tw_ = touch_tail()
-        # The TFT tail's lane too (2026-12-02): the tail comes up from the slot into J_TFT with
-        # PANEL_SOUTH more slack than the board was laid out for, and the frame over it, FRAME_CLR
-        # off the connector, left its bow nowhere to go (owner: the tails push the back out).
-        fx0, fw_ = tft_tail()
-        tft_y = b["fps"]["J_TFT"]["y"] - TFT_BODY_N
-        never = [sg.box(tx0, band[1] - 1, tx0 + tw_, band[3] + 1),      # the touch tail's lane
-                 sg.box(fx0 - FRAME_CLR, tft_y, fx0 + fw_ + FRAME_CLR, band[3] + 1),
-                 sg.Polygon(win_pts).buffer(-0.3)]                      # the window itself: the frame is its rim (it runs
-                                                                        # 0.3 mm into the window, whose cut then trims it clean)
-        if air_notch is not None:
-            never.append(sg.box(air_notch[0] - 1, air_notch[1] - BACK_CLEAR, air_notch[2], air_notch[3] + BACK_CLEAR))
-        prev, frame_note, under, z_below = None, [], set(), z_floor_in - 0.01
-        for t_ in FRAME_LEVELS:
-            z_t = z_bay + t_
-            if z_t < z_floor_in + 0.15:
-                continue
-            room = z_back - z_t
-            region = sg.box(*band)
-            for e in near:
-                if e[5] + FRAME_CLR > room + 1e-9:
-                    region = region.difference(sg.box(e[1] - FRAME_CLR, e[2] - FRAME_CLR, e[3] + FRAME_CLR, e[4] + FRAME_CLR))
-                elif sg.box(*e[1:5]).intersects(region):
-                    under.add(e[0])
-            for n_ in never:
-                region = region.difference(n_)
-            if prev is not None:
-                region = region.intersection(prev.buffer(-FRAME_TREAD, join_style=2))
-            region = region.buffer(-FRAME_MIN / 2, join_style=2).buffer(FRAME_MIN / 2, join_style=2)
-            if region.is_empty:
-                break
-            prev = region
-            for poly in getattr(region, "geoms", [region]):
-                face = Polygon(*[(x, -y) for x, y in poly.exterior.coords[:-1]], align=None)
-                for hole in poly.interiors:
-                    face -= Polygon(*[(x, -y) for x, y in hole.coords[:-1]], align=None)
-                # a slab on the level below; its south-facing sides cut back to 45 deg ramps (a square
-                # step's lower edge would hang free for a layer when the shell prints upright, leaning back)
-                h_ = z_t - z_below
-                shell += Pos(0, 0, z_below) * (extrude(face, amount=h_)
-                                               & extrude(face, amount=h_ * math.sqrt(2), dir=(0, 1, 1)))
-            z_below = z_t
-            frame_note.append(f"{t_} mm over {region.area:.0f} mm2")
-        if not frame_note:
-            raise SystemExit("the frame round the male's window found no room on the back's inside")
-        report.append(f"frame round the male's window, inside, wall to wall: the back {', '.join(frame_note)} "
-                      f"(measured from the bay's floor; {FLOOR_PACK - bay:.2f} where it is left as it was: the display tails' lanes, "
-                      f"the airgap notch, parts taller than {z_back - z_bay - FRAME_LEVELS[0] - FRAME_CLR:.2f} mm), "
-                      f"{FRAME_CLR} mm clear of the parts under it")
+    # inside, the frame: the back stepped up toward the board across the pack board's band, as far
+    # as the part under each spot allows
+    band = (-GAP - 1, pcb[1] - FRAME_BAND, W + GAP + 1, pcb[3] + FRAME_BAND)
+    tx0, tw_ = touch_tail()
+    # The TFT tail's lane too (2026-12-02): the tail comes up from the slot into J_TFT with
+    # PANEL_SOUTH more slack than the board was laid out for, and the frame over it, FRAME_CLR
+    # off the connector, left its bow nowhere to go (owner: the tails push the back out).
+    fx0, fw_ = tft_tail()
+    tft_y = b["fps"]["J_TFT"]["y"] - TFT_BODY_N
+    never = [sg.box(tx0, band[1] - 1, tx0 + tw_, band[3] + 1),      # the touch tail's lane
+             sg.box(fx0 - FRAME_CLR, tft_y, fx0 + fw_ + FRAME_CLR, band[3] + 1),
+             sg.Polygon(win_pts).buffer(-0.3)]                      # the window itself: the frame is its rim (it runs
+                                                                    # 0.3 mm into the window, whose cut then trims it clean)
+    if air_notch is not None:
+        never.append(sg.box(air_notch[0] - 1, air_notch[1] - BACK_CLEAR, air_notch[2], air_notch[3] + BACK_CLEAR))
+    prev, frame_note, under, z_below = None, [], set(), z_floor_in - 0.01
+    for t_ in FRAME_LEVELS:
+        z_t = z_face + t_
+        if z_t < z_floor_in + 0.15:
+            continue
+        room = z_back - z_t
+        region = sg.box(*band)
+        for e in near:
+            if e[5] + FRAME_CLR > room + 1e-9:
+                region = region.difference(sg.box(e[1] - FRAME_CLR, e[2] - FRAME_CLR, e[3] + FRAME_CLR, e[4] + FRAME_CLR))
+            elif sg.box(*e[1:5]).intersects(region):
+                under.add(e[0])
+        for n_ in never:
+            region = region.difference(n_)
+        if prev is not None:
+            region = region.intersection(prev.buffer(-FRAME_TREAD, join_style=2))
+        region = region.buffer(-FRAME_MIN / 2, join_style=2).buffer(FRAME_MIN / 2, join_style=2)
+        if region.is_empty:
+            break
+        prev = region
+        for poly in getattr(region, "geoms", [region]):
+            face = Polygon(*[(x, -y) for x, y in poly.exterior.coords[:-1]], align=None)
+            for hole in poly.interiors:
+                face -= Polygon(*[(x, -y) for x, y in hole.coords[:-1]], align=None)
+            # a slab on the level below; its south-facing sides cut back to 45 deg ramps (a square
+            # step's lower edge would hang free for a layer when the shell prints upright, leaning back)
+            h_ = z_t - z_below
+            shell += Pos(0, 0, z_below) * (extrude(face, amount=h_)
+                                           & extrude(face, amount=h_ * math.sqrt(2), dir=(0, 1, 1)))
+        z_below = z_t
+        frame_note.append(f"{t_} mm over {region.area:.0f} mm2")
+    if not frame_note:
+        raise SystemExit("the frame round the male's window found no room on the back's inside")
+    report.append(f"frame round the male's window, inside, wall to wall: the back {', '.join(frame_note)} "
+                  f"(measured from the channel's floor; {FLOOR_PACK:.2f} where it is left as it was: the display tails' lanes, "
+                  f"the airgap notch, parts taller than {z_back - z_face - FRAME_LEVELS[0] - FRAME_CLR:.2f} mm), "
+                  f"{FRAME_CLR} mm clear of the parts under it")
 
     # the same outline from true arcs (the hull of its three circles), so its wall is six smooth faces
     win_face = make_hull((Pos(ends[0], -ym) * Circle(rw)).edges() + (Pos(ends[1], -ym) * Circle(rw)).edges()
@@ -1558,10 +1548,9 @@ def main():
         raise SystemExit("the male's window: its arcs' outline differs from the checked one")
     win_cut = Pos(0, 0, z_floor_out - 0.7) * extrude(win_face, amount=z_back - (z_floor_out - 0.7))   # from below the back up through the frame
     shell -= win_cut
-    z_win = z_face + (bay if bay else 0.0)       # the back's outer face round the window: the bay's floor
     win_side = win_cut.faces()
-    shell = soften(shell, lambda e: level(e, z_win)
-                   and min(f.distance_to(e.position_at(0.5)) for f in win_side) < 2e-3, HOLE_R, "the male's window: its rim in the bay", report)
+    shell = soften(shell, lambda e: level(e, z_face)
+                   and min(f.distance_to(e.position_at(0.5)) for f in win_side) < 2e-3, HOLE_R, "the male's window: its rim in the channel", report)
     report.append(f"the male's window: its stadium under a 45 deg roof up to y {peak[1] - WIN_PEAK_R:.2f} "
                   f"(the tab's notch at {tab_win[1]:.2f}), {flat:.2f} mm of its ceiling flatter than 45 deg (the peak)")
 
@@ -1626,6 +1615,64 @@ def main():
     tray -= box(pcb[0], pcb[1] - PACK_PCB_CLR, pcb[2], pcb[3] + PACK_PCB_CLR, z_pcb_bot, z_face + 1)
     tray -= along_x(door_section(COVER_FIT), cav[0], cav[2] + 0.01)
     tray -= box(cav[2], pack_o[1] - 1, pack_o[2] + 1, pack_o[3] + 1, z_tray - 1, z_door_in + COVER_FIT)   # the head's place
+    # ── the latch: tongues north, a spring lever south (LATCH_*) ──
+    rise = math.tan(math.radians(LATCH_SLOPE))
+    grow_z = LATCH_CLR / math.cos(math.radians(LATCH_SLOPE))     # LATCH_CLR square to the sloped face
+    zf = z_face
+    def under_back(y0, sgn, reach, tip, lead, clr):
+        """A hook's section (model Y, Z) from a face at board y0 pointing sgn (south +1), or, with clr, its room in the back."""
+        pts = [(-1.0, zf + clr), (lead, zf + clr), (reach + clr, zf - tip[0] + clr), (reach + clr, zf - tip[1] - (clr and grow_z)),
+               (0.0, zf - tip[1] - (reach + clr) * rise - (clr and grow_z)), (-1.0, zf - tip[1] - (reach + clr) * rise - (clr and grow_z))]
+        return Polygon(*[(-(y0 + sgn * o), z_) for o, z_ in pts], align=None)
+    y_n, y_l = pack_o[1], pack_o[3] + LEVER_GAP + LEVER_T        # the tray's north face, the lever's outer face
+    lips = {}
+    for tx, tw2 in TONGUES:
+        t0, t1 = tx - tw2 / 2, tx + tw2 / 2
+        # the channel's ramp filled square to the tray there, then cut to the tongue's shape
+        shell += box(t0 - 1.5, cy0 - step - 0.01, t1 + 1.5, cy0, z_floor_out, zf + 0.01)
+        shell -= along_x(under_back(y_n, -1, TONGUE_REACH, TONGUE_TIP, 0.35, LATCH_CLR), t0 - 0.2, t1 + 0.2)
+        tray += along_x(under_back(y_n, -1, TONGUE_REACH, TONGUE_TIP, 0.35, 0.0), t0, t1) & box(t0, y_n - 2, t1, y_n + 0.5, zf - 3, zf)
+    lx0, lx1 = LEVER_X - LEVER_W / 2, LEVER_X + LEVER_W / 2
+    shell -= box(lx0 - 0.3, cy1 - 0.5, lx1 + 0.3, y_l + HOOK_CLR, z_floor_out - 1, zf + LATCH_CLR)
+    shell -= along_x(under_back(y_l, 1, HOOK_REACH, HOOK_TIP, 0.1, LATCH_CLR), lx0 - 0.3, lx1 + 0.3)
+    zr0 = z_tray + LEVER_ROOT[0]; zr1 = zr0 + LEVER_ROOT[1]
+    y_t = pack_o[3]
+    lever = along_x(Polygon((-(y_t - 0.5), zr0), (-(y_l - 0.6), zr0), (-y_l, zr0 + 0.6), (-y_l, zf), (-(y_l - LEVER_T), zf),
+                            (-(y_l - LEVER_T), zr1), (-y_t, zr1 + LEVER_GAP), (-(y_t - 0.5), zr1 + LEVER_GAP), align=None), lx0, lx1)
+    hook = along_x(under_back(y_l, 1, HOOK_REACH, HOOK_TIP, 0.1, 0.0), lx0, lx1) & box(lx0, y_l - 0.01, lx1, y_l + 2, zf - 3, zf)
+    lips["tongues"] = zf - TONGUE_TIP[1] - (TONGUE_REACH - PACK_SEAT_CLR + LATCH_CLR) * rise - grow_z - z_floor_out
+    lips["lever"] = zf - HOOK_TIP[1] - (HOOK_REACH - HOOK_CLR + LATCH_CLR) * rise - grow_z - z_floor_out
+    if min(lips.values()) < 0.45:
+        raise SystemExit(f"the back's lips over the latch are {lips} mm at their edges")
+    if FLOOR_PACK - LATCH_CLR < MIN_FLOOR:
+        raise SystemExit(f"the latch's pockets leave {FLOOR_PACK - LATCH_CLR:.2f} mm of back (under {MIN_FLOOR})")
+    held = (TONGUE_REACH - PACK_SEAT_CLR, HOOK_REACH - HOOK_CLR)
+    arm = zf - zr1                                   # the lever's free length
+    give = held[1]                                   # how far it bends to let go
+    strain = 1.5 * LEVER_T * LEVER_GAP / arm ** 2     # pressed all the way to the tray
+    if strain > LEVER_STRAIN or LEVER_GAP < give + 0.3:
+        raise SystemExit(f"the lever strains {100 * strain:.1f} % pressed home, or has too little travel ({LEVER_GAP} mm for {give:.2f})")
+    press = RESIN_E * LEVER_W * LEVER_T ** 3 * give / (4 * arm ** 3)
+    # The way on: hinged on the tongues, tray and male swing in without touching the back or the receptacle.
+    male_solid = rr_prism(*male, (male[3] - male[1]) / 2 - 0.01, z_pcb_top, z_body) + box(tab[0], tab[1], tab[2], male[1] + 0.5, z_pcb_top, z_tab)
+    hr = (CONN_DEV["len"] / 2, CONN_DEV["wid"] / 2)
+    receptacle = rr_prism(cx - hr[0], cy - hr[1], cx + hr[0], cy + hr[1], hr[1] - 0.01, z_back - CONN_DEV["face"], z_back)
+    swung = tray + lever + male_solid
+    for deg in (0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0):
+        hinge = Pos(0, -y_n, zf - LATCH_CLR) * Rot(deg, 0, 0) * Pos(0, y_n, -(zf - LATCH_CLR))
+        v_ = ((hinge * swung) & (shell + receptacle)).volume
+        if v_ > 0.02:
+            raise SystemExit(f"the pack, swung {deg} deg open on its tongues, meets the device ({v_:.3f} mm3)")
+    tray += lever + hook
+    # and the way off: pulled straight, tongues and hook both catch
+    for what, part in (("tongues", box(0, y_n - 2, W, y_n + 2, z_tray, zf + 1)), ("lever", box(0, y_l - LEVER_T, W, y_l + 2, z_tray, zf + 1))):
+        if ((Pos(0, 0, -0.35) * tray) & part & shell).volume < 0.2:
+            raise SystemExit(f"the latch's {what} do not catch when the pack is pulled 0.35 mm")
+    report.append(f"the pack's latch: {len(TONGUES)} tongues north ({held[0]:.2f} mm under the back) and a {LEVER_W:.0f} mm lever south "
+                  f"({held[1]:.2f} mm under it), {arm:.1f} mm long and {LEVER_T} thick: about {press:.0f} N to press it free "
+                  f"(at {RESIN_E:.0f} MPa), {100 * strain:.1f} % strain pressed home; the back's lips "
+                  f"{lips['tongues']:.2f} / {lips['lever']:.2f} mm at their edges, {FLOOR_PACK - LATCH_CLR:.1f} mm of back over the pockets; "
+                  f"it swings in on the tongues clear of the back and the receptacle, 0-8 deg")
     clash = (tray & shell).volume
     if clash > 0.01:
         raise SystemExit(f"the pack's tray runs {clash:.1f} mm3 into the back: it cannot reach its seat")
@@ -1643,24 +1690,25 @@ def main():
     wall_at_rail = PACK_RIM + PACK_LEDGE - COVER_EDGE - flank - COVER_FIT
     if min(lip, wall_at_rail) < PRINT_MIN_WALL - 1e-9:
         raise SystemExit(f"the cover's rail leaves {lip:.2f} mm of foot / {wall_at_rail:.2f} mm of wall, under {PRINT_MIN_WALL}")
-    # the camera's cone was laid from the lens's rim to the cells' lowest line; the cover stands below it
-    cone = 2 * math.degrees(math.atan((pack_n - lens[1] - LENS_R) / (z_lens - z_tray)))
+    # how wide a cone the pack leaves the camera, at the cells' lowest line and at the cover's face
+    cone = min(2 * math.degrees(math.atan((pack_n + r_ - lens[1] - LENS_R) / (z_lens - z_))) for r_, z_ in ((0.0, z_tray + PACK_FILLET), (PACK_FILLET, z_tray)))
+    if cone < CAM_CONE:
+        report.append(f"NOTE the pack leaves the camera a {cone:.1f} deg cone, under the {CAM_CONE:.0f} deg of its picture's long side")
     report.append(f"the pack's cover: a {COVER_T} mm door {COVER_CELL_CLR} mm under the cells, on 45 deg dovetail rails "
                   f"({flank:.1f} mm of hold each side, {COVER_FIT} mm clear) in the tray's long walls; slides in from the east, "
                   f"a {sh} x {sw:.0f} mm bump snaps {sh - COVER_FIT:.2f} mm behind the east wall, {gn} grip grooves {gd} mm deep in its outer face; the tray {COVER_T + COVER_CELL_CLR:.1f} mm "
-                  f"taller for it, its north edge now outside a {cone:.0f} deg cone from the lens's rim (laid out for {CAM_FOV:.0f})")
+                  f"taller for it, its north edge outside a {cone:.0f} deg cone from the lens's rim")
 
     report.append(f"the pack {pack_o[2] - pack_o[0]:.1f} x {pack_o[3] - pack_o[1]:.1f} x {z_face - z_tray:.2f} mm with its cover, "
-                  f"y {pack_o[1]:.1f}-{pack_o[3]:.1f} ({north_by} sets its north edge): "
+                  f"y {pack_o[1]:.1f}-{pack_o[3]:.1f} (placed by the receptacle): "
                   f"{z_top - z_tray:.2f} mm with the device")
-    where = f"in a {bay:.2f} mm bay in the back face, its walls at 45 deg" if bay else f"{out:.2f} mm off the back face"
-    report.append(f"the pack's board {pcb[2] - pcb[0]:.1f} x {pcb[3] - pcb[1]:.1f} x {PACK_PCB_T} mm, {where} "
-                  f"inside the tray's rim; cells at y {cell_ys[0]:.2f} and {cell_ys[1]:.2f} ({cell_pitch:.2f} apart, the arms {ARM_GAP:.1f} mm apart); "
+    report.append(f"the pack's board {pcb[2] - pcb[0]:.1f} x {pcb[3] - pcb[1]:.1f} x {PACK_PCB_T} mm, {out:.2f} mm below the tray's rim; "
+                  f"cells at y {cell_ys[0]:.2f} and {cell_ys[1]:.2f} ({cell_pitch:.2f} apart, the arms {ARM_GAP:.1f} mm apart); "
                   f"the male's joints {joint_gap:.2f} mm under the south cell's can")
-    report.append(f"contacts: {CONN_DEV['part']} on the device board at {cx:.2f}, {cy:.2f}; male "
-                  f"{CONN_PACK['part']} on the pack (tab north), its face on the steel {z_back - z_body:.2f} mm off the board, "
-                  f"its tab {z_back - z_tab:.2f} mm off it, pins at {PIN_MATED:.2f} mm, compressed "
-                  f"{CONN_PACK['free'] - PIN_MATED:.2f} of {CONN_PACK['free'] - CONN_PACK['pressed']:.2f} mm on the pads; "
+    report.append(f"contacts: receptacle {CONN_DEV['part']} on the device board at {cx:.2f}, {cy:.2f}; male "
+                  f"{CONN_PACK['part']} on the pack (tab north), {FACE_GAP} mm between their faces, "
+                  f"its tab {z_back - z_tab:.2f} mm off the board, pins at {PIN_MATED:.2f} mm (working {CONN_PACK['work']}), "
+                  f"at most {off:.2f} mm off the contacts' centres; "
                   "contacts " + ", ".join(f"{n_} {x:.2f}" for n_, x, _ in contacts) + " (x)")
 
     # ── bezel ──
@@ -1951,7 +1999,7 @@ def main():
         header, blob = board_model(BOARD, Path(tmp), T)
     header["bin"] = base64.b64encode(blob).decode()
     (WEB / "board.json").write_text(json.dumps(header, separators=(",", ":")), encoding="utf-8")
-    hw, hw_blob = pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, (cx, cy), z_pcb_bot, z_back, pcb, (male, tab, pins, steel_xy))
+    hw, hw_blob = pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, (cx, cy), z_pcb_bot, z_back, pcb, (male, tab, pins, [(cx + sg_ * CONN_PACK["magnet_pitch"] / 2, cy) for sg_ in (-1, 1)]))
     hw["bin"] = base64.b64encode(hw_blob).decode()
     (WEB / "pack.json").write_text(json.dumps(hw, separators=(",", ":")), encoding="utf-8")
 
@@ -1974,17 +2022,14 @@ def main():
         "pack": {"outline": r3(pack_o), "r": PACK_R, "board": r3(pcb), "boardT": PACK_PCB_T,
                  "cells": {"x": r3([cell_cx - CELL_L / 2, cell_cx + CELL_L / 2]), "y": r3(cell_ys),
                            "z": round(z_cell, 3), "d": CELL_D},
-                 "contacts": {"part": CONN_DEV["part"], "lcsc": CONN_DEV["lcsc"], "strip": r3(strip),
-                              "discD": CONN_DEV["disc_d"], "discH": CONN_DEV["disc_h"] or PAD_DRAW_H,
-                              "discs": [{"net": n_, "x": round(x, 3), "y": round(y, 3)} for n_, x, y in contacts],
-                              "steelD": CONN_DEV["steel_d"], "steelH": CONN_DEV["steel_h"],
-                              "steel": [{"x": round(x, 3), "y": round(y, 3)} for x, y in steel_xy]},
+                 "at": r3([pack_dx, cy - PACK_MALE_AT[1] - 19.367]),   # off where pack/pack.kicad_pcb draws it
+                 "receptacle": {"part": CONN_DEV["part"], "lcsc": CONN_DEV["lcsc"]},
                  "male": {"part": CONN_PACK["part"], "lcsc": CONN_PACK["lcsc"], "outline": r3(male), "tab": r3(tab),
                           "free": CONN_PACK["free"], "mated": round(PIN_MATED, 3), "pitch": CONN_PACK["pitch"],
                           "pins": [r3([x, y]) for _, x, y in pins]},
                  "clipSteel": [r3([x0, y + dy0, x1, y + dy1]) for i, y in enumerate(cell_ys) for x0, dy0, x1, dy1 in steel[i]],
                  "toMove": to_move,
-                 "z": {"face": z_face, "boardTop": z_pcb_top, "bottom": z_pack, "bay": round(bay, 3)}},
+                 "z": {"face": z_face, "boardTop": z_pcb_top, "bottom": z_pack}},
         "camera": cam,
         "depthDriver": driver,
         "parts": {"shell": "enclosure/shell.json", "bezel": "enclosure/bezel.json", "tray": "enclosure/tray.json",
@@ -2055,7 +2100,7 @@ def pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, pins_c, z_pcb_bot, z
     z_face_ = z_top_ + CONN_PACK["body_t"]
     add(("part", 0.09, 0.09, 0.1), rr_prism(*body, (body[3] - body[1]) / 2 - 0.01, z_top_, z_face_))
     add(("part", 0.09, 0.09, 0.1), box(tab[0], tab[1], tab[2], body[1] + 0.5, z_top_, z_top_ + CONN_PACK["tab_t"]))
-    for mx, my in mags:   # its own magnets, in its ends, flush with its face (over the steel)
+    for mx, my in mags:   # its own magnets, in its ends, flush with its face
         add(("part", 0.55, 0.56, 0.6), Pos(mx, -my, z_face_ + 0.01) * Cylinder(CONN_PACK["magnet_d"] / 2, 0.02))
     for _, px, py in pins:
         add(("pads", 0, 0, 0), Pos(px, -py, z_face_ + 0.15) * Cylinder(CONN_PACK["barrel_d"] / 2, 0.3))

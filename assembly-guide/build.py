@@ -52,8 +52,8 @@ import geometry as JIG  # noqa: E402  (plain numbers, no imports of its own)
 # footprints the page places things on: reference -> the pads that are its mounting tabs (the side a flex
 # connector opens on, as scripts/checkFpc.py reads it), or None
 REFS = {"J_TFT": ("41", "42"), "J_CTP": ("7", "8"), "J_CAM": ("MP",), "J1": None, "SW_AIR": None, "SW_JOY": None,
-        "U11": None, "U4": None, "J_PK1": None, "J_PK2": None, "J_PK3": None, "J_PK4": None,
-        "MH_PK1": None, "MH_PK2": None, "H1": None, "H2": None, "H4": None,
+        "U11": None, "U4": None, "J_PACK": None,
+        "H1": None, "H2": None, "H4": None,
         "TP_3V3": None, "TP_SWDIO": None, "TP_SWCLK": None, "TP_GND": None, "TP_NRST": None,
         "TP_RSWDIO": None, "TP_RSWCLK": None}
 MCU_PADS = ("TP_3V3", "TP_SWDIO", "TP_SWCLK", "TP_GND", "TP_NRST")

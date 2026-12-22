@@ -152,33 +152,24 @@ export const PowerBlock = () => (
     <trace from=".C_3V3 > .pin2" to="net.GND" width={W_PWR} />
 
     {/* ---------------- The pack: two AAA in series, on the back ---------------- */}
-    {/* The pack's contacts on the back, east of the MCU's south side (docs/pack.md). The
-        pack's Xinyangze magnetic male YZP0048-20048-04025-03 (C5126845) lands its four spring
-        pins (2.50 mm pitch) on four plain 2.235 mm ENIG pads (J_PK1-4: pads only, no part),
-        and its two magnets (15.41 mm apart, flush with its face) seat on two Wurth WA-SMSI
-        steel spacers (M2 x 1.0 mm, MH_PK1/2): its face rests on the steel, its pins pressed
-        0.30 of their 1.2 mm stroke (owner, 2026-11-19: accepted over re-routing this area for
-        the matching receptacle). Contacts east to west: the pack's plus, its mid-point, its
-        thermistor, its minus. Each cell may be NiMH (1.0-1.45 V) or an
+    {/* The pack's contacts on the back, south of the MCU (docs/pack.md): Xinyangze's SMT
+        magnetic receptacle YZ103915020T-04025-07 (C54799673), four gold contacts at 2.54 mm
+        recessed in its face and a samarium-cobalt magnet in each end. The pack's magnetic male
+        YZP0048-20048-04025-03 (C5126845) seats face to face on it, its spring pins at their
+        3.1 mm working height. The case's latch holds the pack; the magnets only seat it.
+        Contacts east to west: the pack's plus, its mid-point, its thermistor, its minus. Each
+        cell may be NiMH (1.0-1.45 V) or an
         alkaline or lithium (Li-FeS2) primary (0.9-1.8 V): the pack is 1.8-3.6 V; the boost
         runs from all of them, the charger only ever charges a pack whose two cells the MCU
         has qualified as NiMH. */}
-    {([["J_PK1", "BAT", W_PWR], ["J_PK2", "CELL_MID", undefined], ["J_PK3", "CHG_TS", undefined], ["J_PK4", "BAT_N", W_PWR]] as const).map(([j, net, w], i) => (
-      <group key={j}>
-        <chip name={j} footprint="pinrow1" pinLabels={{ pin1: "C" }}
-          schX={-20} schY={4 - i} schSectionName={S} />
-        <trace from={`.${j} > .C`} to={`net.${net}`} width={w} />
-      </group>
-    ))}
-    {(["MH_PK1", "MH_PK2"] as const).map((m, i) => (
-      <group key={m}>
-        <chip name={m} footprint="pinrow1"
-          manufacturerPartNumber="9774010243R" supplierPartNumbers={{ jlcpcb: ["C5360192"] }}
-          pinLabels={{ pin1: "S" }}
-          schX={-24} schY={4 - i} schSectionName={S} />
-        <trace from={`.${m} > .S`} to="net.GND" />
-      </group>
-    ))}
+    <chip name="J_PACK" footprint="pinrow4"
+      manufacturerPartNumber="YZ103915020T-04025-07" supplierPartNumbers={{ jlcpcb: ["C54799673"] }}
+      pinLabels={{ pin1: "P", pin2: "MID", pin3: "TS", pin4: "N" }}
+      schX={-20} schY={3} schSectionName={S} />
+    <trace from=".J_PACK > .P" to="net.BAT" width={W_PWR} />
+    <trace from=".J_PACK > .MID" to="net.CELL_MID" />
+    <trace from=".J_PACK > .TS" to="net.CHG_TS" />
+    <trace from=".J_PACK > .N" to="net.BAT_N" width={W_PWR} />
     {/* ESD on the pack contacts, bare on the back whenever the pack is off (pre-order
         audit, 2026-10-31): the thermistor contact runs straight to the charger's TS and an
         MCU ADC pin, the mid-point to a 1M divider, the minus to Q_REV's drain. The plus
