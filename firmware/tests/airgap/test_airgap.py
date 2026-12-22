@@ -304,7 +304,7 @@ def firmware_tx_digest(req, msg, data):
     return sign_tx_eip1559._finish_digest(msg, [], sha)
 
 
-async def _overview(title, where, rows, details):
+async def _overview(title, where, rows, addresses, details):
     PAGES.append(("ambire_call", title, rows, where))
 
 

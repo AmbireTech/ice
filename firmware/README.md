@@ -458,10 +458,11 @@ device shows those calls, one page each, over USB, Bluetooth and QR
 
 The first page is the overview: the account and one line per call. Each call's
 page starts with its amounts; the last page is held to sign. Nonces, gas and
-hashes are in the overview's menu ("Details"). The hash to compare with the
+hashes are in the overview's menu ("Details"). The account and the signing key
+are shortened, in full in that menu; any other address is always whole. The hash to compare with the
 app's is a page only when some call could not be read. Colour has a meaning:
 amounts are in the accent colour (large when they fit, in our own font,
-`assets/fonts/genAmountFont.py`), names are bold, addresses are plain, and
+`assets/fonts/genAmountFont.py`), names are bold, addresses are grey, and
 orange is for what can lose the account or cannot be read
 (`ambire_look` in `rust/src/ui/layout/util.rs`).
 

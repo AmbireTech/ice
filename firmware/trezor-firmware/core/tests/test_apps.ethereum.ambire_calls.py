@@ -118,7 +118,7 @@ class TestAmbireCalls(unittest.TestCase):
 
     def test_erc20(self):
         pages = self.review([(USDC, 0, transfer(BOB, 1_500_000), 0)])
-        self.assertEqual(pages, [("Send", None, [("Amount", "1.5 USDC", ambire_calls._AMOUNT), ("To", addr(BOB), None)])])
+        self.assertEqual(pages, [("Send", None, [("Amount", "1.5 USDC", ambire_calls._AMOUNT), ("To", addr(BOB), ambire_calls._HEX)])])
         pages = self.review([(USDC, 0, approve(LIFI, MAX), 0)])
         rows = self.rows(pages[0])
         self.assertEqual(rows["Spender"], "LI.FI")
@@ -419,7 +419,7 @@ class TestAmbireCalls(unittest.TestCase):
         r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=ACCOUNT)
         await_result(r.format(f, (ROUTER, 0, data, 0), ACCOUNT, None, "", 0))
         self.assertEqual(r.pages[0][2][0], ("To", "This Safe", ambire_calls._HEX))
-        self.assertEqual(r.pages[0][2][1], ("Packed", addr(BOB), None))
+        self.assertEqual(r.pages[0][2][1], ("Packed", addr(BOB), ambire_calls._HEX))
 
     def test_step_has_every_amount_sent(self):
         amount = lambda n, label, token: clear_signing.FieldDefinition(
@@ -528,7 +528,8 @@ class TestAmbireCalls(unittest.TestCase):
                 await_result(r.calls(rows, ACCOUNT, True))
                 await_result(r.show())
                 title, lines = shown[0]
-                self.assertEqual(lines[0], ("Safe", addr(ACCOUNT), None))
+                self.assertEqual(lines[0], ("Safe", ambire_calls._short(addr(ACCOUNT)), ambire_calls._HEX))
+                self.assertEqual(r.addresses, [("Safe", addr(ACCOUNT), None)])
                 self.assertEqual(lines[1][0], "Action" if n == 1 else f"{n} actions")
                 self.assertEqual(lines[1][2], ambire_calls._WARN)  # unlimited
                 self.assertEqual(len(lines), {1: 2, 3: 4, 11: 10}[n])
@@ -542,12 +543,12 @@ class TestAmbireCalls(unittest.TestCase):
         """An address stands behind a name only when the firmware knows it"""
         r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=ACCOUNT)
         self.assertEqual(len(r.who("To", ACCOUNT, BOB)), 1)
-        self.assertEqual(r.who("To", ROUTER, BOB), [("To", addr(ROUTER), None)])
+        self.assertEqual(r.who("To", ROUTER, BOB), [("To", addr(ROUTER), ambire_calls._HEX)])
         rows = r.who("To", BOB, BOB)
         self.assertEqual((rows[0][1], rows[1][1]), ("The same account", addr(BOB)))
         # nor is an account known when the signer's own is not
         r = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1))
-        self.assertEqual(r.who("To", ROUTER), [("To", addr(ROUTER), None)])
+        self.assertEqual(r.who("To", ROUTER), [("To", addr(ROUTER), ambire_calls._HEX)])
 
     def test_transaction(self):
         """execute() sent as a transaction: all is decoded before any page"""
@@ -716,7 +717,7 @@ class TestAmbireTypedData(unittest.TestCase):
         r = self.decode("SafeTx", self.SAFE, [w(1), ACCOUNT], self.safe_message())
         self.assertEqual([p[0] for p in r.review.pages], ["Safe transaction", "Send"])
         self.assertEqual(r.review.pages[0][1], "Ethereum, nonce 42")
-        self.assertEqual(r.review.pages[0][2][0], ("Safe", addr(ACCOUNT), None))
+        self.assertEqual(r.review.pages[0][2][0], ("Safe", ambire_calls._short(addr(ACCOUNT)), ambire_calls._HEX))
         # the hash is Safe's getTransactionHash, computed here the contract's way
         k = lambda b: keccak256(b).get_digest()
         self.assertEqual(
@@ -789,7 +790,7 @@ class TestAmbireTypedData(unittest.TestCase):
         )
         self.assertEqual(r.review.fee[0][1], "0.00025 ETH")
         r = self.user_op(calls, by_sender, paymaster=ROUTER + b"\x01")
-        self.assertEqual(r.review.fee[0], ("Network fee paid by", addr(ROUTER), None))
+        self.assertEqual(r.review.fee[0], ("Network fee paid by", addr(ROUTER), ambire_calls._HEX))
         # `calls` is for reading only; the account runs callData
         other = [(USDC, 0, transfer(ROUTER, 5)), calls[1]]
         for lie in (other, calls[:1], []):
