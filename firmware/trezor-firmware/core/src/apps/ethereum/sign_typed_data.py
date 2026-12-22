@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from trezor.messages import (
+        EthereumDefinitions,
         EthereumFieldType,
         EthereumSignTypedData,
         EthereumTypedDataSignature,
@@ -50,7 +51,10 @@ async def sign_typed_data(
     await require_confirm_address(address_bytes)
 
     data_hash = await _generate_typed_data_hash(
-        msg.primary_type, msg.metamask_v4_compat, msg.show_message_hash
+        msg.primary_type,
+        msg.metamask_v4_compat,
+        msg.show_message_hash,
+        msg.definitions,
     )
 
     progress_obj = progress(title=TR.progress__signing_transaction)
@@ -70,6 +74,7 @@ async def _generate_typed_data_hash(
     primary_type: str,
     metamask_v4_compat: bool = True,
     show_message_hash: AnyBytes | None = None,
+    definitions: EthereumDefinitions | None = None,
 ) -> bytes:
     """
     Generate typed data hash according to EIP-712 specification
@@ -93,6 +98,14 @@ async def _generate_typed_data_hash(
         metamask_v4_compat,
     )
     await typed_data_envelope.collect_types(lambda p: progress_obj.report(int(p * 700)))
+
+    # Safe and Ambire account transactions are shown as the calls they make
+    from . import ambire_calls
+
+    review = await ambire_calls.typed_data(typed_data_envelope, definitions)
+    if review is not None:
+        progress_obj.stop()
+        return await review.confirm(show_message_hash)
 
     domain_separator = await typed_data_envelope.hash_struct(
         "EIP712Domain",

@@ -144,7 +144,7 @@ async def confirm_tx_data(
 ) -> None:
     """Clear-sign the transaction or confirm calldata chunks."""
 
-    from . import clear_signing, staking, yielding
+    from . import ambire_calls, clear_signing, staking, yielding
     from .helpers import format_ethereum_amount
     from .layout import require_confirm_payment_request, require_confirm_tx
 
@@ -177,7 +177,12 @@ async def confirm_tx_data(
         clear_signed = False
     else:
         try:
-            clear_signed = await clear_signing.try_confirm(
+            clear_signed = (
+                payment_request_verifier is None
+                and await ambire_calls.try_confirm(
+                    initial_data, address_bytes, sender_bytes, msg, defs, maximum_fee
+                )
+            ) or await clear_signing.try_confirm(
                 initial_data,
                 address_bytes,
                 msg,

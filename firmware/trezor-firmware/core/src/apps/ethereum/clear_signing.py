@@ -511,6 +511,9 @@ class DateFormatter(FieldFormatter):
             # a sliced word, e.g. `goodUntil.[-4:]`: big-endian seconds
             value = int.from_bytes(value, "big")
         if isinstance(value, int):
+            if value >= 1 << 37:
+                # the C calendar wraps its 16-bit year: a false date
+                return "After year 6000", None, None
             return format_timestamp(value), None, None
         raise InvalidFormatDefinition
 
@@ -1171,6 +1174,12 @@ async def find_display_format(
         if display_format.matches_call(func_sig, msg.chain_id, contract_address):
             return display_format
 
+    from .ambire_formats import find
+
+    display_format = find(func_sig, msg.chain_id, contract_address)
+    if display_format is not None:
+        return display_format
+
     if not nested and msg.definitions and msg.definitions.encoded_display_format:
         display_format = DisplayFormat.from_encoded(
             msg.definitions.encoded_display_format
@@ -1395,6 +1404,13 @@ async def try_confirm(
             fee_items,
             payment_request_verifier,
         )
+    elif any(isinstance(f.formatter, CalldataFormatter) for f in display_format.field_definitions):
+        # its nested calls are reviewed one by one
+        from .ambire_calls import confirm_nested
+
+        await confirm_nested(
+            data, display_format, contract_address, msg, defs, maximum_fee
+        )
     else:
         # generic UI for any function that has a `DisplayFormat`
         await _handle_generic_ui(
@@ -1582,13 +1598,17 @@ async def _handle_generic_ui(
     _, fields = await display_format.parse_calldata(calldata, msg, defs)
 
     properties_to_confirm = []
-    value_shown_as_field = False
+    # By the field's path, not its text: "Minimum to receive" can read the same
+    value_shown_as_field = any(
+        f.path == ContainerPath.Value and f.formatter is AmountFormatter
+        for f in display_format.field_definitions
+    )
 
     for (label, formatted, is_mono), actual_token, actual_token_address in fields:
         if isinstance(formatted, AboveThreshold):
             formatted = formatted.message
-        if amount is not None and formatted == amount:
-            value_shown_as_field = True
+            if actual_token is not None and actual_token is not tokens.UNKNOWN_TOKEN:
+                formatted = f"{formatted} {actual_token.symbol}"
         properties_to_confirm.append((label, formatted, is_mono))
         if actual_token is tokens.UNKNOWN_TOKEN:
             assert actual_token_address is not None

@@ -78,4 +78,10 @@ class Definitions:
         if address in self._tokens:
             return self._tokens[address]
 
+        from .ambire_formats import token as ambire_token
+
+        token = ambire_token(self.network.chain_id, address)
+        if token is not None:
+            return token
+
         return UNKNOWN_TOKEN

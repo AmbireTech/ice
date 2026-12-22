@@ -78,13 +78,67 @@ function personal(name, message, index) {
   })
 }
 
-function typed(name, data, index) {
+// `pages`: the titles of the pages that show an account's transaction
+function typed(name, data, index, pages = []) {
   const json = Buffer.from(JSON.stringify(data), 'utf8')
   const chainId = typeof data.domain?.chainId === 'number' ? data.domain.chainId : undefined
   return request(name, json, DataType.typedData, index, chainId, {
     digest: TypedDataUtils.eip712Hash(data, SignTypedDataVersion.V4).toString('hex'),
+    pages,
   })
 }
+
+// Safe's and Ambire's account transactions; every address but the public
+// contracts' is made up
+const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+const MULTISEND_CALL_ONLY = '0x9641d764fc13c8B624c04430C7356C1C7C8102e2'
+const SAFE_TYPES = {
+  EIP712Domain: [{ name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' }],
+  SafeTx: [
+    { name: 'to', type: 'address' }, { name: 'value', type: 'uint256' }, { name: 'data', type: 'bytes' },
+    { name: 'operation', type: 'uint8' }, { name: 'safeTxGas', type: 'uint256' }, { name: 'baseGas', type: 'uint256' },
+    { name: 'gasPrice', type: 'uint256' }, { name: 'gasToken', type: 'address' }, { name: 'refundReceiver', type: 'address' },
+    { name: 'nonce', type: 'uint256' },
+  ],
+}
+const NOBODY = '0x' + '00'.repeat(20)
+const safeTx = (to, value, data, operation) => ({
+  types: SAFE_TYPES,
+  primaryType: 'SafeTx',
+  domain: { chainId: 1, verifyingContract: '0x' + '78'.repeat(20) },
+  message: { to, value, data, operation, safeTxGas: '0', baseGas: '0', gasPrice: '0', gasToken: NOBODY, refundReceiver: NOBODY, nonce: '42' },
+})
+const erc20 = new ethers.Interface(['function transfer(address,uint256)', 'function approve(address,uint256)', 'function multiSend(bytes)'])
+const send = erc20.encodeFunctionData('transfer', ['0x' + '9a'.repeat(20), 1500000])
+const batchCalls = [[USDC, 0n, send], ['0x' + '9a'.repeat(20), 10n ** 18n, '0x'], ['0x' + '5c'.repeat(20), 0n, '0xdeadbeef']]
+const multiSend = erc20.encodeFunctionData('multiSend', [
+  ethers.concat(batchCalls.map(([t, v, d]) => ethers.solidityPacked(['uint8', 'address', 'uint256', 'uint256', 'bytes'], [0, t, v, ethers.dataLength(d), d]))),
+])
+const ambireAccount = '0x' + '56'.repeat(20)
+const userOp = (calls) => ({
+  types: {
+    EIP712Domain: [
+      { name: 'name', type: 'string' }, { name: 'version', type: 'string' }, { name: 'chainId', type: 'uint256' },
+      { name: 'verifyingContract', type: 'address' }, { name: 'salt', type: 'bytes32' },
+    ],
+    Transaction: [{ name: 'to', type: 'address' }, { name: 'value', type: 'uint256' }, { name: 'data', type: 'bytes' }],
+    Ambire4337AccountOp: [
+      { name: 'account', type: 'address' }, { name: 'chainId', type: 'uint256' }, { name: 'nonce', type: 'uint256' },
+      { name: 'initCode', type: 'bytes' }, { name: 'accountGasLimits', type: 'bytes32' }, { name: 'preVerificationGas', type: 'uint256' },
+      { name: 'gasFees', type: 'bytes32' }, { name: 'paymasterAndData', type: 'bytes' }, { name: 'callData', type: 'bytes' },
+      { name: 'calls', type: 'Transaction[]' }, { name: 'hash', type: 'bytes32' },
+    ],
+  },
+  primaryType: 'Ambire4337AccountOp',
+  domain: { name: 'Ambire', version: '1', chainId: 1, verifyingContract: ambireAccount, salt: '0x' + '00'.repeat(32) },
+  message: {
+    account: ambireAccount, chainId: '1', nonce: '3', initCode: '0x', accountGasLimits: '0x' + ('186a0'.padStart(32, '0')).repeat(2),
+    preVerificationGas: '50000', gasFees: '0x' + '00'.repeat(15) + '01' + '00'.repeat(15) + '02', paymasterAndData: '0x',
+    callData: new ethers.Interface(['function executeBySender((address,uint256,bytes)[])']).encodeFunctionData('executeBySender', [batchCalls]),
+    calls: calls.map(([to, value, data]) => ({ to, value: value.toString(), data })),
+    hash: '0x' + '0f'.repeat(32),
+  },
+})
 
 const to = '0x' + 'ab'.repeat(20)
 const requests = [
@@ -106,9 +160,9 @@ const requests = [
       AmbireOperation: [{ name: 'account', type: 'address' }, { name: 'hash', type: 'bytes32' }],
     },
     primaryType: 'AmbireOperation',
-    domain: { name: 'Ambire', version: '1', chainId: 1, verifyingContract: '0x' + '34'.repeat(20), salt: '0x' + '00'.repeat(32) },
+    domain: { name: 'Ambire', version: '1', chainId: 1, verifyingContract: '0x' + '56'.repeat(20), salt: '0x' + '00'.repeat(32) },
     message: { account: '0x' + '56'.repeat(20), hash: '0x' + randBytes(32).toString('hex') },
-  }, 0),
+  }, 0, ['Blind signing']),
   typed('safe-tx', {
     types: {
       EIP712Domain: [{ name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' }],
@@ -125,7 +179,13 @@ const requests = [
       to: '0x' + '9a'.repeat(20), value: '1000000000000000000', data: '0x' + randBytes(68).toString('hex'), operation: '0',
       safeTxGas: '0', baseGas: '0', gasPrice: '0', gasToken: '0x' + '00'.repeat(20), refundReceiver: '0x' + '00'.repeat(20), nonce: '42',
     },
-  }, 1),
+  }, 1, ['Safe transaction', 'Unknown call']),
+  typed('safe-send', safeTx(USDC, '0', send, '0'), 1, ['Safe transaction', 'Send']),
+  typed('safe-batch', safeTx(MULTISEND_CALL_ONLY, '0', multiSend, '1'), 1, ['Safe transaction', 'Send', 'Send', 'Unknown call']),
+  typed('safe-delegate', safeTx(USDC, '0', send, '1'), 1, ['Safe transaction', 'Delegate call']),
+  typed('ambire-user-op', userOp(batchCalls), 1, ['Account transaction', 'Send', 'Send', 'Unknown call', 'Network fee']),
+  // calls that are not what callData runs: refused
+  typed('ambire-user-op-lie', userOp(batchCalls.slice(1)), 1),
   typed('mail-arrays', {
     types: {
       EIP712Domain: [{ name: 'name', type: 'string' }, { name: 'version', type: 'string' }, { name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' }],

@@ -35,6 +35,7 @@ def _module(name, **attrs):
 
 
 _module("micropython", const=lambda x: x)
+_module("utime")
 
 
 class HashWriter:
@@ -76,6 +77,7 @@ utils = _module(
     "trezor.utils",
     USE_THP=True,
     BITCOIN_ONLY=False,
+    INTERNAL_MODEL="T3T2",
     HashWriter=HashWriter,
     empty_bytearray=lambda n: bytearray(),
 )
@@ -148,11 +150,20 @@ async def _no(*a, **k):
     return False
 
 
-sys.modules["trezor.ui.layouts"].confirm_properties = _no
-sys.modules["trezor.ui.layouts"].show_warning = _no
+PAGES = []  # what the account transaction review showed
+
+
+async def _page(*a, **k):
+    PAGES.append(a)
+
+
+for f in ("confirm_properties", "confirm_blob", "confirm_value", "show_danger", "show_warning"):
+    setattr(sys.modules["trezor.ui.layouts"], f, _page)
+_module("trezor.ui.layouts.properties", AboveThreshold=type("AboveThreshold", (), {"__init__": lambda self, message: setattr(self, "message", message)}))
 _module("apps")
+_module("apps.common")
+_module("apps.common.definitions", decode_definition=None)
 _module("apps.ethereum")
-_module("apps.ethereum.networks", UNKNOWN_NETWORK=None)
 _module(
     "apps.ethereum.keychain",
     PATTERNS_ADDRESS=(),
@@ -181,7 +192,16 @@ class _SourceFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         "trezor.enums.FailureType": "trezor/enums/FailureType.py",
         "trezor.enums.ButtonRequestType": "trezor/enums/ButtonRequestType.py",
         "trezor.wire.errors": "trezor/wire/errors.py",
+        "trezor.strings": "trezor/strings.py",
+        "apps.ethereum.ambire_calls": "apps/ethereum/ambire_calls.py",
+        "apps.ethereum.ambire_formats": "apps/ethereum/ambire_formats.py",
+        "apps.ethereum.clear_signing": "apps/ethereum/clear_signing.py",
+        "apps.ethereum.clear_signing_definitions": "apps/ethereum/clear_signing_definitions.py",
+        "apps.ethereum.definitions": "apps/ethereum/definitions.py",
         "apps.ethereum.helpers": "apps/ethereum/helpers.py",
+        "apps.ethereum.networks": "apps/ethereum/networks.py",
+        "apps.ethereum.sc_constants": "apps/ethereum/sc_constants.py",
+        "apps.ethereum.tokens": "apps/ethereum/tokens.py",
         "apps.ethereum.sign_tx": "apps/ethereum/sign_tx.py",
         "apps.ethereum.sign_tx_eip1559": "apps/ethereum/sign_tx_eip1559.py",
         "apps.ethereum.sign_message": "apps/ethereum/sign_message.py",
@@ -319,9 +339,19 @@ def test_requests(v):
             # (MetaMask v4 hashes an empty domain): the device refuses it
             # rather than sign something whose shown domain binds nothing
             expect_data_error(lambda: firmware_typed_digest(req.sign_data), f"{name}: refused")
+        elif name == "ambire-user-op-lie":
+            try:
+                firmware_typed_digest(req.sign_data)
+                check(False, f"{name}: accepted")
+            except errors.ProcessError:
+                check(True, name)
         else:
+            PAGES.clear()
             digest = firmware_typed_digest(req.sign_data)
             check(digest.hex() == r["digest"], f"{name}: firmware typed-data digest ({digest.hex()})")
+            # Shown as calls, not field by field (whose pages are stubs above)
+            titles = [p[1] for p in PAGES if p[0] == "ambire_call"]
+            check(titles == r.get("pages", []), f"{name}: pages {titles}")
 
 
 def _reencode_request(fields, order=None):
@@ -426,7 +456,7 @@ def test_fuzz(v):
 
         try:
             go()
-        except DataError:
+        except (DataError, errors.ProcessError):
             pass
         except Exception as e:
             # Trezor's own flow may refuse what passed our checks with its own

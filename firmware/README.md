@@ -214,6 +214,7 @@ Against the upstream base:
 | `rust/.../component/ambire_skin.rs` (new), `theme/mod.rs`, `component/{header,footer,frame,button,vertical_menu,progress}.rs`, `keyboard/pin.rs`, `ambire_{airgap,camera,game}.rs` | `[ambire_branding]`: Trezor's screens in the home screen's look, layout and behaviour unchanged: glass bars with a violet edge behind the title and the action, glass keys and menu rows, volt for what is active, 5 px side margins; the palette is `ambire_palette` in the theme. The page behind stays black: Trezor's animations cover things with black bars |
 | `rust/src/ui/display/accent.rs` (new), `ui/shape/{bar,circle,text,toif}.rs`, `storage/mod.rs`, `theme/mod.rs`, `ambire_{home,night,skin}.rs`, `homescreen.rs`, `tap_to_confirm.rs` | `[ambire_branding]`: the accent colour, a setting (Settings, Accent colour; storage key 0x71): Ambire's Volt, Purple and Blue, then Orange, Pink, Mint, Cyan and Ice. The second accent is computed from the first (light ones get violet, dark ones Volt, 75° apart and dimmed to a 3:1 contrast); the compiler refuses a palette that misses its contrasts. The theme's greens stay the default palette and the shapes swap them when drawn. Red is not offered: it means danger. Add new accents at the end only, the storage keeps the number |
 | `rust/.../component/ambire_ignite.rs`, `res/ambire_ignite.bin` (new), `hold_to_confirm.rs` | `[ambire_branding]`: press and hold is Ambire's faceted flame catching light from its foot up, seven rays coming on round it, in place of Trezor's circles; the timing and touches are Trezor's |
+| `src/apps/ethereum/ambire_{calls,formats}.py` (new), `clear_signing.py`, `definitions.py`, `sign_tx.py`, `sign_typed_data.py`, `upymod/qstrdefsport.h` | account transactions shown as the calls they make (below, "Account transactions"); "Unlimited" names its token |
 | `boards/ambire_emu.toml` (new), `sec/secret/unix/secret.c`, `io/{joystick,airgap}/unix/`, `io/camera/build.rs` | the emulator with our screens, for `tests/screens/run.sh`; the joystick and the switch are the files `/tmp/ambire_joystick` and `/tmp/ambire_airgap` there |
 | `rust/src/storage/mod.rs`, `rust/.../component/keyboard/pin.rs` | the PIN pad's scramble can be switched off in Settings (on by default, and again after a wipe): the digits then sit in a phone's order, 1-9 and 0. Stored as public device key 0x70 (ours start there, clear of upstream's), so the pad reads it while locked; it can be changed only with the device unlocked |
 | `rust/.../component/homescreen.rs` | the lock screen's borders round its rings, left and right, from the screen's width (they used the height, cropping the rings on 240x320) |
@@ -438,6 +439,43 @@ shuffled, with lost and repeated parts, from mixed parts only), malformed and
 inconsistent streams, the digests the device would sign (computed by Trezor's
 own Ethereum code on the parsed requests, compared with ethers' and
 MetaMask's), and the device's own QR codes read back by the app's decoders.
+
+## Account transactions
+
+A Safe's or an Ambire account's transaction wraps the calls it makes. The
+device shows those calls, one page each, over USB, Bluetooth and QR
+(`apps/ethereum/ambire_calls.py`), instead of raw fields and hex:
+
+| Signed | Shown as calls |
+|---|---|
+| Safe `SafeTx` (EIP-712), `execTransaction` | yes, with batches (Safe's own MultiSend contracts), the gas refund, owner and module changes |
+| Ambire `execute`, `executeBySender` | yes |
+| Ambire `Ambire4337AccountOp` (EIP-712) | yes; `calls` must be what `callData` runs |
+| Ambire `AmbireOperation` (EIP-712), `approveHash` | no: only a hash is signed, and the device says so |
+| any other ERC-7730 format with `calldata` fields | yes, up to four levels |
+
+It runs on Trezor's ERC-7730 engine. Typed data and QR requests cannot fetch
+signed formats from the host, so the common ones are built in, as text tables in
+`ambire_formats.py`: Aave v2/v3, LI.FI, 1inch, Permit2, WALLET staking, Safe and Ambire.
+A new line there needs its function in `test_apps.ethereum.ambire_calls.py`,
+which checks the selector and the types.
+
+The rules, each with a test:
+
+- Everything is decoded before the first page. What cannot be decoded is an
+  "Unknown call" with its contract, value and full data; a batch is shown whole
+  or not at all.
+- Typed data of an account's exact type that the account would not accept, or
+  with more than 300 calls, is refused.
+- A delegate call is a warning and is never decoded, except to Safe's MultiSend.
+- A message's hash is computed from the same values that are shown, each fetched
+  once, and only for the contracts' exact types.
+- An account's own functions (owners, modules, keys) are decoded only when it
+  calls itself, behind a warning.
+- Any contract can have an account's functions: at an address that is not the
+  signer's own, the page says to check it.
+
+Flash: this takes 16 kB, and v4's firmware is then about 1 kB below its limit.
 
 ## QR camera test
 

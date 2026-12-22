@@ -123,6 +123,49 @@ screen("warning", lambda: ui.show_warning(title="Warning", button="Continue", va
 screen("danger", lambda: ui.show_danger(title="Unknown token", description="This token is not in the known list. Check its contract address.", value=ADDR), MENU)
 screen("success", lambda: ui.show_success(title="Success", button="Continue", description="Transaction signed"))
 screen("mismatch", lambda: ui.show_mismatch(title="Address mismatch?"))
+# ---- account transactions (apps/ethereum/ambire_calls.py): the real pages of
+# a made-up Safe batch, an owner change with a refund, a delegate call and an
+# Ambire batch
+def account_transactions():
+    from apps.ethereum import ambire_calls
+    from apps.ethereum.definitions import Definitions
+
+    word = lambda v: v.to_bytes(32, "big") if isinstance(v, int) else bytes(32 - len(v)) + v
+    me, bob, some = b"\x11" * 20, b"\x5a" * 20, b"\xc3" * 20
+    usdc = bytes.fromhex("a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48")
+    aave = bytes.fromhex("87870bca3f3fd6335c3f4ce8392d69350b4fa4e2")
+    none = bytes(20)
+    approve = b"\x09\x5e\xa7\xb3" + word(aave) + b"\xff" * 32
+    supply = b"\x61\x7b\xa0\x37" + word(usdc) + word(2500 * 10**6) + word(me) + word(0)
+    send = b"\xa9\x05\x9c\xbb" + word(bob) + word(1500000)
+    owner = b"\x0d\x58\x2f\x13" + word(bob) + word(2)
+    batch = [(usdc, 0, approve, 0), (aave, 0, supply, 0), (bob, 10**17, b"", 0), (some, 0, b"\xde\xad\xbe\xef" + b"\x07" * 64, 0)]
+
+    def pages(rows, tail=None):
+        review = ambire_calls.Review(1, Definitions.from_encoded(None, None, 1), me=me)
+        review.props("Safe transaction", None, [("Safe", review.address(me), None), review.network(), ("Nonce", "42", None)])
+        try:
+            coro = review.calls(rows, me, True)
+            coro.send(None)
+        except StopIteration:
+            pass
+        if tail:
+            review.refund(tail, me)
+        return review.pages
+
+    everything = pages(batch) + pages([(me, 0, owner, 0)], [0, 0, b"", 0, 0, 60000, 10**9, none, none])[1:] + pages([(some, 0, send, 1)])[1:]
+    for n, page in enumerate(everything):
+        name = "account tx %d" % n
+        if len(page) == 3:
+            screen(name, lambda: ui.confirm_properties(title=page[0], subtitle=page[1], items=page[2], hold=False), (120, 300))
+        elif isinstance(page[1], str):
+            screen(name, lambda: ui.show_danger(title="Warning", description=page[0], value=page[1], verb_cancel="Cancel"))
+        else:
+            screen(name, lambda: ui.confirm_value_intro(title=page[0], value=page[1], subtitle=None, verb=None, verb_cancel=None, hold=False, chunkify=False))
+
+
+account_transactions()
+
 # (the brightness slider is left out: it needs an unlocked storage)
 screen("thp code", lambda: ui.show_thp_pairing_code(title="One more step", description="Enter this code on your computer.", code="042 917"))
 screen("firmware update", lambda: ui.confirm_firmware_update(description="Update to 2.9.1?", fingerprint="d1b959b2a4d5ae1cd83a42a83b2841ca0ff4c3e50972f5820792f700393e8e86"), MENU)
