@@ -41,6 +41,8 @@ const BRIGHTNESS: u16 = FLAG_PUBLIC | APP_DEVICE | 0x0019;
 // Ambire: keys from 0x70 up, clear of upstream's. Public: the PIN pad reads it
 // while the device is locked; it can be written only when unlocked.
 const AMBIRE_PIN_PAD_IN_ORDER: u16 = FLAG_PUBLIC | APP_DEVICE | 0x0070;
+// Public: the lock screen has the colours too
+const AMBIRE_ACCENT: u16 = FLAG_PUBLIC | APP_DEVICE | 0x0071;
 
 pub fn get_avatar_len() -> StorageResult<usize> {
     storage::get_length(HOMESCREEN)
@@ -75,4 +77,17 @@ pub fn get_pin_scramble() -> bool {
 
 pub fn set_pin_scramble(scramble: bool) -> StorageResult<()> {
     storage::set(AMBIRE_PIN_PAD_IN_ORDER, &[!scramble as u8])
+}
+
+/// Ambire: the accent colour's number in display/accent.rs, 0 when never set
+pub fn get_accent() -> usize {
+    let mut dest: [u8; 1] = [0; 1];
+    match storage::get(AMBIRE_ACCENT, &mut dest) {
+        Ok(_) => dest[0].into(),
+        Err(_) => 0, // never set, as for the PIN pad above
+    }
+}
+
+pub fn set_accent(accent: usize) -> StorageResult<()> {
+    storage::set(AMBIRE_ACCENT, &[accent as u8])
 }

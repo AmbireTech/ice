@@ -33,6 +33,8 @@ impl Bar {
     }
 
     pub fn with_fg(self, fg_color: Color) -> Self {
+        #[cfg(feature = "ambire_branding")]
+        let fg_color = crate::ui::display::accent::paint(fg_color);
         Self {
             fg_color: Some(fg_color),
             ..self
@@ -40,6 +42,8 @@ impl Bar {
     }
 
     pub fn with_bg(self, bg_color: Color) -> Self {
+        #[cfg(feature = "ambire_branding")]
+        let bg_color = crate::ui::display::accent::paint(bg_color);
         Self {
             bg_color: Some(bg_color),
             ..self

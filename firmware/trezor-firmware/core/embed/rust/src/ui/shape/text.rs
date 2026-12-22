@@ -38,6 +38,8 @@ impl<'a> Text<'a> {
     }
 
     pub fn with_fg(self, color: Color) -> Self {
+        #[cfg(feature = "ambire_branding")]
+        let color = crate::ui::display::accent::paint(color);
         Self { color, ..self }
     }
 

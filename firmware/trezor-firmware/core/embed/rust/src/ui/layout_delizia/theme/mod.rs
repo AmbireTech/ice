@@ -46,9 +46,12 @@ pub const ORANGE_DIMMED: Color = Color::rgb(0x9E, 0x57, 0x42);
 #[cfg(not(feature = "ambire_branding"))]
 pub const ORANGE_LIGHT: Color = Color::rgb(0xFF, 0x8D, 0x6A); // cancel button
 
-// Ambire boards: the same roles in the home screen's colours (ambire_skin.rs)
+// Ambire boards: the same roles in the home screen's colours (ambire_skin.rs);
+// the greens are the default accent, swapped for the chosen one when drawn
+// (display/accent.rs)
 #[cfg(feature = "ambire_branding")]
 mod ambire_palette {
+    use crate::ui::display::accent::{color, VOLT};
     use crate::ui::display::Color;
 
     pub const GREY_EXTRA_DARK: Color = Color::rgb(0x1a, 0x1c, 0x28);
@@ -56,10 +59,10 @@ mod ambire_palette {
     pub const GREY: Color = Color::rgb(0x92, 0x9c, 0xba);
     pub const GREY_LIGHT: Color = Color::rgb(0xcc, 0xd2, 0xe4);
     pub const GREY_EXTRA_LIGHT: Color = Color::rgb(0xee, 0xf1, 0xfa);
-    pub const GREEN_DARK: Color = Color::rgb(0x22, 0x2a, 0x00);
-    pub const GREEN: Color = Color::rgb(0x7c, 0x94, 0x00);
-    pub const GREEN_LIGHT: Color = Color::rgb(0xb2, 0xd4, 0x00);
-    pub const GREEN_LIME: Color = Color::rgb(0xd7, 0xff, 0x00);
+    pub const GREEN_DARK: Color = color(VOLT.dark);
+    pub const GREEN: Color = color(VOLT.mid);
+    pub const GREEN_LIGHT: Color = color(VOLT.light);
+    pub const GREEN_LIME: Color = color(VOLT.main);
     pub const ORANGE_DARK: Color = Color::rgb(0x30, 0x0c, 0x12);
     pub const ORANGE_DIMMED: Color = Color::rgb(0xa8, 0x38, 0x40);
     pub const ORANGE_LIGHT: Color = Color::rgb(0xff, 0x6c, 0x68);

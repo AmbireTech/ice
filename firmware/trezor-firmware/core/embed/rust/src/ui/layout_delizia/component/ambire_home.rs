@@ -16,17 +16,17 @@ use without_alloc::alloc::LocalAllocLeakExt;
 
 #[cfg(feature = "ambire_game")]
 use super::ambire_game::Game;
-pub use super::ambire_night::paint_wallpaper;
 use super::ambire_skin;
-use super::ambire_night::{self as night, Face, Icon, Rgb, AMBER, HEAT, INK, SKY, VOLT};
+use super::ambire_night::{self as night, Face, Icon, AMBER, HEAT, INK, SKY};
 use crate::storage;
 use crate::strutil::TString;
 use crate::trezorhal::joystick;
 use crate::ui::component::{Event, EventCtx, Timer};
+use crate::ui::display::accent::{self, Rgb, ACCENTS};
 use crate::ui::event::TouchEvent;
 use crate::ui::geometry::{Offset, Point, Rect};
 use crate::ui::notification::{Notification, NotificationLevel};
-use crate::ui::shape::{Canvas, DrawingCache, Renderer, Shape, ShapeClone};
+use crate::ui::shape::{Canvas, DrawingCache, Rgb565Canvas, Renderer, Shape, ShapeClone};
 
 /// What the home screen hands back to the firmware
 pub enum HomeAction {
@@ -146,6 +146,8 @@ enum Screen {
     Grid,
     Games,
     Settings,
+    /// The choice of accent, shown on the whole screen as the cursor moves
+    Accent,
     Snake,
     #[cfg(feature = "ambire_game")]
     Maze,
@@ -206,10 +208,11 @@ const GAMES_LIST: [ListItem; 3] = [
     ListItem { name: "Snake", sub: "Eat and grow" },
     ListItem { name: "Back", sub: "To the home screen" },
 ];
-const SETTINGS_LIST: [ListItem; 3] = [
+const SETTINGS_LIST: [ListItem; 4] = [
     ListItem { name: "Lock", sub: "Lock the device" },
     // its second line is the setting's state: `Home::item_sub`
     ListItem { name: "Scramble", sub: "" },
+    ListItem { name: "Accent colour", sub: "" },
     ListItem { name: "Back", sub: "To the home screen" },
 ];
 
@@ -387,7 +390,19 @@ fn tile_rect(at: Point) -> Rect {
 
 /// The settings' rows
 fn row_rect(i: usize) -> Rect {
-    Rect::from_top_left_and_size(Point::new(12, 32 + i as i16 * 60), Offset::new(216, 52))
+    Rect::from_top_left_and_size(Point::new(12, 30 + i as i16 * 46), Offset::new(216, 42))
+}
+
+/// The accents' keys, Ambire's own colours first
+fn accent_rect(i: usize) -> Rect {
+    let at = Point::new(7 + (i % 4) as i16 * 58, 30 + (i / 4) as i16 * 92);
+    Rect::from_top_left_and_size(at, Offset::new(52, 84))
+}
+
+/// Paints the wallpaper in the saved accent, for a new home screen
+pub fn paint_wallpaper(canvas: &mut Rgb565Canvas) {
+    accent::set(storage::get_accent());
+    night::paint_wallpaper(canvas);
 }
 
 fn paint_soft_key(cv: &mut dyn Canvas, s: &str) {
@@ -409,6 +424,8 @@ pub struct Home {
     lockable: bool,
     /// The setting: the PIN pad's digits are shuffled
     pin_scramble: bool,
+    /// The wallpaper still has the accent before
+    recoloured: bool,
     screen: Screen,
     sel: usize,
     list_sel: usize,
@@ -442,6 +459,7 @@ impl Home {
             locked,
             lockable,
             pin_scramble: storage::get_pin_scramble(),
+            recoloured: false,
             screen: Screen::Grid,
             sel: 1,
             list_sel: 0,
@@ -475,6 +493,19 @@ impl Home {
         return self.screen == Screen::Maze;
         #[cfg(not(feature = "ambire_game"))]
         return false;
+    }
+
+    /// Repaints the wallpaper if the accent changed since
+    pub fn refresh_wallpaper(&mut self, canvas: &mut Rgb565Canvas) {
+        if core::mem::take(&mut self.recoloured) {
+            night::paint_wallpaper(canvas);
+        }
+    }
+
+    fn use_accent(&mut self, ctx: &mut EventCtx, i: usize) {
+        self.recoloured |= i != accent::index();
+        accent::set(i);
+        ctx.request_paint();
     }
 
     fn show(&mut self, ctx: &mut EventCtx, page: Page) {
@@ -631,6 +662,17 @@ impl Home {
                 ctx.request_paint();
                 None
             }
+            Screen::Accent => {
+                let i = self.list_sel;
+                self.list_sel = match key {
+                    Key::Left => i / 4 * 4 + (i + 3) % 4,
+                    Key::Right => i / 4 * 4 + (i + 1) % 4,
+                    Key::Up | Key::Down => (i + 4) % ACCENTS.len(),
+                    Key::Select => return self.select_item(ctx),
+                };
+                self.use_accent(ctx, self.list_sel);
+                None
+            }
             Screen::Snake => {
                 let stopped = self.snake.paused || self.snake.over;
                 let s = &mut self.snake;
@@ -705,6 +747,18 @@ impl Home {
                 }
                 Err(_) => self.show(ctx, Page::NotSaved),
             },
+            (Screen::Settings, 2) => {
+                self.go(ctx, Screen::Accent);
+                self.list_sel = accent::index();
+            }
+            (Screen::Accent, i) => {
+                self.go(ctx, Screen::Settings);
+                self.list_sel = 2;
+                if storage::set_accent(i).is_err() {
+                    self.use_accent(ctx, storage::get_accent());
+                    self.show(ctx, Page::NotSaved);
+                }
+            }
             (Screen::Games, _) => {
                 self.go(ctx, Screen::Grid);
                 self.sel = 3;
@@ -751,6 +805,19 @@ impl Home {
                 }
                 None
             }
+            Screen::Accent => {
+                // a first tap shows it, a second one (or the soft key) takes it
+                if p.y >= night::BAR_BOTTOM - 12 {
+                    return self.select_item(ctx);
+                }
+                let i = (0..ACCENTS.len()).find(|&i| accent_rect(i).contains(p))?;
+                if i == self.list_sel {
+                    return self.select_item(ctx);
+                }
+                self.list_sel = i;
+                self.use_accent(ctx, i);
+                None
+            }
             Screen::Snake => {
                 // the top-left corner leaves, anything else pauses
                 if p.x < 80 && p.y < night::BAR_TOP {
@@ -789,6 +856,7 @@ impl Home {
             Screen::Grid => self.paint_grid(cv),
             Screen::Games => self.paint_games(cv),
             Screen::Settings => self.paint_settings(cv),
+            Screen::Accent => self.paint_accents(cv),
             Screen::Snake => self.paint_snake(cv),
         }
     }
@@ -837,7 +905,7 @@ impl Home {
                 let c = match n.level {
                     NotificationLevel::Alert => HEAT,
                     NotificationLevel::Warning => AMBER,
-                    _ => VOLT,
+                    _ => accent::now().text,
                 };
                 n.text.map(|s| put(s, c));
             }
@@ -881,10 +949,10 @@ impl Home {
         let (sub, sub_c) = match (tile, link) {
             (_, Some(false)) if self.airgapped => ("Off: air-gapped", HEAT),
             (_, Some(false)) => ("Off: connected", HEAT),
-            (Tile::Wallet, _) => ("Live: USB", VOLT),
-            (_, Some(true)) => ("Live", VOLT),
-            (Tile::Switch, _) if self.airgapped => ("Air-gapped", VOLT),
-            (Tile::Switch, _) => ("Connected", VOLT),
+            (Tile::Wallet, _) => ("Live: USB", accent::now().text),
+            (_, Some(true)) => ("Live", accent::now().text),
+            (Tile::Switch, _) if self.airgapped => ("Air-gapped", accent::now().text),
+            (Tile::Switch, _) => ("Connected", accent::now().text),
             (Tile::Games, _) => ("Maze, Snake", SKY),
             _ => ("Device", SKY),
         };
@@ -898,16 +966,32 @@ impl Home {
         for (i, item) in SETTINGS_LIST.iter().enumerate() {
             let r = row_rect(i);
             night::tile(cv, r.x0, r.y0, r.width(), r.height(), i == self.list_sel);
-            night::text(cv, Face::Name, item.name, r.x0 + 18, r.y0 + 33, INK);
+            night::text(cv, Face::Name, item.name, r.x0 + 18, r.y0 + 28, INK);
         }
         let item = &SETTINGS_LIST[self.list_sel];
         let (sub, soft) = match (self.list_sel, self.pin_scramble) {
             (1, true) => ("PIN pad shuffled: on", "Turn off"),
             (1, false) => ("PIN pad shuffled: off", "Turn on"),
+            (2, _) => (accent::now().name, "Change"),
             _ => (item.sub, "Select"),
         };
         paint_name(cv, item.name, sub, SKY);
         paint_soft_key(cv, soft);
+    }
+
+    fn paint_accents(&self, cv: &mut dyn Canvas) {
+        self.paint_status(cv, Some("Accent colour"));
+        for (i, a) in ACCENTS.iter().enumerate() {
+            let r = accent_rect(i);
+            night::tile(cv, r.x0, r.y0, r.width(), r.height(), i == self.list_sel);
+            // the accent, and under it the one that goes with it
+            let x = r.center().x;
+            night::orb(cv, x, r.y0 + 34, 17.0, accent::tint(a.main, 0.25), accent::shade(a.main, 0.9));
+            night::orb(cv, x, r.y0 + 66, 6.5, accent::tint(a.second, 0.25), a.second);
+        }
+        let a = accent::now();
+        paint_name(cv, a.name, if a.ambire { "Ambire colour" } else { "Extra colour" }, a.text);
+        paint_soft_key(cv, "Use this colour");
     }
 
     fn paint_games(&self, cv: &mut dyn Canvas) {
@@ -927,7 +1011,7 @@ impl Home {
         let score = number(self.snake.score, &mut buf);
         night::text(cv, Face::Text, "x  Snake", 8, 17, INK);
         let x = 232 - night::text_width(Face::Text, score);
-        night::text(cv, Face::Text, score, x, 17, VOLT);
+        night::text(cv, Face::Text, score, x, 17, accent::now().text);
         self.snake.paint(cv);
         paint_soft_key(cv, if self.snake.over {
             "Press: again   Left: quit"
@@ -942,7 +1026,7 @@ impl Home {
             let (title, c) = if self.snake.over { ("Game over", HEAT) } else { ("Paused", INK) };
             night::text_lit(cv, Face::Name, title, 120, 142, c);
             night::text_lit(cv, Face::Text, "Score", 120, 170, SKY);
-            night::text_lit(cv, Face::Name, score, 120, 196, VOLT);
+            night::text_lit(cv, Face::Name, score, 120, 196, accent::now().text);
         }
     }
 }

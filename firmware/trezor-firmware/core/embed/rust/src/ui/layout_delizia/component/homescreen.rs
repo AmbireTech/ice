@@ -727,7 +727,9 @@ impl Component for Homescreen {
         #[cfg(feature = "ambire_joystick")]
         if true {
             use super::ambire_home::HomeAction;
-            return match self.home.event(ctx, event)? {
+            let action = self.home.event(ctx, event);
+            self.home.refresh_wallpaper(self.bg_image.canvas());
+            return match action? {
                 #[cfg(feature = "ble")]
                 HomeAction::Bluetooth => Some(HomescreenMsg::Bluetooth),
                 #[cfg(feature = "ambire_camera")]

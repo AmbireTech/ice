@@ -5,8 +5,10 @@
 //! res/ambire_night.bin, baked from the design by firmware/branding/home/bake.py. Coordinates are the panel's 240 x 320.
 
 use super::super::fonts;
+use super::ambire_skin::sqrt;
 use crate::io::BinaryData;
 use crate::trezorhal::uzlib::{ZlibInflate, UZLIB_WINDOW_SIZE};
+use crate::ui::display::accent::{self, shade, tint, Rgb};
 use crate::ui::display::{Color, Font};
 use crate::ui::geometry::{Offset, Point, Rect};
 use crate::ui::shape::{BitmapView, Canvas, Rgb565Canvas};
@@ -14,21 +16,15 @@ use crate::ui::shape::{BitmapView, Canvas, Rgb565Canvas};
 const W: i16 = 240;
 const H: i16 = 320;
 
-pub type Rgb = (u8, u8, u8);
-
 pub const INK: Rgb = (0xdc, 0xe2, 0xf2);
-pub const VOLT: Rgb = (0xd7, 0xff, 0x00);
 pub const HEAT: Rgb = (0xfe, 0x46, 0x48);
 pub const AMBER: Rgb = (0xff, 0xd3, 0x4d);
 /// The quiet sub-line
 pub const SKY: Rgb = (0x9f, 0xb6, 0xff);
-const VIOLET: Rgb = (175, 80, 255);
 const WHITE: Rgb = (255, 255, 255);
 const BLACK: Rgb = (0, 0, 0);
 
-fn color(c: Rgb) -> Color {
-    Color::rgb(c.0, c.1, c.2)
-}
+use accent::color;
 
 fn rect(x: i16, y: i16, w: i16, h: i16) -> Rect {
     Rect::from_top_left_and_size(Point::new(x, y), Offset::new(w, h))
@@ -54,22 +50,8 @@ fn dither(x: i16, y: i16) -> f32 {
     (BAYER[(y & 3) as usize][(x & 3) as usize] as f32 + 0.5) / 16.0
 }
 
-/// Square root to about 0.1 %, plenty for a pixel's distance (core has none)
-fn sqrt(v: f32) -> f32 {
-    if v <= 0.0 {
-        return 0.0;
-    }
-    let r = f32::from_bits((v.to_bits() >> 1) + 0x1fbb_4f2e);
-    0.5 * (r + v / r)
-}
-
 fn mix(a: f32, b: f32, k: f32) -> f32 {
     a + (b - a) * k
-}
-
-fn mix_rgb(a: Rgb, b: Rgb, k: f32) -> Rgb {
-    let m = |a: u8, b: u8| mix(a as f32, b as f32, k) as u8;
-    (m(a.0, b.0), m(a.1, b.1), m(a.2, b.2))
 }
 
 /// How much of the pixel (px, py) a rounded box covers, 0..1
@@ -120,10 +102,23 @@ impl Layers {
 // ---------------------------------------------------------------- wallpaper
 
 /// Seven rays round a light: centre, colour, reach
-const BURSTS: [(f32, f32, [f32; 3], f32); 2] = [
-    (180.0, 110.0, [120.0, 40.0, 255.0], 230.0),
-    (30.0, 250.0, [56.0, 113.0, 255.0], 150.0),
-];
+type Burst = (f32, f32, [f32; 3], f32);
+
+/// The two lights behind the glass: the second accent's, or Ambire's purple
+/// when that accent is the light one (it would turn the dark olive), and blue
+fn bursts() -> [Burst; 2] {
+    let a = accent::now();
+    let c = if a.dark_partner { accent::mix(a.deep, a.second, 0.3) } else { (120, 40, 255) };
+    [
+        (180.0, 110.0, rgb_f(c), 230.0),
+        (30.0, 250.0, [56.0, 113.0, 255.0], 150.0),
+    ]
+}
+
+fn rgb_f(c: Rgb) -> [f32; 3] {
+    [c.0 as f32, c.1 as f32, c.2 as f32]
+}
+
 /// Each ray's direction (cos, sin of k 2pi/7) and the slope of its left side
 const RAYS: [(f32, f32, f32); 7] = [
     (0.62349, 0.78183, 20.0),
@@ -135,14 +130,14 @@ const RAYS: [(f32, f32, f32); 7] = [
     (1.0, 0.0, 17.21),
 ];
 
-fn wall(x: f32, y: f32) -> [f32; 3] {
+fn wall(bursts: &[Burst; 2], x: f32, y: f32) -> [f32; 3] {
     const TOP: [f32; 3] = [34.0, 36.0, 44.0];
     const MID: [f32; 3] = [24.0, 26.0, 31.0];
     const END: [f32; 3] = [11.0, 12.0, 16.0];
     let f = y / H as f32;
     let (a, b, k) = if f < 0.6 { (TOP, MID, f / 0.6) } else { (MID, END, (f - 0.6) / 0.4) };
     let mut c = [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
-    for (cx, cy, light, reach) in BURSTS {
+    for (cx, cy, light, reach) in *bursts {
         let (dx, dy) = (x - cx, y - cy);
         let mut over = |a: f32| {
             for (c, l) in c.iter_mut().zip(light) {
@@ -168,11 +163,11 @@ fn wall(x: f32, y: f32) -> [f32; 3] {
     c
 }
 
-/// The status and soft key bars: black glass, a violet edge towards the grid
+/// The status and soft key bars: black glass, a coloured edge towards the grid
 pub const BAR_TOP: i16 = 22;
 pub const BAR_BOTTOM: i16 = 292;
 
-fn glass_bar(c: &mut [f32; 3], x: i16, y: i16) {
+fn glass_bar(edge: [f32; 3], c: &mut [f32; 3], x: i16, y: i16) {
     let top = y < BAR_TOP;
     let (row, h) = if top { (y, BAR_TOP) } else { (y - BAR_BOTTOM, H - BAR_BOTTOM) };
     let mut over = |l: [f32; 3], a: f32| {
@@ -182,7 +177,7 @@ fn glass_bar(c: &mut [f32; 3], x: i16, y: i16) {
     };
     const LIGHT: [f32; 3] = [255.0; 3];
     if row == if top { h - 1 } else { 0 } {
-        over([175.0, 80.0, 255.0], 0.95);
+        over(edge, 0.95);
         return;
     }
     let f = (row as f32 + 0.5) / h as f32;
@@ -203,7 +198,7 @@ fn glass_bar(c: &mut [f32; 3], x: i16, y: i16) {
 }
 
 /// Paints the wallpaper and the two bars into the home screen's image buffer,
-/// once. The light is computed for every 2 x 2 pixels, the dither for each.
+/// and again when the accent changes. The light is computed for every 2 x 2 pixels, the dither for each.
 pub fn paint_wallpaper(canvas: &mut Rgb565Canvas) {
     let put = |canvas: &mut Rgb565Canvas, x: i16, y: i16, c: &[f32; 3]| {
         let d = dither(x, y);
@@ -211,13 +206,15 @@ pub fn paint_wallpaper(canvas: &mut Rgb565Canvas) {
         let c = Color::rgb(ch(c[0], 8.0), ch(c[1], 4.0), ch(c[2], 8.0));
         canvas.draw_pixel(Point::new(x, y), c);
     };
+    let lights = bursts();
+    let edge = rgb_f(accent::now().second);
     for by in (0..H).step_by(2) {
         for bx in (0..W).step_by(2) {
-            let base = wall(bx as f32 + 1.0, by as f32 + 1.0);
+            let base = wall(&lights, bx as f32 + 1.0, by as f32 + 1.0);
             for (x, y) in [(bx, by), (bx + 1, by), (bx, by + 1), (bx + 1, by + 1)] {
                 let mut c = base;
                 if y < BAR_TOP || y >= BAR_BOTTOM {
-                    glass_bar(&mut c, x, y);
+                    glass_bar(edge, &mut c, x, y);
                 }
                 put(canvas, x, y, &c);
             }
@@ -227,7 +224,7 @@ pub fn paint_wallpaper(canvas: &mut Rgb565Canvas) {
 
 // ---------------------------------------------------------------- glass
 
-/// A tile, or a row of the settings: quiet glass, or lit volt from below when
+/// A tile, or a row of the settings: quiet glass, or lit from below when
 /// the cursor is on it
 pub fn tile(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, on: bool) {
     let (fx, fy, fw, fh) = (x as f32, y as f32, w as f32, h as f32);
@@ -249,6 +246,7 @@ pub fn tile(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, on: bool) {
         }
         return;
     }
+    let volt = accent::now().main;
     for py in y - 1..y + h + 1 {
         let f = ((py - y) as f32 + 0.5) / fh;
         // the glass's own light, down the tile
@@ -272,7 +270,7 @@ pub fn tile(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, on: bool) {
             if box_ > 0.0 {
                 let gx = ((px - x) as f32 + 0.5 - fw / 2.0) * 72.0 / fw;
                 l.add(WHITE, body);
-                l.add(VOLT, 0.9 * (1.0 - sqrt(gx * gx + gy * gy) / 57.6));
+                l.add(volt, 0.9 * (1.0 - sqrt(gx * gx + gy * gy) / 57.6));
                 l.add(WHITE, sheen);
                 l.add(WHITE, 0.8 * (box_ - inn));
                 l.put(cv, px, py, box_);
@@ -282,9 +280,10 @@ pub fn tile(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, on: bool) {
     }
 }
 
-/// The volt pill under a live link
+/// The pill under a live link
 pub fn live_mark(cv: &mut dyn Canvas, cx: i16, y: i16) {
-    pill(cv, cx - 11, y, 22, 6, (0xf4, 0xff, 0xb0), (0x9a, 0xb8, 0x00), (50, 60, 0), 0.6);
+    let c = accent::now().main;
+    pill(cv, cx - 11, y, 22, 6, tint(c, 0.68), shade(c, 0.72), shade(c, 0.23), 0.6);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -292,7 +291,7 @@ fn pill(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, c0: Rgb, c1: Rgb, e
     let (fx, fy, fw, fh) = (x as f32, y as f32, w as f32, h as f32);
     for py in y..y + h {
         let f = ((py - y) as f32 + 0.5) / fh;
-        let c = mix_rgb(c0, c1, f);
+        let c = accent::mix(c0, c1, f);
         for px in x..x + w {
             let out = cover(px, py, fx, fy, fw, fh, fh / 2.0);
             let inn = cover(px, py, fx + 1.0, fy + 1.0, fw - 2.0, fh - 2.0, fh / 2.0 - 1.0);
@@ -302,14 +301,15 @@ fn pill(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, c0: Rgb, c1: Rgb, e
     }
 }
 
-/// The side switch, its purple knob on the left or the right
+/// The side switch, its knob on the left or the right
 pub fn switch(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16, right: bool) {
+    let a = accent::now();
     pill(cv, x, y, w, h, (0x12, 0x16, 0x24), (0x4a, 0x54, 0x70), WHITE, 0.5);
     let cx = if right { x + w - h / 2 } else { x + h / 2 };
-    orb(cv, cx, y + h / 2, h as f32 / 2.0 - 2.5, (0xd6, 0xb6, 0xff), (0x60, 0x00, 0xff));
+    orb(cv, cx, y + h / 2, h as f32 / 2.0 - 2.5, tint(a.second, 0.55), a.deep);
 }
 
-/// Three volt chevrons centred on (cx, cy): which way to slide
+/// Three chevrons centred on (cx, cy): which way to slide
 pub fn chevrons(cv: &mut dyn Canvas, cx: i16, cy: i16, right: bool) {
     for n in 0..3 {
         // the one that leads is the brightest
@@ -318,7 +318,7 @@ pub fn chevrons(cv: &mut dyn Canvas, cx: i16, cy: i16, right: bool) {
         for i in -6..=6i16 {
             let tip = 6 - i.abs();
             let px = if right { x + tip } else { x - tip };
-            fill(cv, px, cy + i, 4, 1, VOLT, alpha);
+            fill(cv, px, cy + i, 4, 1, accent::now().main, alpha);
         }
     }
 }
@@ -337,7 +337,7 @@ pub fn orb(cv: &mut dyn Canvas, cx: i16, cy: i16, r: f32, c0: Rgb, c1: Rgb) {
             let ly = dy + r * 0.2;
             let k = sqrt(dx * dx + ly * ly) / r;
             let mut l = Layers::new();
-            l.add(mix_rgb(c0, c1, k.min(1.0)), 1.0);
+            l.add(accent::mix(c0, c1, k.min(1.0)), 1.0);
             // light from the top, a glint in the middle of it
             let gloss = (dx * dx) / (r * r * 0.44) + (dy + r * 0.46) * (dy + r * 0.46) / (r * r * 0.18);
             if gloss < 1.0 {
@@ -349,20 +349,21 @@ pub fn orb(cv: &mut dyn Canvas, cx: i16, cy: i16, r: f32, c0: Rgb, c1: Rgb) {
     }
 }
 
-/// Dark glass with a violet frame, for the snake's field
+/// Dark glass with a coloured frame, for the snake's field
 pub fn field(cv: &mut dyn Canvas, x: i16, y: i16, w: i16, h: i16) {
     fill(cv, x, y, w, h, (8, 8, 14), 190);
     for r in [(x - 1, y - 1, w + 2, 1), (x - 1, y + h, w + 2, 1), (x - 1, y, 1, h), (x + w, y, 1, h)] {
-        fill(cv, r.0, r.1, r.2, r.3, VIOLET, 200);
+        fill(cv, r.0, r.1, r.2, r.3, accent::now().second, 200);
     }
 }
 
 /// A bead of the snake, 7 x 7
 pub fn bead(cv: &mut dyn Canvas, x: i16, y: i16, head: bool) {
+    let volt = accent::now().main;
     let (hi, body, lo) = if head {
-        (WHITE, (0xf2, 0xff, 0xa8), VOLT)
+        (WHITE, tint(volt, 0.66), volt)
     } else {
-        ((0xf0, 0xff, 0x90), VOLT, (0x9a, 0xb8, 0x00))
+        (tint(volt, 0.57), volt, shade(volt, 0.72))
     };
     fill(cv, x + 1, y, 5, 1, hi, 255);
     fill(cv, x, y + 1, 7, 1, hi, 255);

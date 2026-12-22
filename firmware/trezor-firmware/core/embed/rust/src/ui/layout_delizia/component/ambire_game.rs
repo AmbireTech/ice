@@ -411,7 +411,7 @@ impl Game {
 
         // crosshair
         let c = Point::new(WIDTH / 2, half);
-        let cross = Color::rgb(GREEN.0, GREEN.1, GREEN.2);
+        let cross = theme::GREY_EXTRA_LIGHT;
         shape::Bar::new(Rect::new(c - Offset::new(6, 0), c + Offset::new(7, 1)))
             .with_bg(cross)
             .render(target);

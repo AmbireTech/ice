@@ -193,6 +193,9 @@ impl Component for TapToConfirm {
         const CIRCLE_THICKNESS: i16 = 2;
 
         let t = self.anim.eval();
+        let mask_color = self.mask_color;
+        #[cfg(feature = "ambire_branding")]
+        let mask_color = crate::ui::display::accent::paint(mask_color);
 
         let center = self.area.center();
 
@@ -219,7 +222,7 @@ impl Component for TapToConfirm {
             .with_thickness(CIRCLE_RADIUS - CIRCLE_THICKNESS - INNER_CIRCLE_RADIUS)
             .render(target);
         shape::Circle::new(center, self.anim.get_circle_scale(t))
-            .with_fg(self.anim.get_circle_color(t, self.mask_color))
+            .with_fg(self.anim.get_circle_color(t, mask_color))
             .with_alpha(self.anim.get_circle_opacity(t))
             .render(target);
         shape::Circle::new(center, self.anim.get_black_mask_scale(t))

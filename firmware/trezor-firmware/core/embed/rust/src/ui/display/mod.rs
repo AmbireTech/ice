@@ -1,3 +1,5 @@
+#[cfg(feature = "ambire_branding")]
+pub mod accent;
 pub mod color;
 pub mod font;
 pub mod image;
