@@ -184,10 +184,10 @@ impl Page {
     fn lines(self, airgapped: bool) -> [&'static str; 3] {
         match self {
             Page::Connect => ["Open the Ambire app", "and connect by USB", "or Bluetooth."],
-            Page::LinkOff(Tile::Air) => ["Slide the switch on", "the left side to sign", "with QR codes."],
-            Page::LinkOff(_) => ["Slide the switch on", "the left side to use", "USB and Bluetooth."],
-            Page::Switch if airgapped => ["USB and Bluetooth", "are cut off. Only QR", "codes go in and out."],
-            Page::Switch => ["USB and Bluetooth", "are on. Slide the switch", "to cut them off."],
+            Page::LinkOff(Tile::Air) => ["Slide the switch", "down to sign with", "QR codes."],
+            Page::LinkOff(_) => ["Slide the switch", "up to use USB", "and Bluetooth."],
+            Page::Switch if airgapped => ["Only QR codes go in", "and out. Slide it up", "for USB and Bluetooth."],
+            Page::Switch => ["USB and Bluetooth", "are on. Slide it down", "to cut them off."],
             Page::NoPin => ["Set a PIN first.", "Without one, the", "device cannot lock."],
             Page::NotSaved => ["The setting could", "not be saved.", "Please try again."],
             #[cfg(not(feature = "ambire_game"))]

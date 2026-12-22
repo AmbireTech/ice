@@ -558,9 +558,9 @@ purple (all transparent tints) and clear.
 
 ## Bring-up checks that need parts in hand
 
-1. **Airgap switch direction**: confirm with a meter which lever position joins
-   the common pin to pin 1 (3.3 V = AIRGAP). If it is the opposite of the silk,
-   swap the AIR/ONLINE ends in `src/blocks/Radio.tsx`.
+1. **Airgap switch direction**: settled (owner, 2026-12-22): down, toward the
+   joystick, is air-gapped; up, toward the top of the device, is USB and
+   Bluetooth. The firmware's pages say so (`ambire_home.rs`).
 2. **Camera connector contact face**: vendors number the 24-pin DVP flex from
    either end (Ai-Thinker vs Espressif, pin N ↔ 25 − N), but that is numbering
    only; the signal order along the flex is the same. This board follows
