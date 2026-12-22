@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambire Ice viewer</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; --bg: #0c0d11; --surface: #14151b; --line: rgba(220,226,242,.14); --fg: #eef1fa; --muted: #9ca2ba; --purple: #6000ff; --violet: #af50ff; --warn: #ffb74a; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-columns: 1fr 300px; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; }
+#stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+#stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+#behind { position: absolute; z-index: 1; top: 12px; left: 12px; right: 12px; padding: 10px 14px; border: 1px solid var(--warn); border-radius: 10px; background: #2a1f0c; color: var(--warn); }
+[hidden] { display: none !important; }
+aside { overflow-y: auto; padding: 18px; background: var(--surface); border-left: 1px solid var(--line); display: grid; gap: 20px; align-content: start; }
+h1 { font-size: 17px; margin: 0; }
+#dims { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 11px; min-height: 34px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button[aria-pressed="true"] { background: var(--purple); border-color: var(--purple); }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+label.part { display: flex; align-items: center; gap: 9px; min-height: 28px; cursor: pointer; }
+input { accent-color: var(--violet); }
+input[type="range"] { width: 100%; margin: 10px 0 0; }
+#cutAt { color: var(--muted); font-variant-numeric: tabular-nums; }
+#flip { flex: none; }
+#cutRow { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 8px; }
+@media (max-width: 760px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 55dvh 1fr; }
+  aside { border-left: 0; border-top: 1px solid var(--line); }
+}
+</style>
+<main id="stage" aria-label="3D model of the device. Drag to turn, scroll to zoom, right-drag to move.">
+  <p id="behind" role="status" hidden></p>
+  <p id="msg">Loading the 3D model…</p>
+</main>
+<aside>
+  <header><h1>Ambire Ice</h1><p id="dims"></p></header>
+  <fieldset><legend>View</legend><div class="row" id="views"></div></fieldset>
+  <fieldset><legend>Parts</legend><div id="parts"></div></fieldset>
+  <fieldset><legend>Take apart</legend><input type="range" id="apart" min="0" max="1" step="0.01" value="0" aria-label="Take apart"></fieldset>
+  <fieldset><legend>Cross-section</legend>
+    <div class="row" id="cuts"></div>
+    <div id="cutBox" hidden>
+      <input type="range" id="cut" step="0.1" aria-label="Where the cut is">
+      <div id="cutRow"><span id="cutAt"></span><button type="button" id="flip">Other side</button></div>
+    </div>
+  </fieldset>
+  <fieldset><legend>Case</legend><div class="row" id="finish" style="margin-bottom:6px"></div><div class="row" id="tints"></div></fieldset>
+  <fieldset><legend>Back print</legend><div class="row" id="prints"></div></fieldset>
+</aside>
+<script>
+if (location.protocol === "file:") document.getElementById("msg").textContent = "Open this with scripts/viewer.sh: a browser does not load the model from a plain file.";
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+// The device visualizer. The model is the one enclosure/generate.py writes for the current
+// revision (docs/v4/enclosure), assembled by its device.js; a new revision changes DEVICE.
+// Everything picked is kept in the address, so a link opens the same picture.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+const DEVICE = "../v4/enclosure/device.js";
+
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+
+// ── state, kept in the address ──
+const PARTS = { front: "Front case", back: "Back case", screen: "Screen", cap: "Joystick cap", board: "Board and camera", screws: "Screws", pack: "Battery pack", cover: "Pack cover" };
+const VIEWS = { angle: ["Angle", [-0.5, 0.35, 1]], behind: ["Angle, back", [0.5, 0.35, -1]], front: ["Front", [0, 0, 1]], back: ["Back", [0, 0, -1]],
+  left: ["Left", [-1, 0, 0]], right: ["Right", [1, 0, 0]], top: ["Top", [0, 1, 0]], bottom: ["Bottom", [0, -1, 0]] };
+// axis, legend, and the way the kept half's cut face looks before "Other side"
+const CUTS = { none: ["Off"], x: ["Side to side", "from the left edge"], y: ["Top to bottom", "from the bottom edge"], z: ["Front to back", "from the back"] };
+const url = new URLSearchParams(location.hash.slice(1));
+const state = {
+  from: (url.get("from") || "").split(",").map(Number),   // where the camera looks from
+  hide: new Set((url.get("hide") || "").split(",").filter((k) => k in PARTS)),
+  apart: Math.min(1, Math.max(0, Number(url.get("apart")) || 0)),
+  cut: url.get("cut") in CUTS ? url.get("cut") : "none",
+  at: url.has("at") ? Number(url.get("at")) : NaN,   // mm along the cut's axis; NaN: the middle
+  flip: url.get("flip") === "1",
+  solid: url.get("solid") === "1",
+  tint: url.get("tint") || "ice",
+  print: url.get("print") || "black",
+};
+if (state.from.length !== 3 || !state.from.every(Number.isFinite) || !state.from.some(Boolean)) state.from = VIEWS.behind[1];
+let dirty = true;
+function keep() {
+  const q = new URLSearchParams({ from: state.from.join(), tint: state.tint, print: state.print });
+  if (state.hide.size) q.set("hide", [...state.hide].join());
+  if (state.apart) q.set("apart", state.apart);
+  if (state.solid) q.set("solid", 1);
+  if (state.cut !== "none") { q.set("cut", state.cut); q.set("at", state.at); if (state.flip) q.set("flip", 1); }
+  history.replaceState(null, "", `${location.pathname}${location.search}#${q}`);
+  dirty = true;
+}
+// a row of buttons, one of them on
+function choices(el, options, current, onPick) {
+  const mark = (on) => { for (const b of el.children) b.setAttribute("aria-pressed", String(b.dataset.k === on)); };
+  el.replaceChildren(...Object.entries(options).map(([k, label]) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", textContent: label });
+    b.dataset.k = k;
+    b.addEventListener("click", () => { mark(k); onPick(k); keep(); });
+    return b;
+  }));
+  mark(current);
+  return mark;
+}
+const labels = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v[0]]));
+
+const behind = new URLSearchParams(location.search).get("behind");
+if (behind) {
+  $("behind").textContent = `This model is older than ${behind}. Run enclosure/generate.py to update it.`;
+  $("behind").hidden = false;
+}
+
+async function main() {
+  const { CASE, enclosure, glowTexture, loadDevice } = await import(DEVICE);
+  const d = await enclosure();
+  const z = d.z;
+  const mm = (v) => v.toFixed(1);
+  $("dims").textContent = `${mm(d.size_mm[0])} × ${mm(d.size_mm[1])} × ${mm(z.top - z.floorOut)} mm, ${mm(z.top - z.tray)} mm with the pack on`;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  stage.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  for (const [x, y, zz] of [[-80, 120, -60], [60, 80, 120]]) {
+    const light = new THREE.DirectionalLight(0xffffff, 0.9);
+    light.position.set(x, y, zz);
+    scene.add(light);
+  }
+
+  const screenMap = await new THREE.TextureLoader().loadAsync("home-screen.png");   // the firmware's own drawing, from firmware/tests/screens/run.sh
+  screenMap.colorSpace = THREE.SRGBColorSpace;
+  screenMap.anisotropy = 8;
+  const { device, parts, tray, cover, joycap, caseMat, setPrint, setTint } = await loadDevice(d, screenMap);
+  scene.add(device);
+  const groups = { front: parts.bezel, back: parts.shell, screen: parts.panel, cap: joycap, board: parts.board, screws: parts.screws, pack: parts.pack, cover };
+  // the cap must stay when the board is hidden, and the cover come off apart from the pack
+  parts.cap = joycap;
+  parts.cover = cover;
+  device.add(joycap, cover);
+
+  // ── the case's two finishes, and the cut ──
+  // Cut open, the case is always solid. The cut's face is each closed part's far wall, drawn
+  // flat from the inside: from the open side that reads as the filled section.
+  const solidMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
+  const FILL = [[parts.shell, 0xff8a3a], [parts.bezel, 0xd7ff00], [tray, 0xaf50ff], [cover, 0xff5fa2], [joycap, 0x5446e5]];
+  const caseMeshes = FILL.slice(0, 4).map(([g]) => g.children[0]);
+  const fills = FILL.map(([g, color]) => {
+    const m = new THREE.Mesh(g.children[0].geometry, new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, toneMapped: false }));
+    g.add(m);
+    return m;
+  });
+  const others = new Set();
+  for (const p of [parts.board, parts.pack, parts.panel, parts.screws]) {
+    p.traverse((o) => { if (o.isMesh && !caseMeshes.includes(o) && !fills.includes(o)) others.add(o.material); });
+  }
+  // cells, chips and boards: their far walls too are drawn flat, so a cut one reads as full
+  for (const m of others) {
+    if (!m.isMeshStandardMaterial || m.alphaTest) continue;
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>",
+        "if (!gl_FrontFacing) outgoingLight = diffuseColor.rgb * 0.7;\n#include <opaque_fragment>");
+    };
+  }
+  const plane = new THREE.Plane();
+  const size = d.size_mm;
+  // the axes' ends in the device's own frame, and where 0 is in the scene
+  const mid = (z.top + z.floorOut) / 2;
+  const SPAN = { x: [0, size[0], -size[0] / 2], y: [0, size[1], -size[1] / 2], z: [0, z.top - z.tray, z.tray - mid] };
+
+  function applyCase() {
+    const cutting = state.cut !== "none";
+    const solid = state.solid || cutting;
+    setTint(state.tint);
+    solidMat.color.set(CASE[state.tint][cutting ? "color" : "edge"]);   // pale beside the cut's colours
+    for (const m of caseMeshes) m.material = solid ? solidMat : caseMat;
+    for (const m of fills) m.visible = cutting;
+    for (const m of others) { m.side = cutting || m.alphaTest ? THREE.DoubleSide : THREE.FrontSide; m.needsUpdate = true; }
+    scene.background?.dispose();
+    scene.background = glowTexture(solid ? CASE.clear.glow : CASE[state.tint].glow);
+    renderer.clippingPlanes = cutting ? [plane] : [];
+    $("cutBox").hidden = !cutting;
+    if (!cutting) return;
+    const [lo, hi, zero] = SPAN[state.cut];
+    if (!(state.at >= lo && state.at <= hi)) state.at = Math.round((lo + hi) * 5) / 10;
+    Object.assign($("cut"), { min: lo, max: hi, value: state.at });
+    $("cutAt").textContent = `${mm(state.at)} mm ${CUTS[state.cut][1]}`;
+    const sign = state.flip ? 1 : -1;   // which half stays: below the cut, or above it
+    plane.normal.set(0, 0, 0)[state.cut] = sign;
+    plane.constant = -sign * (zero + state.at);
+  }
+
+  // ── camera ──
+  const camera = new THREE.PerspectiveCamera(22, 1, 30, 2000);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.minDistance = 60;
+  controls.maxDistance = 1200;
+  controls.addEventListener("change", () => { dirty = true; });
+  let turned = false, held = false;   // by hand: the address follows once the model has coasted to rest
+  controls.addEventListener("start", () => { held = turned = true; markView(null); });
+  controls.addEventListener("end", () => { held = false; });
+  const settle = () => {
+    turned = false;
+    state.from = camera.position.clone().sub(controls.target).normalize().toArray().map((v) => Number(v.toFixed(3)));
+    keep();
+  };
+  // frame what is shown from a direction
+  function look(dir) {
+    state.from = dir;
+    device.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    for (const [k, g] of Object.entries(groups)) if (!state.hide.has(k)) box.expandByObject(g);
+    if (box.isEmpty()) return;
+    const ball = box.getBoundingSphere(new THREE.Sphere());
+    const half = Math.min(camera.fov / 2, THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)));
+    controls.target.copy(ball.center);
+    camera.position.copy(ball.center).addScaledVector(new THREE.Vector3(...dir).normalize(), ball.radius / Math.sin(THREE.MathUtils.degToRad(half)) * 1.02);
+    controls.update();
+    dirty = true;
+  }
+  const cutDir = () => {
+    const s = state.flip ? -1 : 1;   // the open side: x and y seen a little from the back, where the pack is
+    return { x: [s, 0.25, -0.3], y: [0, s, -0.45], z: [-0.25, 0.3, s] }[state.cut];
+  };
+
+  // Apart, the stack opens along its own axis; the cover slides out east as it does by hand.
+  const APART = { bezel: [0, 0, 62], cap: [0, 0, 44], panel: [0, 0, 28], board: [0, 0, 0], shell: [0, 0, -30], screws: [0, 0, -52], pack: [0, 0, -72], cover: [64, 0, -72] };
+  function applyParts() {
+    for (const [k, g] of Object.entries(groups)) g.visible = !state.hide.has(k);
+    for (const [k, v] of Object.entries(APART)) parts[k].position.set(...v.map((n) => n * state.apart));
+  }
+
+  // ── controls ──
+  const named = Object.keys(VIEWS).find((k) => VIEWS[k][1].join() === state.from.join());
+  const markView = choices($("views"), labels(VIEWS), named, (k) => look(VIEWS[k][1]));
+  $("parts").replaceChildren(...Object.entries(PARTS).map(([k, name]) => {
+    const l = document.createElement("label");
+    l.className = "part";
+    const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: !state.hide.has(k) });
+    box.addEventListener("change", () => { state.hide[box.checked ? "delete" : "add"](k); applyParts(); keep(); });
+    l.append(box, name);
+    return l;
+  }));
+  $("apart").value = state.apart;
+  $("apart").addEventListener("input", (e) => {
+    state.apart = Number(e.target.value);
+    applyParts();
+    look(state.from);
+    keep();
+  });
+  choices($("cuts"), labels(CUTS), state.cut, (k) => {
+    state.cut = k;
+    state.at = NaN;
+    applyCase();
+    if (k !== "none") { look(cutDir()); markView(null); }
+  });
+  $("cut").addEventListener("input", (e) => { state.at = Number(e.target.value); applyCase(); keep(); });
+  $("flip").addEventListener("click", () => { state.flip = !state.flip; applyCase(); look(cutDir()); markView(null); keep(); });
+  choices($("finish"), { glass: "See-through", solid: "Solid" }, state.solid ? "solid" : "glass", (k) => { state.solid = k === "solid"; applyCase(); });
+  if (!(state.tint in CASE)) state.tint = "ice";
+  choices($("tints"), { ice: "Ice blue", orange: "Orange", purple: "Purple", clear: "Clear" }, state.tint, (k) => { state.tint = k; applyCase(); });
+  const print = (id) => d.schemes.find((s) => s.id === id) || d.schemes[0];
+  state.print = print(state.print).id;
+  choices($("prints"), Object.fromEntries(d.schemes.map((s) => [s.id, s.label])), state.print, (k) => { state.print = k; setPrint(print(k)); });
+
+  setPrint(print(state.print));
+  applyCase();
+  applyParts();
+  const resize = () => {
+    const { width, height } = stage.getBoundingClientRect();
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    dirty = true;
+  };
+  resize();
+  new ResizeObserver(resize).observe(stage);
+  look(state.from);
+  $("msg").hidden = true;
+  renderer.setAnimationLoop(() => {
+    const moving = controls.update();
+    if (turned && !held && !moving) settle();
+    if (!dirty) return;
+    dirty = false;
+    renderer.render(scene, camera);
+  });
+}
+main().catch((error) => {
+  console.error("viewer: setup failed", error);
+  $("msg").textContent = `The 3D model could not load: ${error.message}`;
+  $("msg").hidden = false;
+});
+</script>
+</html>

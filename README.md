@@ -61,6 +61,10 @@ and [KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools).
   full-colour print for PCBWay
 - [board/experiments/README.md](board/experiments/README.md) — placement
   candidates and how they were judged
+- [docs/viewer/index.html](docs/viewer/index.html) — **the device visualizer**: the
+  current revision in 3D (parts on and off, take apart, cross-section, case and print
+  colours). Open it with `scripts/viewer.sh`; it says when the model is older than the
+  board or the case. Not published
 - [docs/ambire-signer.html](docs/ambire-signer.html) — the concept page shared
   with the team (3D model, configurator with DIY downloads, clear signing,
   architecture, status); public copy: https://ambiretech.github.io/ice/

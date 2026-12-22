@@ -1,5 +1,12 @@
 {
  "generated_from": "board/wallet.kicad_pcb",
+ "inputs": {
+  "board/wallet.kicad_pcb": "108b6d5325132d6c23f6ca3a2cd2b7adb8a5b85cbe94c97625f1dca37f7d186a",
+  "enclosure/pack_clips.kicad_pcb": "9bde9299aff702fb45af3467d8f70f439c366e1d18a232fd740d634ff0b3a362",
+  "enclosure/generate.py": "7ac78ee5a5c96dad452ce92a19a0858be4080781593a66afde45398d357ecced",
+  "enclosure/joycap.py": "1daaff8f1c2bcc9b5fd15c6acfd15ee50b7675e4a1cfad612fb477d338bc8dff",
+  "art/flame.py": "4bd99557cf224c16bed6b799ef407325b88c50c4e779da32c67db8b63446b1b8"
+ },
  "size_mm": [
   53.8,
   92.8,
@@ -47,6 +54,7 @@
   "boardBack": -1.0,
   "split": 0.0,
   "pack": -17.55,
+  "tray": -19.05,
   "panel": [
    0.3,
    4.43
@@ -206,6 +214,7 @@
   "shell": "enclosure/shell.json",
   "bezel": "enclosure/bezel.json",
   "tray": "enclosure/tray.json",
+  "cover": "enclosure/cover.json",
   "joycap": "enclosure/joycap.json"
  },
  "board3d": "enclosure/board.json",
@@ -304,21 +313,21 @@
     {
      "label": "Gerbers",
      "filename": "ambire-ice-v4_gerbers.zip",
-     "bytes": 419605,
+     "bytes": 422757,
      "part": "enclosure/files/ambire-ice-v4_gerbers.zip.b64.txt",
      "b64": true
     },
     {
      "label": "Bill of materials",
      "filename": "ambire-ice-v4_bom-jlc.csv",
-     "bytes": 3242,
+     "bytes": 3254,
      "part": "enclosure/files/ambire-ice-v4_bom-jlc.csv",
      "b64": false
     },
     {
      "label": "Pick and place",
      "filename": "ambire-ice-v4_positions-jlc.csv",
-     "bytes": 5357,
+     "bytes": 5324,
      "part": "enclosure/files/ambire-ice-v4_positions-jlc.csv",
      "b64": false
     }
@@ -327,21 +336,21 @@
     {
      "label": "Gerbers",
      "filename": "ambire-ice-v4_gerbers.zip",
-     "bytes": 419605,
+     "bytes": 422757,
      "part": "enclosure/files/ambire-ice-v4_gerbers.zip.b64.txt",
      "b64": true
     },
     {
      "label": "Bill of materials",
      "filename": "ambire-ice-v4_bom-pcbway.csv",
-     "bytes": 15080,
+     "bytes": 15127,
      "part": "enclosure/files/ambire-ice-v4_bom-pcbway.csv",
      "b64": false
     },
     {
      "label": "Pick and place",
      "filename": "ambire-ice-v4_centroid-pcbway.csv",
-     "bytes": 5359,
+     "bytes": 5320,
      "part": "enclosure/files/ambire-ice-v4_centroid-pcbway.csv",
      "b64": false
     }
@@ -374,14 +383,14 @@
    {
     "label": "Case: 3MF and STL (zip)",
     "filename": "ambire-ice-case.zip",
-    "bytes": 1414721,
+    "bytes": 1414703,
     "part": "enclosure/files/ambire-ice-case.zip.b64.txt",
     "b64": true
    },
    {
     "label": "Battery pack tray: 3MF and STL (zip)",
     "filename": "ambire-ice-battery-tray.zip",
-    "bytes": 107173,
+    "bytes": 107177,
     "part": "enclosure/files/ambire-ice-battery-tray.zip.b64.txt",
     "b64": true
    }

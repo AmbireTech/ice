@@ -56,7 +56,7 @@ Outputs:
     enclosure.json    the numbers the preview draws from, the flame, the print schemes, the pack
     board.json        the populated board, from KiCad's own 3D export (without the clips)
     pack.json         the pack's board, its connector, clips and cells, packed the same way
-    {shell,bezel,tray,joycap}.json  the case parts (GLB as base64: the artifact host serves no .glb)
+    {shell,bezel,tray,cover,joycap}.json  the case parts (GLB as base64: the artifact host serves no .glb)
     files/            the DIY set: the device board's order files (JLCPCB, PCBWay), the pack
                       board's (JLCPCB), the case and the pack
 
@@ -67,6 +67,7 @@ Run from hardware/ambire-wallet:
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import math
 import os
@@ -127,6 +128,9 @@ BACK_ENDS_OUT = BACK_ENDS_OUT * 2 if len(BACK_ENDS_OUT) == 1 else BACK_ENDS_OUT
 FRONT_SOUTH_OUT = float(os.environ.get("FRONT_SOUTH_OUT", "0"))
 ORDER = HERE / "production/order"            # the device board's order set (production/make_order.sh)
 PACK_ORDER = HERE / "production/pack-order"  # the pack board's (production/boardOrder.py)
+# what the model is made from: scripts/viewer.sh compares their hashes and says when the model is behind
+MODEL_INPUTS = {"board/wallet.kicad_pcb": BOARD, **{p: HERE / p for p in (
+    "enclosure/pack_clips.kicad_pcb", "enclosure/generate.py", "enclosure/joycap.py", "art/flame.py")}}
 WEB = HERE / "docs/v4/enclosure"   # v4 (the battery pack): the /v4/ page; docs/enclosure (proto 0), docs/v2 (proto 1, front cell) and docs/v3 (cell on the back) are frozen
 if (any(BACK_ENDS_OUT) or FRONT_SOUTH_OUT) and not os.environ.get("ENCLOSURE_OUT"):
     raise SystemExit("BACK_ENDS_OUT and FRONT_SOUTH_OUT are print variants: give ENCLOSURE_OUT, they never write out/ or the page")
@@ -1988,8 +1992,6 @@ def main():
     for name, part in (("shell", shell), ("bezel", bezel), ("tray", tray), ("cover", cover), ("joycap", joy_cap)):
         export_step(part, str(OUT / f"{name}.step"))
         export_stl(part, str(OUT / f"{name}.stl"), tolerance=MESH_TOL, angular_tolerance=0.2)
-        if name == "cover":
-            continue                # not on the page yet
         glb = OUT / f"{name}.glb"
         export_gltf(part, str(glb), binary=True, linear_deflection=0.05, angular_deflection=0.3)
         gltf_json(glb, WEB / f"{name}.json")
@@ -2014,10 +2016,11 @@ def main():
     r3 = lambda seq: [round(v, 3) for v in seq]
     data = {
         "generated_from": "board/wallet.kicad_pcb",
+        "inputs": {name: hashlib.sha256(p.read_bytes()).hexdigest() for name, p in MODEL_INPUTS.items()},
         "size_mm": [round(v, 1) for v in size],
         "board": {"w": W, "h": H, "r": b["r"], "t": T, "slots": b["slots"], "holes": b["holes"]},
         "z": {"floorOut": z_floor_out, "floorIn": z_floor_in, "boardBack": z_back, "split": z_split,
-              "pack": z_pack, "panel": list(z_panel), "lip": z_lip, "top": z_top},
+              "pack": z_pack, "tray": z_tray, "panel": list(z_panel), "lip": z_lip, "top": z_top},
         "panel": list(panel), "viewingArea": list(va),
         "pack": {"outline": r3(pack_o), "r": PACK_R, "board": r3(pcb), "boardT": PACK_PCB_T,
                  "cells": {"x": r3([cell_cx - CELL_L / 2, cell_cx + CELL_L / 2]), "y": r3(cell_ys),
@@ -2033,7 +2036,7 @@ def main():
         "camera": cam,
         "depthDriver": driver,
         "parts": {"shell": "enclosure/shell.json", "bezel": "enclosure/bezel.json", "tray": "enclosure/tray.json",
-                  "joycap": "enclosure/joycap.json"},
+                  "cover": "enclosure/cover.json", "joycap": "enclosure/joycap.json"},
         "board3d": "enclosure/board.json",
         "pack3d": "enclosure/pack.json",
         "screws": {"length": screw, "d": 2.0, "head": [3.8, 1.6], "seat": seat,
