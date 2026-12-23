@@ -310,11 +310,12 @@ def hold(name, make, steps=(250, 501, 601, 550, 170), let_go=False):
     display.record_start(OUT, index)
     timers = []
     done = False
+    done_at = 0
     with make() as layout:
         layout.attach_timer_fn(lambda token, ms: timers.append((token, utime.ticks_add(utime.ticks_ms(), ms))), None)
 
         def run(ms):
-            nonlocal done
+            nonlocal done, done_at
             end = utime.ticks_add(utime.ticks_ms(), ms)
             while not done and utime.ticks_diff(end, utime.ticks_ms()) > 0:
                 now = utime.ticks_ms()
@@ -322,6 +323,7 @@ def hold(name, make, steps=(250, 501, 601, 550, 170), let_go=False):
                 for t in due:
                     timers.remove(t)
                     done = done or layout.timer(t[0]) is ui.LayoutState.DONE
+                    done_at = utime.ticks_ms()
                 utime.sleep_ms(10)
 
         # past the text page, and the slide to the next
@@ -329,6 +331,7 @@ def hold(name, make, steps=(250, 501, 601, 550, 170), let_go=False):
         layout.touch_event(1, *NEXT)
         layout.touch_event(4, *NEXT)
         run(900)
+        pressed_at = utime.ticks_ms()
         layout.touch_event(1, 120, 165)
         if let_go:
             run(1700)
@@ -336,7 +339,6 @@ def hold(name, make, steps=(250, 501, 601, 550, 170), let_go=False):
             steps = (900,)
         for ms in steps + (600,):
             run(ms)
-            assert not (done and ms != 600), name + ": confirmed too early"
             if not done:
                 layout.request_complete_repaint()
                 layout.paint()
@@ -344,6 +346,9 @@ def hold(name, make, steps=(250, 501, 601, 550, 170), let_go=False):
             assert not done, name + ": confirmed though let go"
         else:
             assert done, name + ": held to the end, and not confirmed"
+            # by the clock, not by the step: a slow machine paints for longer
+            held = utime.ticks_diff(done_at, pressed_at)
+            assert held >= 2200, name + ": confirmed after " + str(held) + " ms"
     display.record_stop()
     ui.disable_animation(True)
 
