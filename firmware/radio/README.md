@@ -7,8 +7,8 @@ carries every message over that link instead. The Bluetooth side is Trezor's,
 with one addition: it can also connect to a Shell toy car, for the RC car game
 (`src/ble/car.c`, `CONFIG_AMBIRE_CAR`; [firmware/README.md](../README.md#rc-car)).
 
-**Status: Trezor's side works (proto 0, 2026-11-09); the car part is tested on a
-computer only.**
+**Status: Trezor's side works (proto 0, 2026-11-09); the car part drove
+a real car from a v4 board (2026-12-23).**
 
 ## Build
 
