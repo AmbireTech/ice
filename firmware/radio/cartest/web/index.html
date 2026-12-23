@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>RC car test</title>
+<style>
+  :root { color-scheme: dark; --volt: #d7ff00 }
+  body { margin: 0 auto; max-width: 460px; padding: 16px; font: 16px system-ui; background: #14151c; color: #dce2f2; touch-action: none }
+  h1 { font-size: 20px; margin: 0 0 12px }
+  button { font: inherit; color: inherit; background: #262836; border: 1px solid #454860; border-radius: 10px; padding: 14px; user-select: none; -webkit-user-select: none }
+  button:disabled { opacity: .4 }
+  button.on { background: var(--volt); color: #14151c }
+  #connect, #any { width: 100% }
+  #any { margin-top: 8px; padding: 8px; font-size: 13px }
+  #state { min-height: 24px; margin: 12px 0 }
+  #pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px }
+  #pad button { height: 78px; font-size: 24px }
+  #keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  pre { height: 230px; overflow: auto; background: #0c0d12; border-radius: 10px; padding: 10px; font-size: 12px; white-space: pre-wrap; touch-action: auto; user-select: text }
+</style>
+<h1>RC car test</h1>
+<button id="connect">Connect to the car</button>
+<button id="any">Not listed? Show every device</button>
+<div id="state">Switch the car on, close Shell's app on every phone near it, then connect.</div>
+<div id="pad">
+  <span></span><button data-bit="1">▲</button><span></span>
+  <button data-bit="4">◀</button><button data-bit="2">▼</button><button data-bit="8">▶</button>
+</div>
+<div id="keys"><button id="lights">Lights (L)</button><button id="turbo">Turbo (T)</button></div>
+<p>Drive with the arrow keys, WASD or the buttons.</p>
+<pre id="log"></pre>
+<script type="module">
+import * as car from './car.mjs'
+
+const $ = (id) => document.getElementById(id)
+const hex = (data) => [...data].map((b) => b.toString(16).padStart(2, '0')).join(' ')
+const say = (text) => { $('state').textContent = text; log(text) }
+function log(text) {
+  $('log').textContent += `${new Date().toLocaleTimeString()}  ${text}\n`
+  $('log').scrollTop = $('log').scrollHeight
+}
+
+const KEYS = { ArrowUp: 1, KeyW: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 4, KeyA: 4, ArrowRight: 8, KeyD: 8 }
+const held = new Set() // keys and buttons, by name
+let switches = 0 // lights, turbo
+let link = null // { device, family, control }
+
+const controls = () => [...held].reduce((sum, k) => sum | (KEYS[k] ?? +k), switches)
+function show() {
+  for (const b of document.querySelectorAll('[data-bit]')) b.classList.toggle('on', !!(controls() & b.dataset.bit))
+  $('lights').classList.toggle('on', !!(switches & car.LIGHTS))
+  $('turbo').classList.toggle('on', !!(switches & car.TURBO))
+}
+function toggle(bit) { switches ^= bit; show() }
+function release() { held.clear(); show() }
+
+addEventListener('keydown', (e) => {
+  if (e.code in KEYS) { e.preventDefault(); held.add(e.code); show() }
+  else if (!e.repeat && e.code === 'KeyL') toggle(car.LIGHTS)
+  else if (!e.repeat && e.code === 'KeyT') toggle(car.TURBO)
+})
+addEventListener('keyup', (e) => { held.delete(e.code); show() })
+// a key let go in another window is never heard of
+addEventListener('blur', release)
+document.addEventListener('visibilitychange', release)
+for (const b of document.querySelectorAll('[data-bit]')) {
+  b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); held.add(b.dataset.bit); show() }
+  b.onpointerup = b.onpointercancel = () => { held.delete(b.dataset.bit); show() }
+}
+$('lights').onclick = () => toggle(car.LIGHTS)
+$('turbo').onclick = () => toggle(car.TURBO)
+
+// One write at a time, always the newest controls, repeated as the car wants
+async function drive(mine) {
+  const { repeatMs } = car.FAMILIES[mine.family]
+  let sent = -1, count = 0, failures = 0
+  const since = performance.now()
+  while (link === mine) {
+    const now = controls()
+    try {
+      const data = await car.frame(mine.family, now)
+      if (mine.control.properties.writeWithoutResponse) await mine.control.writeValueWithoutResponse(data)
+      else await mine.control.writeValueWithResponse(data)
+      failures = 0
+      count++
+      if (now !== sent) log(`sent ${hex(car.plainFrame(mine.family, now))}`)
+      sent = now
+      if (count === 200) log(`${Math.round(200000 / (performance.now() - since))} commands a second`)
+    } catch (error) {
+      console.warn('command not sent', { controls: now, error })
+      log(`command not sent: ${error.message}`)
+      if (++failures >= 10) { say('The car no longer takes commands.'); mine.device.gatt.disconnect(); return }
+    }
+    for (let waited = 0; waited < repeatMs && controls() === now; waited += 10) await new Promise((r) => setTimeout(r, 10))
+  }
+}
+
+async function watchBattery(characteristic, family) {
+  const heard = async (value) => {
+    const data = new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
+    const charge = await car.battery(family, data)
+    log(`battery message ${hex(data)}: ${charge === null ? 'not understood' : charge + '%'}`)
+  }
+  const failed = (error) => { console.warn('battery', { family, error }); log(`battery: ${error.message}`) }
+  characteristic.addEventListener('characteristicvaluechanged', (e) => heard(e.target.value).catch(failed))
+  try {
+    if (characteristic.properties.notify) await characteristic.startNotifications()
+    if (characteristic.properties.read) await characteristic.readValue()
+  } catch (error) { failed(error) } // the car drives without it
+}
+
+async function connect(any) {
+  const device = await navigator.bluetooth.requestDevice({
+    ...(any ? { acceptAllDevices: true } : { filters: [{ namePrefix: 'SL-' }, { namePrefix: 'QCAR-' }] }),
+    optionalServices: [0xfff0, 'battery_service', 0xfd00, 0x6936],
+  })
+  say(`${device.name}: connecting...`)
+  device.addEventListener('gattserverdisconnected', () => { link = null; release(); say(`${device.name} is gone.`); $('connect').textContent = 'Connect to the car' }, { once: true })
+  const server = await device.gatt.connect()
+  const found = new Map()
+  for (const service of await server.getPrimaryServices()) {
+    log(`service ${service.uuid}`)
+    for (const c of await service.getCharacteristics()) {
+      const can = ['read', 'write', 'writeWithoutResponse', 'notify'].filter((p) => c.properties[p])
+      log(`   ${c.uuid}  ${can.join(', ')}`)
+      found.set(c.uuid, c)
+    }
+  }
+  // by its controls, not its name, which may be one we do not know
+  const family = Object.keys(car.FAMILIES).find((f) => found.has(car.FAMILIES[f].control))
+  if (!family) {
+    device.gatt.disconnect()
+    throw new Error('this car does not have the controls we know (its list is in the log)')
+  }
+  if (car.familyOf(device.name) !== family) log(`Our firmware would NOT find this one: a ${family} car called "${device.name}"`)
+  const { control, battery } = car.FAMILIES[family]
+  link = { device, family, control: found.get(control) }
+  $('connect').textContent = 'Disconnect'
+  say(`${device.name}: connected. Drive!`)
+  drive(link)
+  if (found.has(battery)) await watchBattery(found.get(battery), family)
+}
+
+const choose = async (any) => {
+  if (link) { release(); switches = 0; show(); await new Promise((r) => setTimeout(r, 150)); link?.device.gatt.disconnect(); return }
+  $('connect').disabled = true
+  try { await connect(any) } catch (error) {
+    console.warn('no connection', { error })
+    say(error.name === 'NotFoundError' ? 'No car chosen.' : `No connection: ${error.message}`)
+  } finally { $('connect').disabled = false }
+}
+$('connect').onclick = () => choose(false)
+$('any').onclick = () => choose(true)
+
+if (!navigator.bluetooth) {
+  $('connect').disabled = $('any').disabled = true
+  say('This browser has no Web Bluetooth. Open the page in Chrome.')
+}
+</script>
+</html>
