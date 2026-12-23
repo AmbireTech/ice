@@ -320,8 +320,8 @@ older one the game says that the radio needs an update.
 
 Tests: `radio/cartest/run.sh` (the radio's side against a made-up car, its QCAR
 commands against 15 recorded from Shell's app) and the car screens of
-`tests/screens/run.sh`. **Not tried with a real car yet.** To try a car without the
-device: `python3 -m http.server 8766 --bind 127.0.0.1 -d firmware/radio/cartest/web`, then
+`tests/screens/run.sh`. Driven with a real car on a v4 board on
+2026-12-23 (which of the two kinds was not noted). To try a car without the device: `python3 -m http.server 8766 --bind 127.0.0.1 -d firmware/radio/cartest/web`, then
 http://localhost:8766 in Chrome: it drives the car with the same commands and lists what
 the car offers (`node firmware/radio/cartest/web/test.mjs` checks them). Protocols from
 [ShellRacingRemote](https://github.com/mesailde/ShellRacingRemote),

@@ -68,6 +68,7 @@ CHUNK = SECTOR = 8 * 1024  # one piece per flash sector: an empty sector is a pu
 HOLD_GPIO, HOLD_PIN, HOLD_PORT_BIT = 0x52021000, 5, 4
 # The radio's power switch (ambire_p0.h RADIO_OFF: PB2, low = on), secure GPIOB; AHB2ENR1 bit 1
 RADIO_OFF_GPIO, RADIO_OFF_PIN, RADIO_OFF_PORT_BIT = 0x52020400, 2, 1
+STEADY_READS, JIG_RADIO_KHZ = 6, 500  # the jig's radio step: clean reads before a write, SWD clock
 STM32_DPIDR, NRF_DPIDR = 0x0BE12477, 0x2BA01477  # SWD DP IDs: which chip the selector reaches
 AIRGAP_PIN = 15  # ambire_v4.h AIRGAP_SENSE: PB15, on RADIO_OFF's port; high = AIR
 RADIO_HEX = HERE / "radio" / "out" / "ambire_p0" / "zephyr.hex"
@@ -646,6 +647,11 @@ shutdown""", check=False)
             die("the radio is locked (APPROTECT): radio-recover first")
         if who is not True:
             die("no radio on SWD: no power (radio light off? radio-power with the selector on MCU), or wiring")
+        if why := self.radio_write(image):
+            die(why)
+
+    def radio_write(self, image):
+        """Write and verify; returns what went wrong, or None."""
         target = image
         if self.host:
             remote = f"/tmp/ambire-radio{image.suffix}"
@@ -656,7 +662,7 @@ shutdown""", check=False)
         log, _ = self.run(f"init; reset halt; program {{{target}}} verify; reset run; shutdown", check=False)
         if "Verified OK" not in log and "verified" not in log.lower():
             print(log[-2500:], file=sys.stderr)
-            die("radio flash not verified (log above)")
+            return "radio flash not verified (log above)"
         print(f"radio flashed and verified in {time.monotonic() - t:.0f} s")
 
     # --- the jig: board after board ----------------------------------------
@@ -698,6 +704,41 @@ shutdown""", check=False)
             time.sleep(every)
         return r
 
+    def jig_radio(self):
+        """Flash the radio, whatever the selector is on: on MCU, hold the radio's power on; on
+        RADIO, write once it answers STEADY_READS times in a row. A board that does not sit
+        flat on the pins answers now and then and breaks a write off half-way (2026-12-23);
+        such a write starts over."""
+        if not RADIO_HEX.is_file():
+            die(f"no radio image at {RADIO_HEX}: build with firmware/radio/build.sh")
+        good, shown = 0, None
+        while True:
+            r = self.radio_answers()
+            if r == "locked":
+                print("radio locked (APPROTECT): erasing and unlocking it")
+                self.radio_recover()
+                continue
+            good = good + 1 if r is True else 0
+            if good == STEADY_READS:
+                print("writing the radio: do not touch the board", flush=True)
+                if why := self.radio_write(RADIO_HEX):
+                    print(f"  {why}: starting over, press the board down flat", flush=True)
+                    good, shown = 0, None
+                    continue
+                return
+            if r is True:
+                continue
+            if r == "mcu":
+                self.radio = False
+                say = self.radio_power_step() or "== Selector to RADIO =="
+            else:
+                say = ("nothing answers: press the board down flat (lid and weight on); if the radio "
+                       "light is off, selector back to MCU")
+            if say != shown:
+                print(say, flush=True)
+                shown = say
+            time.sleep(0.5)
+
     def jig(self):
         """Every board the same way, no commands in between: put it on, follow the prompts."""
         done = None
@@ -709,19 +750,9 @@ shutdown""", check=False)
             self.trustzone()
             self.flash(None)
             time.sleep(3)  # first boot: the boardloader programs option bytes and restarts
-            shown = None
-            while why := self.radio_power_step():
-                if why != shown:
-                    print(f"  {why}", flush=True)
-                    shown = why
-                time.sleep(1)
-            print("Radio powered.")
-            r = self.wait_for("== Selector to RADIO ==",
-                              lambda: (a := self.radio_answers()) != "mcu" and a, every=0.5)
-            if r == "locked":
-                print("radio locked (APPROTECT): erasing and unlocking it")
-                self.radio_recover()
-            self.radio_flash(None)
+            khz, self.args.khz = self.args.khz, min(self.args.khz, JIG_RADIO_KHZ)
+            self.jig_radio()
+            self.args.khz = khz
             done = uid
             print(f"== Board {uid} done: TARGET 3V3 OFF, next board ==")
 
