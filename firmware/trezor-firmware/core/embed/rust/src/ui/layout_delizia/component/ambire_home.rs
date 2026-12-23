@@ -8,8 +8,8 @@
 //!
 //! The joystick moves the cursor and its centre press selects (a long press
 //! still switches the device off); a tap selects too, on a tile or on the
-//! selected one's name and soft key below. Games (the 3D maze and
-//! snake) and Settings run inside this component: only Bluetooth pairing, the
+//! selected one's name and soft key below. Games (the 3D maze, snake
+//! and the RC car) and Settings run inside this component: only Bluetooth pairing, the
 //! airgap menu and locking go back to the firmware.
 
 use sys::time::{Duration, Instant};
@@ -17,11 +17,12 @@ use without_alloc::alloc::LocalAllocLeakExt;
 
 #[cfg(feature = "ambire_game")]
 use super::ambire_game::Game;
+use super::ambire_car::Car;
 use super::ambire_skin;
 use super::ambire_night::{self as night, Face, Icon, AMBER, HEAT, INK, SKY};
 use crate::storage;
 use crate::strutil::TString;
-use crate::trezorhal::joystick;
+use crate::trezorhal::{car, joystick};
 use crate::ui::component::{Event, EventCtx, Timer};
 use crate::ui::display::accent::{self, Rgb, ACCENTS};
 use crate::ui::event::TouchEvent;
@@ -67,7 +68,7 @@ enum Key {
 }
 
 /// Up to 5 digits, without core::fmt
-fn number(n: u32, buf: &mut [u8; 5]) -> &str {
+pub fn number(n: u32, buf: &mut [u8; 5]) -> &str {
     let mut n = n.min(99999);
     let mut i = buf.len();
     loop {
@@ -152,6 +153,7 @@ enum Screen {
     Snake,
     #[cfg(feature = "ambire_game")]
     Maze,
+    Car,
 }
 
 /// A page that explains something; any key or a tap goes back
@@ -165,6 +167,10 @@ enum Page {
     Switch,
     NoPin,
     NotSaved,
+    /// On AIR there is no radio to drive a car with
+    CarOff,
+    /// The car game until its car obeys
+    Car(car::State),
     #[cfg(not(feature = "ambire_game"))]
     NoMaze,
 }
@@ -177,6 +183,7 @@ impl Page {
             Page::Switch => "Air-gap switch",
             Page::NoPin => "Lock",
             Page::NotSaved => "Not saved",
+            Page::CarOff | Page::Car(_) => "RC car",
             #[cfg(not(feature = "ambire_game"))]
             Page::NoMaze => "Maze",
         }
@@ -191,6 +198,15 @@ impl Page {
             Page::Switch => ["USB and Bluetooth", "are on. Slide it down", "to cut them off."],
             Page::NoPin => ["Set a PIN first.", "Without one, the", "device cannot lock."],
             Page::NotSaved => ["The setting could", "not be saved.", "Please try again."],
+            Page::CarOff => ["Slide the switch up:", "the car needs", "Bluetooth."],
+            Page::Car(state) => match state {
+                car::State::Connecting => ["Car found.", "Connecting...", ""],
+                car::State::Unsupported => ["This car does not", "understand this", "remote."],
+                car::State::NoRadio => ["Waiting for", "Bluetooth to start.", ""],
+                car::State::OldRadio => ["The Bluetooth radio", "needs an update", "to drive cars."],
+                car::State::BluetoothOff => ["Bluetooth is off.", "Turn it on from the", "Bluetooth tile."],
+                _ => ["Switch your Shell", "car on and close", "its phone app."],
+            },
             #[cfg(not(feature = "ambire_game"))]
             Page::NoMaze => ["The maze is not in", "this version.", ""],
         }
@@ -202,11 +218,11 @@ struct ListItem {
     sub: &'static str,
 }
 
-/// The games grid: one row of tiles
-const GAMES_ROW_Y: i16 = 74;
-const GAMES_LIST: [ListItem; 3] = [
+/// The games grid: two rows of two tiles
+const GAMES_LIST: [ListItem; 4] = [
     ListItem { name: "Maze", sub: "3D, find the exit" },
     ListItem { name: "Snake", sub: "Eat and grow" },
+    ListItem { name: "RC car", sub: "Drive a Shell car" },
     ListItem { name: "Back", sub: "To the home screen" },
 ];
 const SETTINGS_LIST: [ListItem; 4] = [
@@ -392,6 +408,10 @@ fn tile_pos(i: usize) -> Point {
     Point::new(6 + (i % 3) as i16 * 78, 30 + (i / 3) as i16 * 88)
 }
 
+fn games_pos(i: usize) -> Point {
+    Point::new(45 + (i % 2) as i16 * 78, 30 + (i / 2) as i16 * 88)
+}
+
 fn tile_rect(at: Point) -> Rect {
     Rect::from_top_left_and_size(at, Offset::new(TILE_W, TILE_H))
 }
@@ -454,6 +474,7 @@ pub struct Home {
     food_drawn: bool,
     #[cfg(feature = "ambire_game")]
     maze: Game,
+    car: Car,
 }
 
 impl Home {
@@ -485,6 +506,7 @@ impl Home {
             food_drawn: true,
             #[cfg(feature = "ambire_game")]
             maze: Game::new(),
+            car: Car::new(),
         }
     }
 
@@ -627,6 +649,17 @@ impl Home {
                 ctx.request_paint();
             }
         }
+        if self.screen == Screen::Car {
+            let mut held = 0;
+            for (bit, control) in
+                [(UP, car::FORWARD), (DOWN, car::BACK), (LEFT, car::LEFT), (RIGHT, car::RIGHT)]
+            {
+                held |= if dirs & bit != 0 { control } else { 0 };
+            }
+            if self.car.tick(held) {
+                ctx.request_paint();
+            }
+        }
         action
     }
 
@@ -650,9 +683,8 @@ impl Home {
             }
             Screen::Games => {
                 match key {
-                    Key::Left => self.list_sel = (self.list_sel + 2) % 3,
-                    Key::Right => self.list_sel = (self.list_sel + 1) % 3,
-                    Key::Up | Key::Down => {}
+                    Key::Left | Key::Right => self.list_sel ^= 1,
+                    Key::Up | Key::Down => self.list_sel ^= 2,
                     Key::Select => return self.select_item(ctx),
                 }
                 ctx.request_paint();
@@ -712,7 +744,29 @@ impl Home {
                 }
                 None
             }
+            Screen::Car => {
+                match key {
+                    // the page until there is a car: back
+                    Key::Select if !self.car.ready() => self.leave_car(ctx),
+                    Key::Select => self.car.toggle_pause(),
+                    // the joystick drives, but for the choices of a stopped car
+                    _ if !self.car.paused() => return None,
+                    Key::Up => self.car.toggle_lights(),
+                    Key::Right => self.car.toggle_turbo(),
+                    Key::Left => self.leave_car(ctx),
+                    Key::Down => {}
+                }
+                ctx.request_paint();
+                None
+            }
         }
+    }
+
+    /// Stops the car, lets it go and returns to the games
+    fn leave_car(&mut self, ctx: &mut EventCtx) {
+        car::stop();
+        self.go(ctx, Screen::Games);
+        self.list_sel = 2;
     }
 
     fn select_tile(&mut self, ctx: &mut EventCtx) -> Option<HomeAction> {
@@ -744,6 +798,10 @@ impl Home {
             (Screen::Games, 1) => {
                 self.go(ctx, Screen::Snake);
                 self.snake.start();
+            }
+            (Screen::Games, 2) => {
+                self.go(ctx, Screen::Car);
+                self.car.start();
             }
             // without a PIN the firmware cannot lock, and would just come back
             (Screen::Settings, 0) if !self.lockable => self.show(ctx, Page::NoPin),
@@ -800,8 +858,8 @@ impl Home {
                 None
             }
             Screen::Games => {
-                for i in 0..3 {
-                    if tile_rect(Point::new(tile_pos(i).x, GAMES_ROW_Y)).contains(p) {
+                for i in 0..GAMES_LIST.len() {
+                    if tile_rect(games_pos(i)).contains(p) {
                         self.list_sel = i;
                         ctx.request_paint();
                         return self.select_item(ctx);
@@ -844,6 +902,24 @@ impl Home {
             }
             #[cfg(feature = "ambire_game")]
             Screen::Maze => None,
+            Screen::Car => {
+                // as in snake: the top-left corner leaves, and so does
+                // "Left: quit"; the soft key is a press
+                let bottom = p.y >= night::BAR_BOTTOM - 12;
+                if (p.x < 80 && p.y < night::BAR_TOP) || (self.car.paused() && p.x >= 120 && bottom) {
+                    self.leave_car(ctx);
+                } else if !self.car.ready() || bottom {
+                    return self.key(ctx, Key::Select);
+                } else {
+                    match Car::key_at(p) {
+                        Some(0) => self.car.toggle_lights(),
+                        Some(_) => self.car.toggle_turbo(),
+                        None => return None,
+                    }
+                    ctx.request_paint();
+                }
+                None
+            }
         }
     }
 
@@ -873,6 +949,12 @@ impl Home {
             Screen::Settings => self.paint_settings(cv),
             Screen::Accent => self.paint_accents(cv),
             Screen::Snake => self.paint_snake(cv),
+            Screen::Car if self.car.ready() => {
+                self.car.paint(cv);
+                paint_soft_key(cv, self.car.soft_key());
+            }
+            Screen::Car if self.airgapped => self.paint_page(cv, Page::CarOff),
+            Screen::Car => self.paint_page(cv, Page::Car(self.car.state())),
         }
     }
 
@@ -886,6 +968,7 @@ impl Home {
             Page::LinkOff(_) | Page::Switch => Icon::Bluetooth,
             Page::Connect => Icon::Wallet,
             Page::NoPin | Page::NotSaved => Icon::Settings,
+            Page::CarOff | Page::Car(_) => Icon::Car,
             #[cfg(not(feature = "ambire_game"))]
             Page::NoMaze => Icon::Maze,
         };
@@ -893,7 +976,7 @@ impl Home {
         if page == Page::NoPin {
             night::draw_icon(cv, Icon::Lock, 142, 128, 1, 255);
         }
-        if matches!(page, Page::LinkOff(_) | Page::Switch) {
+        if matches!(page, Page::LinkOff(_) | Page::Switch | Page::CarOff) {
             night::point_left(cv, SWITCH_Y);
             night::text(cv, Face::Text, "The switch is here", 72, SWITCH_Y + 6, accent::now().text);
         }
@@ -965,7 +1048,7 @@ impl Home {
             (_, Some(true)) => ("Live", accent::now().text),
             (Tile::Switch, _) if self.airgapped => ("Air-gapped", accent::now().text),
             (Tile::Switch, _) => ("Connected", accent::now().text),
-            (Tile::Games, _) => ("Maze, Snake", SKY),
+            (Tile::Games, _) => ("Maze, Snake, RC car", SKY),
             _ => ("Device", SKY),
         };
         paint_name(cv, tile.name(), sub, sub_c);
@@ -1008,10 +1091,10 @@ impl Home {
 
     fn paint_games(&self, cv: &mut dyn Canvas) {
         self.paint_status(cv, Some("Games"));
-        for (i, icon) in [Icon::Maze, Icon::Snake, Icon::Back].into_iter().enumerate() {
-            let x = tile_pos(i).x;
-            night::tile(cv, x, GAMES_ROW_Y, TILE_W, TILE_H, i == self.list_sel);
-            night::draw_icon(cv, icon, x + 36, GAMES_ROW_Y + 40, 1, 255);
+        for (i, icon) in [Icon::Maze, Icon::Snake, Icon::Car, Icon::Back].into_iter().enumerate() {
+            let at = games_pos(i);
+            night::tile(cv, at.x, at.y, TILE_W, TILE_H, i == self.list_sel);
+            night::draw_icon(cv, icon, at.x + 36, at.y + 40, 1, 255);
         }
         let item = &GAMES_LIST[self.list_sel];
         paint_name(cv, item.name, item.sub, SKY);

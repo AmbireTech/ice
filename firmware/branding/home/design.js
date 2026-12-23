@@ -115,6 +115,23 @@ function vicon(g, id, cx, cy, size, o = {}) {
       g.beginPath(); g.arc(9.6, -2.6, 2.4, 0, Math.PI * 2); g.fillStyle = rad(g, 9, -3.5, .2, 3, [[0, "#ffb0a0"], [.5, "#fe4648"], [1, "#a01018"]]); g.fill();
       break;
     }
+    // seen from the front, three quarters down: a red racer
+    case "car": {
+      g.fillStyle = "#14161c";
+      for (const x of [-10.8, 6.4]) { rr(g, x, 2.5, 4.4, 7.5, 1.6); g.fill(); }
+      sh();
+      const cabin = new Path2D("M-6.6 -1.5L-4.6 -7.6Q-4.1 -9 -2.6 -9H2.6Q4.1 -9 4.6 -7.6L6.6 -1.5Z");
+      g.fillStyle = lin(g, 0, -9, 0, -1, [[0, "#ff6a5c"], [1, "#b80f1c"]]); g.fill(cabin);
+      rr(g, -11, -2.2, 22, 9.4, 3.6); g.fillStyle = lin(g, 0, -2.2, 0, 7.2, [[0, "#ff5a4e"], [.5, "#e01224"], [1, "#7a0410"]]); g.fill();
+      noSh();
+      g.fillStyle = lin(g, 0, -7.6, 0, -2, [[0, "#dff1ff"], [1, "#3f6fa8"]]); g.fill(new Path2D("M-5 -2.2L-3.6 -6.9Q-3.4 -7.6 -2.6 -7.6H2.6Q3.4 -7.6 3.6 -6.9L5 -2.2Z"));
+      for (const x of [-7.6, 7.6]) {
+        g.beginPath(); g.arc(x, 1.6, 1.9, 0, Math.PI * 2); g.fillStyle = rad(g, x, 1.2, .2, 2, [[0, "#ffffff"], [1, "#ffd34d"]]); g.fill();
+      }
+      rr(g, -4.6, 2.4, 9.2, 2.8, 1.2); g.fillStyle = "#1c0608"; g.fill();
+      g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(-8, -1.6, 16, .9);
+      break;
+    }
     case "back":
       sh(); g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2);
       g.fillStyle = rad(g, -2, -5, 1, 15, [[0, "#ffffff"], [.5, "#a9b4c8"], [1, "#4c586e"]]); g.fill();

@@ -1020,6 +1020,15 @@ extern "C" fn ambire_airgap_engaged() -> Obj {
     return false.into();
 }
 
+// Ambire boards, [ambire_joystick]: whether it is pushed or pressed, which
+// counts as activity, as a touch does
+extern "C" fn ambire_joystick_active() -> Obj {
+    #[cfg(feature = "ambire_joystick")]
+    return (crate::trezorhal::joystick::read() & crate::trezorhal::joystick::CONTACTS != 0).into();
+    #[cfg(not(feature = "ambire_joystick"))]
+    return false.into();
+}
+
 extern "C" fn new_ambire_camera_test(
     _n_args: usize,
     _args: *const Obj,
@@ -2041,6 +2050,11 @@ pub static mp_module_trezorui_api: Module = obj_module! {
     ///     """Ambire boards: True while the airgap switch is on AIR (USB data
     ///     and the radio cut off); False on boards without the switch."""
     Qstr::MP_QSTR_ambire_airgap_engaged => obj_fn_0!(ambire_airgap_engaged).as_obj(),
+
+    /// def ambire_joystick_active() -> bool:
+    ///     """Ambire boards with a joystick: true while it is pushed or
+    ///     pressed."""
+    Qstr::MP_QSTR_ambire_joystick_active => obj_fn_0!(ambire_joystick_active).as_obj(),
 
     /// def wait_ble_host_confirmation() -> LayoutContext[UiResult]:
     ///     """Pairing device: third screen (waiting for host confirmation).

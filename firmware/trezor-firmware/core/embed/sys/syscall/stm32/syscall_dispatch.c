@@ -86,6 +86,10 @@
 #include <io/camera.h>
 #endif
 
+#ifdef USE_AMBIRE_CAR
+#include <io/car.h>
+#endif
+
 #ifdef USE_POWER_MANAGER
 #include <io/power_manager.h>
 #endif
@@ -1210,6 +1214,21 @@ __attribute((no_stack_protector)) void syscall_handler(uint32_t *args,
       args[0] = joystick_read();
     } break;
 #endif  // USE_AMBIRE_JOYSTICK
+
+#ifdef USE_AMBIRE_CAR
+    case SYSCALL_AMBIRE_CAR_DRIVE: {
+      car_drive(args[0]);
+    } break;
+
+    case SYSCALL_AMBIRE_CAR_STOP: {
+      car_stop();
+    } break;
+
+    case SYSCALL_AMBIRE_CAR_GET_STATUS: {
+      car_status_t *status = (car_status_t *)args[0];
+      car_get_status__verified(status);
+    } break;
+#endif  // USE_AMBIRE_CAR
 
     default:
       applet_exit_fatal(applet, "Invalid syscall", __FILE_NAME__, __LINE__);

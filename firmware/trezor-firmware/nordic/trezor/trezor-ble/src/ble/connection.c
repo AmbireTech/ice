@@ -30,6 +30,7 @@
 #include <ncs_version.h>
 
 #include "ble_internal.h"
+#include "car.h"
 
 #define LOG_MODULE_NAME ble_connection
 LOG_MODULE_REGISTER(LOG_MODULE_NAME);
@@ -85,6 +86,10 @@ static void connection_update_params(void) {
 void connected(struct bt_conn *conn, uint8_t err) {
   char addr[BT_ADDR_LE_STR_LEN];
 
+  if (car_is_link(conn)) {
+    return;
+  }
+
   if (err) {
     LOG_ERR("Connection failed (err %u)", err);
     return;
@@ -133,6 +138,10 @@ void connected(struct bt_conn *conn, uint8_t err) {
 void disconnected(struct bt_conn *conn, uint8_t reason) {
   char addr[BT_ADDR_LE_STR_LEN];
 
+  if (car_is_link(conn)) {
+    return;
+  }
+
   bonded_connection = false;
 
   advertising_stop();
@@ -160,6 +169,10 @@ void disconnected(struct bt_conn *conn, uint8_t reason) {
 static void security_changed(struct bt_conn *conn, bt_security_t level,
                              enum bt_security_err err) {
   char addr[BT_ADDR_LE_STR_LEN];
+
+  if (car_is_link(conn)) {
+    return;
+  }
 
   bt_addr_le_to_str(bt_conn_get_dst(conn), addr, sizeof(addr));
 

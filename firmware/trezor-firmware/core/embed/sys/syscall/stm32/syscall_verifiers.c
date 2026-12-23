@@ -1766,4 +1766,23 @@ access_violation:
 
 #endif  // USE_AMBIRE_CAMERA
 
+// ---------------------------------------------------------------------
+#ifdef USE_AMBIRE_CAR
+
+void car_get_status__verified(car_status_t *status) {
+  if (!probe_write_access(status, sizeof(*status))) {
+    goto access_violation;
+  }
+
+  car_status_t status_copy = {0};
+  car_get_status(&status_copy);
+  *status = status_copy;
+  return;
+
+access_violation:
+  apptask_access_violation();
+}
+
+#endif  // USE_AMBIRE_CAR
+
 #endif  // KERNEL

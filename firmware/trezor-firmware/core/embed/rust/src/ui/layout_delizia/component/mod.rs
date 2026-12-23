@@ -50,6 +50,8 @@ mod ambire_ignite;
 #[cfg(feature = "ambire_game")]
 mod ambire_game;
 #[cfg(feature = "ambire_joystick")]
+mod ambire_car;
+#[cfg(feature = "ambire_joystick")]
 mod ambire_home;
 #[cfg(feature = "ambire_joystick")]
 mod ambire_night;

@@ -42,6 +42,11 @@ else()
   )
 endif()
 
+# Ambire boards: the car game's link to a Shell Bluetooth car
+if(CONFIG_AMBIRE_CAR)
+  target_sources(app PRIVATE src/ble/car.c)
+endif()
+
 include_directories(src/signals/inc)
 include_directories(src/trz_comm/inc)
 include_directories(src/ble/inc)

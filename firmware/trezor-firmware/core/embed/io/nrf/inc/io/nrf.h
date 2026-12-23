@@ -32,6 +32,7 @@ typedef enum : uint8_t {
   NRF_SERVICE_MANAGEMENT = 2,
   NRF_SERVICE_PRODTEST = 3,
   NRF_SERVICE_IDLE = 4,
+  NRF_SERVICE_CAR = 5,  // Ambire boards, [ambire_car]
 
   NRF_SERVICE_CNT  // Number of services
 } nrf_service_id_t;

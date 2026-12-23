@@ -72,9 +72,9 @@ def flame():
 def main():
     flame()
     with tempfile.TemporaryDirectory() as tmp:
-        sheet = shot(HERE / "icons.html", f"{tmp}/icons.png", 4032, 448)
-    entries = [icon(sheet.crop((i * 448, 0, i * 448 + 448, 448))) for i in range(8)]
-    entries.append(icon(sheet.crop((8 * 448, 0, 8 * 448 + 160, 160))))
+        sheet = shot(HERE / "icons.html", f"{tmp}/icons.png", 4480, 448)
+    entries = [icon(sheet.crop((i * 448, 0, i * 448 + 448, 448))) for i in range(9)]
+    entries.append(icon(sheet.crop((9 * 448, 0, 9 * 448 + 160, 160))))
     blob, at = b"", 2 * len(entries)
     for e in entries:
         blob += struct.pack("<H", at)

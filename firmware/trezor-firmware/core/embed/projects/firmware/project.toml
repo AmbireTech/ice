@@ -5,6 +5,7 @@ uses = [
     "ambire_airgap",
     "ambire_branding",
     "ambire_camera",
+    "ambire_car",
     "ambire_joystick",
     "ambire_game",
     "ambire_no_stellar",

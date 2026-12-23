@@ -64,8 +64,11 @@ if [ ! -L trezor ]; then
   if [ -d trezor ]; then rmdir trezor; fi
   ln -s "$MANIFEST" trezor
 fi
-if [ ! -d .west ]; then
-  west init -l --mf west.yml trezor
+if [ ! -f .west/config ]; then
+  # what "west init -l trezor" writes; west itself follows the link and wants
+  # the workspace beside the real manifest, in the read-only mount
+  mkdir -p .west
+  printf "[manifest]\npath = trezor\nfile = west.yml\n\n[zephyr]\nbase = zephyr\n" > .west/config
 fi
 want="$(sha256sum trezor/west.yml | cut -c1-16)"
 if [ "$(cat .manifest-stamp 2>/dev/null || true)" != "$want" ]; then

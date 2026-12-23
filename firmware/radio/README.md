@@ -4,9 +4,11 @@ Trezor's Bluetooth firmware, built for our radio: the Ebyte E73-2G4M08S1C
 module (nRF52840) on proto 0. Trezor's own boards talk to their radio over SPI
 with extra handshake lines; ours has only a two-wire serial link, so this build
 carries every message over that link instead. The Bluetooth side is Trezor's,
-unchanged.
+with one addition: it can also connect to a Shell toy car, for the RC car game
+(`src/ble/car.c`, `CONFIG_AMBIRE_CAR`; [firmware/README.md](../README.md#rc-car)).
 
-**Status: builds, not yet tried on hardware.**
+**Status: Trezor's side works (proto 0, 2026-11-09); the car part is tested on a
+computer only.**
 
 ## Build
 
@@ -14,6 +16,7 @@ unchanged.
 firmware/radio/build.sh            # -> firmware/radio/out/ambire_p0/zephyr.hex
 DEBUG=1 firmware/radio/build.sh    # with logging over SWD (RTT) -> out/ambire_p0-debug/
 firmware/radio/linktest/run.sh     # test of the serial framing on this computer
+firmware/radio/cartest/run.sh      # test of the car driver on this computer
 ```
 
 Needs Docker. The first build downloads the nRF Connect SDK version Trezor pins
@@ -39,7 +42,7 @@ Every message is one frame:
 
 | Byte | Meaning |
 |---|---|
-| 1 | `0xA0` + service number (0 Bluetooth data, 1 Bluetooth control, 2 management, 3 production test) |
+| 1 | `0xA0` + service number (0 Bluetooth data, 1 Bluetooth control, 2 management, 3 production test, 5 the car) |
 | 2 | payload length, 0 to 251 |
 | 3 ... | payload |
 | last | CRC-8 (polynomial 0x07, start 0x00, not reflected) of every byte before it |

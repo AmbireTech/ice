@@ -46,6 +46,8 @@ ambire_airgap = []
 ambire_joystick = []
 # Ambire boards: the QR camera (io/camera)
 ambire_camera = []
+# Ambire boards: the radio drives a Shell Bluetooth car (io/car)
+ambire_car = ["ble"]
 app_loading = ["sys/app_loading", "sec/mldsa44"]
 backlight = []
 ble = ["nrf"]

@@ -3,7 +3,10 @@ from typing import TYPE_CHECKING
 import storage.cache as storage_cache
 import trezorui_api
 from storage.cache_common import APP_COMMON_BUSY_DEADLINE_MS
-from trezor import TR, ui, utils
+from trezor import TR, ui, utils, workflow
+
+if utils.USE_POWER_MANAGER:
+    from trezor.power_management.autodim import autodim_clear
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -63,6 +66,16 @@ class HomescreenLayout(UsbAwareLayout):
     ) -> None:
         super().__init__(layout)
         self.render_indicator = render_indicator
+
+    def _event(self, event_call: Callable[..., Any], *args: Any) -> None:
+        # Ambire boards: the joystick reaches only the Rust side, which polls it
+        # on a timer. Using it is activity, as a touch is: without this the
+        # device dims, locks and sleeps in the middle of a game.
+        if trezorui_api.ambire_joystick_active():
+            workflow.idle_timer.touch()
+            if utils.USE_POWER_MANAGER:
+                autodim_clear()
+        super()._event(event_call, *args)
 
     def _paint(self) -> None:
         self.layout.paint()

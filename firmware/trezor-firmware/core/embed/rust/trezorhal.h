@@ -28,6 +28,10 @@
 #include <io/joystick.h>
 #endif
 
+#ifdef USE_AMBIRE_CAR
+#include <io/car.h>
+#endif
+
 #ifdef USE_AMBIRE_CAMERA
 #include <io/camera.h>
 #include <io/qr_scan.h>

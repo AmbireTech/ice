@@ -873,6 +873,25 @@ uint32_t joystick_read(void) {
 
 #endif  // USE_AMBIRE_JOYSTICK
 
+// ---------------------------------------------------------------------
+// car.h (Ambire boards)
+
+#ifdef USE_AMBIRE_CAR
+
+#include <io/car.h>
+
+void car_drive(uint32_t controls) {
+  syscall_invoke1(controls, SYSCALL_AMBIRE_CAR_DRIVE);
+}
+
+void car_stop(void) { syscall_invoke0(SYSCALL_AMBIRE_CAR_STOP); }
+
+void car_get_status(car_status_t *status) {
+  syscall_invoke1((uint32_t)status, SYSCALL_AMBIRE_CAR_GET_STATUS);
+}
+
+#endif  // USE_AMBIRE_CAR
+
 // =============================================================================
 // camera.h (Ambire boards)
 // =============================================================================

@@ -236,6 +236,11 @@ typedef enum {
 
   // Ambire boards, [ambire_joystick]
   SYSCALL_AMBIRE_JOYSTICK_READ,
+
+  // Ambire boards, [ambire_car]
+  SYSCALL_AMBIRE_CAR_DRIVE,
+  SYSCALL_AMBIRE_CAR_STOP,
+  SYSCALL_AMBIRE_CAR_GET_STATUS,
   // ------------------------------------------------------
   // Following syscalls are executed in kernel thread mode
 

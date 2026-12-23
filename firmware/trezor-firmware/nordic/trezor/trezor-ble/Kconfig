@@ -37,5 +37,11 @@ config TREZOR_UART_LINK
 	  stay-in-bootloader input and the reserved output, for boards whose
 	  radio has only the two UART wires to the MCU.
 
+config AMBIRE_CAR
+	bool "Drive a Shell Bluetooth car (Ambire boards)"
+	depends on BT_CENTRAL && BT_GATT_CLIENT
+	help
+	  For the MCU's car game: the radio also connects out, to one toy car
+	  (src/ble/car.c). The wallet's own link is not touched.
 
 endmenu

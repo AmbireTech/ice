@@ -213,6 +213,8 @@ Against the upstream base:
 | `src/apps/ambire_airgap/` (new), `src/apps/homescreen/__init__.py`, `upymod/{build.rs,Cargo.toml,qstrdefsport.h}`, `projects/firmware/Cargo.toml` | `[ambire_camera]`: airgapped signing with the Ambire app (see [Airgapped signing](#airgapped-signing)): the menu, connecting, the strict parsing of requests, and Trezor's own Ethereum signing run on them |
 | `io/joystick/` (new), `io/build.rs`, `io/Cargo.toml`, `sys/syscall/` (numbers, dispatch, stubs), `rust/build.rs`, `rust/trezorhal.h`, `rust/src/trezorhal/joystick.rs` (new), `projects/{kernel,firmware}/{Cargo,project}.toml`, `boards/ambire_v4.{h,toml}` | `[ambire_joystick]` (v4): the joystick's four directions from JOY_DIR's resistor ladder (ADC1 on PA2, LL driver, nearest of the 11 ladder levels) and its centre press (the power key); which way each contact points is one table in `ambire_home.rs` (read on a v4 board: left A, up B, down C, right D); the driver also returns the ADC's state and raw reading, for bring-up. `sys/startup/stm32u5/startup_init.c`: `AMBIRE_VDDA_VALID` (ambire_v4.h) marks VDDA valid (PWR_SVMCR_ASV) in the secure start-up, without which the ADC stays isolated |
 | `rust/.../component/ambire_home.rs`, `ambire_night.rs`, `res/ambire_night.bin` (new), `component/mod.rs`, `homescreen.rs`, `ambire_game.rs` | `[ambire_joystick]`: the home screen is the "Seven Night" design (a 3x2 grid of glass tiles on Ambire Black, purple and blue light, a volt glow under the cursor; drawn by `ambire_night.rs`, icons baked by `branding/home/bake.py`, text in the device's own fonts): Wallet, Bluetooth, Air-gap, Games, Settings and the side switch; the switch decides which links are live. The joystick moves, its centre press or a tap selects. The bottom bar and the selected item's name above it are a button too: a tap there does what the bar says. Games (a grid: the 3D maze, steered by the joystick, and snake) and Settings (lock, with "no PIN set" when there is nothing to lock with; the PIN pad's scramble on/off) run in the component; Bluetooth and Air-gap return what the swipe up returned, Lock what hold-to-lock did. The lock screen is the same grid with the links and Settings padlocked (selecting one asks for the PIN); the games play without it. What a tile has to explain (how to connect, slide the switch, no PIN) is a full page with a title and "Back" |
+| `io/car/` (new), `io/{build.rs,Cargo.toml}`, `io/nrf/inc/io/nrf.h`, `sys/syscall/`, `rust/src/trezorhal/car.rs` (new), `rust/.../component/ambire_car.rs` (new), `ambire_home.rs`, `projects/{kernel,firmware}/`; the radio's `nordic/trezor/trezor-ble/src/ble/car.{c,h}`, `car_proto.h` (new), `boards/ambire_p0.conf`, `Kconfig`, `CMakeLists.txt`, `trz_comm.{c,h}`, `connection.c`, `pairing.c` | `[ambire_car]`: the RC car game, see [RC car](#rc-car) |
+| `src/trezor/ui/layouts/homescreen.py`, `ui/api/firmware_micropython.rs`, `librust_qstr.h`, `mocks/generated/trezorui_api.pyi` | `[ambire_joystick]`: using the joystick counts as activity, as a touch does (`trezorui_api.ambire_joystick_active`); before, the device dimmed, locked and slept on battery in the middle of a game |
 | `rust/.../component/ambire_skin.rs` (new), `theme/mod.rs`, `component/{header,footer,frame,button,vertical_menu,progress}.rs`, `keyboard/pin.rs`, `ambire_{airgap,camera,game}.rs` | `[ambire_branding]`: Trezor's screens in the home screen's look, layout and behaviour unchanged: glass bars with a violet edge behind the title and the action, glass keys and menu rows, volt for what is active, 5 px side margins; the palette is `ambire_palette` in the theme. The page behind stays black: Trezor's animations cover things with black bars |
 | `rust/src/ui/display/accent.rs` (new), `ui/shape/{bar,circle,text,toif}.rs`, `storage/mod.rs`, `theme/mod.rs`, `ambire_{home,night,skin}.rs`, `homescreen.rs`, `tap_to_confirm.rs` | `[ambire_branding]`: the accent colour, a setting (Settings, Accent colour; storage key 0x71): Ambire's Volt, Purple and Blue, then Orange, Pink, Mint, Cyan and Ice. The second accent is computed from the first (light ones get violet, dark ones Volt, 75° apart and dimmed to a 3:1 contrast); the compiler refuses a palette that misses its contrasts. The theme's greens stay the default palette and the shapes swap them when drawn. Red is not offered: it means danger. Add new accents at the end only, the storage keeps the number |
 | `rust/.../component/ambire_ignite.rs`, `res/ambire_ignite.bin` (new), `hold_to_confirm.rs` | `[ambire_branding]`: press and hold is Ambire's faceted flame catching light from its foot up, seven rays coming on round it, in place of Trezor's circles; the timing and touches are Trezor's |
@@ -293,6 +295,36 @@ entry, an encrypted session, and an EIP-1559 transaction reviewed and
 confirmed on the device; the signature recovers to the device's own
 `m/44'/60'/0'/0/0` address. An idle connection stays up (40 s measured with
 nothing sent).
+
+### RC car
+
+Games, RC car: the joystick drives a Shell Bluetooth car. **It needs the radio's
+firmware from the same commit** (`radio/build.sh`, flashed with the jig); with an
+older one the game says that the radio needs an update.
+
+- **Connecting:** switch the car on, close Shell's app on every phone near it (a
+  car that is connected to one cannot be found), airgap switch off AIR, open the
+  game. The device takes the nearest car it hears within a second of the first.
+  Nothing is paired and nothing is kept: these cars have no pairing, whoever
+  connects first drives. The wallet's own Bluetooth connection stays up beside it.
+- **Driving:** up and down, left and right, and both together. A press stops the
+  car; then up is the lights, right is turbo, left quits, a press drives on.
+- **Which cars:** those called `SL-...` (Shell Racing Legends: plain commands) and
+  `QCAR-...` (2020 on: AES-128 commands under a key that is the same in every car).
+- **It stops by itself:** the radio wants to hear from the game all the time. After
+  0.6 s of silence (locked, asleep, crashed) it stands the car still, after 3 s it
+  lets it go.
+- **What it cannot do to the wallet:** pairing is refused on a car's link, the
+  wallet's Bluetooth code ignores that link, and only the car's name (printable
+  ASCII, 20 characters) and charge reach the main chip.
+
+Tests: `radio/cartest/run.sh` (the radio's side against a made-up car, its QCAR
+commands against 15 recorded from Shell's app) and the car screens of
+`tests/screens/run.sh`. **Not tried with a real car yet.** Protocols from
+[ShellRacingRemote](https://github.com/mesailde/ShellRacingRemote),
+[RacingCarsController](https://github.com/tmk907/RacingCarsController),
+[BLE-RC-Car-ESP32](https://github.com/jenkings/BLE-RC-Car-ESP32) and
+[scrool's notes](https://gist.github.com/scrool/e79d6a4cb50c26499746f4fe473b3768).
 
 ### What the home screen shows
 
@@ -495,7 +527,7 @@ The rules, each with a test:
 Rows that need more than one page have a counter in the footer. A user operation
 that Ambire's paymaster pays for ends with who pays, without a fee in ETH.
 
-Flash: v4's firmware is about 27 kB below its limit of 1,679,360 bytes. The
+Flash: v4's firmware is about 23 kB below its limit of 1,679,360 bytes. The
 limit is the chip's 2 MB less the bootloaders, storage and assets.
 
 ## QR camera test

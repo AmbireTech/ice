@@ -18,6 +18,10 @@ panel = "io/display_panel_dem240320b1"
 # A raycaster maze behind 7 quick taps on the home screen (firmware only)
 [ambire_game]
 
+# The car game (Games, RC car): the radio drives a Shell Bluetooth car. Needs the
+# radio's firmware from firmware/radio/build.sh of the same age.
+[ambire_car]
+
 # Without Stellar: its app takes 38 kB of flash (firmware only)
 [ambire_no_stellar]
 

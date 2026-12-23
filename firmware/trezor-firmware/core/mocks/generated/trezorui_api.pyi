@@ -730,6 +730,12 @@ def ambire_airgap_engaged() -> bool:
 
 
 # rust/src/ui/api/firmware_micropython.rs
+def ambire_joystick_active() -> bool:
+    """Ambire boards with a joystick: true while it is pushed or
+    pressed."""
+
+
+# rust/src/ui/api/firmware_micropython.rs
 def wait_ble_host_confirmation() -> LayoutContext[UiResult]:
     """Pairing device: third screen (waiting for host confirmation).
     Returns on BLEEvent::{PairingCanceled, Disconnected}."""

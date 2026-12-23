@@ -176,6 +176,8 @@ screen("progress title", lambda: Bare(ui.show_progress(description="Please wait"
 # ---- our own screens: the home screen, driven with the joystick and the switch
 LEFT, UP, DOWN, RIGHT, CENTER = "A", "B", "D", "H", "P"
 AIR, OFF_AIR = "1", "0"
+# the simulated car (io/car/unix/car.c): its state, charge and name
+FAR, FOUND, NEAR = "1255", "2255SL-296 GTB", "3087SL-296 GTB"
 
 
 def put(path, value):
@@ -184,14 +186,15 @@ def put(path, value):
 
 
 def home(name, make, *steps, ends=False):
-    """Paints the screen after each step: a key, a switch position, a tap or
-    a number of ms to wait. With ends, the last step must leave the screen."""
+    """Paints the screen after each step: a key, a switch position, a tap,
+    a number of ms to wait, a car, or what the car has to be told. With ends, the last step must leave the screen."""
     global index
     index += 1
     print(index, name)
     display.record_start(OUT, index)
     put("/tmp/ambire_joystick", "@")
     put("/tmp/ambire_airgap", OFF_AIR)
+    put("/tmp/ambire_car", FAR)
     timers = []
     done = False
     with make() as layout:
@@ -220,6 +223,17 @@ def home(name, make, *steps, ends=False):
             elif isinstance(step, tuple):
                 layout.touch_event(1, *step)
                 done = layout.touch_event(4, *step) is ui.LayoutState.DONE
+            elif step[0] == "=":  # the car gets just these controls
+                with open("/tmp/ambire_car_controls") as f:
+                    got = f.read()
+                assert got == step[1:], name + ": the car got " + got + ", not " + step[1:]
+                continue
+            elif len(step) >= 4:
+                put("/tmp/ambire_car", step)
+                run(40)
+            elif step[0] == "+":  # a key held on
+                put("/tmp/ambire_joystick", step[1:])
+                run(40)
             elif step in (AIR, OFF_AIR):
                 put("/tmp/ambire_airgap", step)
                 run(40)
@@ -260,12 +274,27 @@ home("soft key shows how to slide", grid(), AIR, BAR)
 home("soft key on AIR opens the menu", grid(), AIR, RIGHT, BAR, ends=True)
 home("soft key in the settings locks", grid(), DOWN, BAR, BAR, ends=True)
 home("soft key: scramble, twice", grid(), DOWN, BAR, DOWN, BAR, BAR)
-home("soft key: games, back", grid(), (40, 160), LEFT, BAR)
+home("soft key: games, back", grid(), (40, 160), LEFT, DOWN, BAR)
 home("soft key: snake pauses, plays, quits", grid(), (40, 160), RIGHT, BAR, 300, BAR, (60, 306), BAR, (180, 306))
 home("soft key unlocks", lock, BAR, ends=True)
 home("below the tiles, above the name", grid(), (120, 206), CENTER, ends=True)
 home("scramble", grid(), DOWN, CENTER, DOWN, CENTER)
-home("games, back", grid(), (40, 160), (200, 110))
+home("games, back", grid(), (40, 160), (160, 150))
+CAR = ((40, 160), DOWN, CENTER)
+# A B D H: left, forward, back, right (joystick.h); 01 02 04 08 forward, back,
+# left, right, 10 lights, 20 turbo (car.h)
+home("car: none yet, then found, then driving", grid(), *(CAR + ("=00", FOUND, NEAR, "=00")))
+home("car: driving", grid(), *(CAR + (NEAR, "+B", "=01", "+J", "=09", "+A", "=04", "+D", "=02", "+@", "=00")))
+home("car: a press stops it, the joystick chooses", grid(), *(CAR + (NEAR, CENTER, "+B", "=10", "+@", RIGHT, "=30", CENTER, "+B", "=31")))
+home("car: left quits", grid(), *(CAR + (NEAR, CENTER, LEFT, "=stopped")))
+home("car: by touch", grid(), *(CAR + (NEAR, (60, 250), 40, "=10", (180, 250), 40, "=30", (60, 250), 40, "=20", BAR, (180, 306), "=stopped")))
+home("car: lost while stopped, found again", grid(), *(CAR + (NEAR, CENTER, FAR, NEAR, "+B", "=01")))
+home("car: a press leaves the search", grid(), *(CAR + (CENTER, "=stopped")))
+home("car: a held direction does not leave it", grid(), *(CAR + (NEAR, "+A", FAR, 500, "=04")))
+home("car: on AIR", grid(), AIR, *(CAR + ("5255",)))
+home("car: the radio starts", grid(), *(CAR + ("5255",)))
+home("car: other states", grid(), *(CAR + ("4255QCAR-0000", "6255", "7255")))
+home("car: nearly empty, a long name", grid(), *(CAR + ("3009SL-Daytona SP3 WWWWW",)))
 home("locked, unlock", lock, CENTER, ends=True)
 home("locked, games play", lock, LEFT, DOWN, CENTER)
 screen("airgap QR", lambda: ui.ambire_show_ur(title="Scan with Ambire", ur_type="eth-signature", cbor=bytes(range(100))))

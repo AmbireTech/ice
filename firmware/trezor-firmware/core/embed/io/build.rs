@@ -14,6 +14,8 @@ mod button;
 mod joystick;
 #[path = "camera/build.rs"]
 mod camera;
+#[path = "car/build.rs"]
+mod car;
 #[path = "display/build.rs"]
 mod display;
 #[path = "gfx/build.rs"]
@@ -59,6 +61,7 @@ fn main() -> Result<()> {
                 button if cfg!(feature = "button"),
                 camera if cfg!(feature = "ambire_camera"),
                 joystick if cfg!(feature = "ambire_joystick"),
+                car if cfg!(feature = "ambire_car"),
                 display,
                 gfx,
                 haptic if cfg!(feature = "haptic"),

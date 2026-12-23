@@ -37,6 +37,9 @@ static K_FIFO_DEFINE(fifo_uart_rx_ble);
 static K_FIFO_DEFINE(fifo_uart_rx_ble_manager);
 static K_FIFO_DEFINE(fifo_uart_rx_management);
 static K_FIFO_DEFINE(fifo_uart_rx_prodtest);
+#ifdef CONFIG_AMBIRE_CAR
+static K_FIFO_DEFINE(fifo_uart_rx_car);
+#endif
 
 atomic_t g_suspended_flag = ATOMIC_INIT(0);
 
@@ -99,6 +102,11 @@ void process_rx_msg(uint8_t service_id, uint8_t *data, uint32_t len) {
     case NRF_SERVICE_PRODTEST:
       k_fifo_put(&fifo_uart_rx_prodtest, buf);
       break;
+#ifdef CONFIG_AMBIRE_CAR
+    case NRF_SERVICE_CAR:
+      k_fifo_put(&fifo_uart_rx_car, buf);
+      break;
+#endif
     default:
       LOG_WRN("Unknown service");
       k_free(buf);
@@ -121,6 +129,12 @@ trz_packet_t *trz_comm_poll_data(nrf_service_id_t service) {
       return NULL;
   }
 }
+
+#ifdef CONFIG_AMBIRE_CAR
+trz_packet_t *trz_comm_poll_car(k_timeout_t timeout) {
+  return k_fifo_get(&fifo_uart_rx_car, timeout);
+}
+#endif
 
 #ifdef CONFIG_TREZOR_UART_LINK
 /* The UART is the link itself and always runs: there is no separate prodtest

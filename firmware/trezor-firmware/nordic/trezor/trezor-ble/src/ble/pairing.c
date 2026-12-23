@@ -28,6 +28,7 @@
 #include <zephyr/logging/log.h>
 
 #include "ble_internal.h"
+#include "car.h"
 
 #define LOG_MODULE_NAME ble_pairing
 LOG_MODULE_REGISTER(LOG_MODULE_NAME);
@@ -92,6 +93,10 @@ void pairing_complete(struct bt_conn *conn, bool bonded) {
 
 void pairing_failed(struct bt_conn *conn, enum bt_security_err reason) {
   char addr[BT_ADDR_LE_STR_LEN];
+
+  if (car_is_link(conn)) {
+    return;
+  }
 
   bt_addr_le_to_str(bt_conn_get_dst(conn), addr, sizeof(addr));
 

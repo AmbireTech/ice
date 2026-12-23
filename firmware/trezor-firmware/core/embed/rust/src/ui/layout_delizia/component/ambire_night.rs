@@ -471,6 +471,7 @@ pub enum Icon {
     Maze,
     Snake,
     Back,
+    Car,
     Lock,
 }
 

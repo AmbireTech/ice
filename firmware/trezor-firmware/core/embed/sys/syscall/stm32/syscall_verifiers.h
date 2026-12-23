@@ -429,4 +429,13 @@ void camera_get_status__verified(camera_status_t *status);
 
 #endif  // USE_AMBIRE_CAMERA
 
+// ---------------------------------------------------------------------
+#ifdef USE_AMBIRE_CAR
+
+#include <io/car.h>
+
+void car_get_status__verified(car_status_t *status);
+
+#endif  // USE_AMBIRE_CAR
+
 #endif  // KERNEL

@@ -6,6 +6,8 @@ pub mod airgap;
 pub mod joystick;
 #[cfg(feature = "ambire_camera")]
 pub mod camera;
+#[cfg(feature = "ambire_car")]
+pub mod car;
 #[cfg(feature = "ble")]
 pub mod ble;
 pub mod display;
