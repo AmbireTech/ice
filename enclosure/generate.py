@@ -788,10 +788,12 @@ def without_footprints(text: str, refs: tuple[str, ...]) -> str:
     return "".join(out) + text[last:]
 
 
-def board_model(board_path: Path, tmp: Path, thickness: float, drop: tuple[str, ...] = ()) -> tuple[dict, bytes]:
+def board_model(board_path: Path, tmp: Path, b: dict, drop: tuple[str, ...] = ()) -> tuple[dict, bytes]:
     """The populated board for the preview: KiCad's own export (body, soldermask, pads,
-    every part model), no silkscreen (the print is drawn by the page, per scheme)."""
+    every part model), no silkscreen (the print is drawn by the page, per scheme). A part
+    whose model is missing is drawn as its fab outline, UNMODELLED_MAX_H tall."""
     groups: dict[tuple, list] = {}
+    thickness, drawn = b["t"], set(drop)
     for ref, mat, v, tri in kicad_glb(board_path, tmp, "--include-soldermask", "--include-pads", "--no-dnp", drop=drop):
         pb = (mat or {}).get("pbrMetallicRoughness", {})
         r, g_, b_, a = pb.get("baseColorFactor", [0.55, 0.55, 0.55, 1.0])
@@ -800,9 +802,22 @@ def board_model(board_path: Path, tmp: Path, thickness: float, drop: tuple[str, 
             role = "pads" if pb.get("metallicFactor", 0) > 0.5 else "mask" if a < 1 else "body"
         else:
             role = "part"
+            drawn.add(ref)
         key = (role, round(r, 3), round(g_, 3), round(b_, 3))
         model = np.c_[v[:, 0], -v[:, 1], v[:, 2] - thickness]
         groups.setdefault(key, []).append((model, tri))
+    bare = sorted(ref for ref, f in b["fps"].items() if ref not in drawn and not f["dnp"]
+                  and not f["lib"].startswith(("TestPoint", "MountingHole")))
+    unknown = [r for r in bare if r not in UNMODELLED_MAX_H]
+    if unknown:
+        raise SystemExit(f"parts with no 3D model and no height: {unknown}")
+    for ref in bare:
+        (x0, y0), (x1, y1) = fab_world(b["fps"][ref]).min(0), fab_world(b["fps"][ref]).max(0)
+        h = UNMODELLED_MAX_H[ref]
+        z = (0, h) if b["fps"][ref]["layer"] == "F.Cu" else (-thickness - h, -thickness)
+        colour = (0.75, 0.72, 0.64) if ref.startswith("J") else (0.3, 0.3, 0.32) if ref.startswith("L_") else (0.1, 0.1, 0.11)
+        groups.setdefault(("part", *colour), []).append(tessellated(box(x0, y0, x1, y1, *z)))
+    print(f"  drawn from their outlines (no 3D model): {', '.join(f'{r} {np.ptp(fab_world(b['fps'][r])[:, 0]):.1f}x{np.ptp(fab_world(b['fps'][r])[:, 1]):.1f}' for r in bare)}")
     header, blob = pack_mesh(groups)
     header["maskBack"] = float(min(P[:, 2].min() for (role, *_), lst in groups.items() if role == "mask" for P, _ in lst))
     return header, blob
@@ -1998,7 +2013,7 @@ def main():
         glb.unlink()
 
     with tempfile.TemporaryDirectory() as tmp:
-        header, blob = board_model(BOARD, Path(tmp), T)
+        header, blob = board_model(BOARD, Path(tmp), b)
     header["bin"] = base64.b64encode(blob).decode()
     (WEB / "board.json").write_text(json.dumps(header, separators=(",", ":")), encoding="utf-8")
     hw, hw_blob = pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, (cx, cy), z_pcb_bot, z_back, pcb, (male, tab, pins, [(cx + sg_ * CONN_PACK["magnet_pitch"] / 2, cy) for sg_ in (-1, 1)]))

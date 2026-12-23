@@ -66,7 +66,7 @@ function boardMesh(data, maskMat) {
 // The flame across the back, drawn per scheme: every facet in ink, with a hairline of
 // mask between facets so one ink still shows the faceting. Mirrored, so it reads right
 // from behind.
-function flameTexture(flame, scheme, slots) {
+function flameTexture(flame, scheme, slots, screws) {
   const [bx0, by0, bx1, by1] = flame.box;
   const c = document.createElement("canvas");
   c.width = 2048;
@@ -84,9 +84,15 @@ function flameTexture(flame, scheme, slots) {
   x.lineWidth = flame.gap * unitsPerMm;
   x.lineJoin = "round";
   for (const p of paths) x.stroke(p);
-  // no print where the board is cut out for the display's ribbons
+  // no print where the board is open: the display's ribbons, the screws
   x.setTransform(c.width / (flame.at[0] - flame.at[2]), 0, 0, c.height / (flame.at[3] - flame.at[1]), c.width, 0);
   for (const [x0, y0, x1, y1] of slots) x.clearRect(x0 - flame.at[0], y0 - flame.at[1], x1 - x0, y1 - y0);
+  x.globalCompositeOperation = "destination-out";
+  for (const [hx, hy] of screws.holes) {
+    x.beginPath();
+    x.arc(hx - flame.at[0], hy - flame.at[1], screws.d / 2 + 0.1, 0, 2 * Math.PI);
+    x.fill();
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -193,7 +199,7 @@ export async function loadDevice(d, screenMap) {
   const setPrint = (s) => {
     maskMat.color.set(s.mask);
     flameMat.map?.dispose();
-    flameMat.map = s.ink ? flameTexture(d.flame, s, d.board.slots) : null;
+    flameMat.map = s.ink ? flameTexture(d.flame, s, d.board.slots, d.screws) : null;
     flameMat.needsUpdate = true;
     flame.visible = !!s.ink;   // Incognito: a plain black board, no flame
   };
