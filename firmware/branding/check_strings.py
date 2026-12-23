@@ -28,7 +28,7 @@ BRAND = re.compile(r"trezor|suite", re.I)
 # "Trezor" as a word: not inside an identifier or a module path (trezor.ui),
 # but trezor.io counts
 WORD = re.compile(rb"(?i)(?<![A-Za-z0-9_/.])trezor(?![A-Za-z0-9_/]|\.(?!io)[a-z])")
-# Kept on purpose (firmware/README.md, "Trezor's name, where it stays")
+# Kept on purpose (firmware/docs/port.md, "Trezor's name, where it stays")
 KEPT = {
     rb"Trezor FIDO (Root CA|EE) Serial": "FIDO attestation certificate",
     rb"Trezor Steakhouse": "names of third-party Ethereum vaults",

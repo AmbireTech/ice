@@ -1,5 +1,6 @@
 // What the cars understand: the same frames as the radio's car_proto.h, for
 // the test page (index.html). test.mjs checks them against recorded ones.
+// To drive a car from Chrome: python3 -m http.server 8766 --bind 127.0.0.1 -d <this folder>
 
 export const FORWARD = 1, BACK = 2, LEFT = 4, RIGHT = 8, LIGHTS = 16, TURBO = 32
 

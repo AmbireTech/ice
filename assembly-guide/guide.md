@@ -196,7 +196,7 @@ tested procedure.
 #### Sources
 
 - `jig/README.md` (the jig, the order of the steps, the switches and lights)
-- `firmware/README.md` (build, `info`, `trustzone`, `flash`, the two boards)
+- `firmware/README.md` (build, the two boards), `firmware/docs/swd.md` (`info`, `trustzone`, `flash`)
 - `firmware/swd.py` (`--board`, `--probe`, the radio commands and their messages)
 - `firmware/radio/README.md` (the radio's image)
 - `jig/frozen.json` (the pads and holes)
@@ -386,7 +386,7 @@ settled in the bezel (owner, 2026-12-09).
 - `src/blocks/Camera.tsx` (lens away from the board, flex flat into a bottom-contact connector)
 - `production/build_jlc_files.py` (`HAND_FIT`: flip lock, bottom contact)
 - `scripts/checkFpc.py` (`J_CAM` opens west)
-- `firmware/README.md` ("QR camera test")
+- `firmware/docs/camera.md`
 - `docs/v4/enclosure/enclosure.json` (`camera`: where the shell seats the head)
 
 ## Chapter: The case
@@ -600,7 +600,7 @@ Not in the eight steps, but the device is not complete without them.
 #### Open
 
 - OPEN: a test of the finished unit (display, touch, joystick, camera, airgap switch,
-  radio, charging). `docs/design.md` and `firmware/README.md` list bring-up checks for the
+  radio, charging). `docs/design.md` lists bring-up checks for the
   design; no per-unit test is written.
 
 #### Picture
@@ -611,5 +611,5 @@ Not in the eight steps, but the device is not complete without them.
 
 - `enclosure/joycap.py` and `enclosure/generate.py` (`CASE_README`: the cap)
 - `docs/pack.md` and `pack/README.md`
-- `firmware/README.md` ("Update the firmware over USB")
+- `firmware/README.md` ("Update over USB")
 - `CLAUDE.md` (check the build before a test)

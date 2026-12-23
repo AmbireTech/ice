@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Host tests of the airgapped QR flow (firmware/README.md, "Airgapped
-# signing"): test vectors from the Ambire app's own libraries, the firmware's
+# Host tests of the airgapped QR flow (firmware/docs/signing.md): test vectors from the Ambire app's own libraries, the firmware's
 # UR codec in Rust, its Python package under CPython (with Trezor's Ethereum
 # code computing the digests), and the device's own URs decoded by the app's
 # libraries. Needs node, cargo, python3 with pycryptodome, and the Ambire app

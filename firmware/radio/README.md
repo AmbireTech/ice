@@ -1,14 +1,9 @@
-# Radio firmware (proto 0)
+# Radio firmware
 
 Trezor's Bluetooth firmware, built for our radio: the Ebyte E73-2G4M08S1C
-module (nRF52840) on proto 0. Trezor's own boards talk to their radio over SPI
-with extra handshake lines; ours has only a two-wire serial link, so this build
-carries every message over that link instead. The Bluetooth side is Trezor's,
-with one addition: it can also connect to a Shell toy car, for the RC car game
-(`src/ble/car.c`, `CONFIG_AMBIRE_CAR`; [firmware/README.md](../README.md#rc-car)).
-
-**Status: Trezor's side works (proto 0, 2026-11-09); the car part drove
-a real car from a v4 board (2026-12-23).**
+module (nRF52840), the same on every board so far. Trezor's own boards talk to
+their radio over SPI with extra handshake lines; ours has only a two-wire serial
+link, so this build carries every message over that link instead.
 
 ## Build
 
@@ -16,7 +11,6 @@ a real car from a v4 board (2026-12-23).**
 firmware/radio/build.sh            # -> firmware/radio/out/ambire_p0/zephyr.hex
 DEBUG=1 firmware/radio/build.sh    # with logging over SWD (RTT) -> out/ambire_p0-debug/
 firmware/radio/linktest/run.sh     # test of the serial framing on this computer
-firmware/radio/cartest/run.sh      # test of the car driver on this computer
 ```
 
 Needs Docker. The first build downloads the nRF Connect SDK version Trezor pins
@@ -42,7 +36,7 @@ Every message is one frame:
 
 | Byte | Meaning |
 |---|---|
-| 1 | `0xA0` + service number (0 Bluetooth data, 1 Bluetooth control, 2 management, 3 production test, 5 the car) |
+| 1 | `0xA0` + service number (0 Bluetooth data, 1 Bluetooth control, 2 management, 3 production test, 5 games) |
 | 2 | payload length, 0 to 251 |
 | 3 ... | payload |
 | last | CRC-8 (polynomial 0x07, start 0x00, not reflected) of every byte before it |
@@ -61,39 +55,17 @@ its own.
 - **Trezor's serial echo test mode**: the serial port is the link itself, so
   the "start/stop UART" management commands do nothing.
 - **The handshake and signal lines** (ready, request, stay-in-bootloader,
-  reserved output): proto 0 does not have them.
+  reserved output): our boards do not have them.
 
-## Flashing over SWD
+## Flashing
 
-Connect a SWD probe to the radio's SWDIO and SWDCLK pads, with GND and the
-3.3 V reference from the main board's test pads. The STM32 firmware must have
-the radio switched on (the airgap switch must allow it).
-
-```sh
-openocd -f interface/cmsis-dap.cfg -f target/nrf52.cfg \
-  -c "init; halt; nrf5 mass_erase; program firmware/radio/out/ambire_p0/zephyr.hex verify reset; exit"
-```
-
-Use your probe's interface file in place of `cmsis-dap.cfg`. Newer nRF52840
-chips ship with debug access locked (APPROTECT). If OpenOCD cannot halt the
-chip, unlock it first with an erase-all through the CTRL-AP; this wipes the
-chip:
+Only over SWD, on the [jig](../../jig/README.md): the device cannot update its radio.
+`firmware/swd.py` on its own flashes both chips, board after board. The radio alone:
 
 ```sh
-openocd -f interface/cmsis-dap.cfg -f target/nrf52.cfg \
-  -c "init; nrf52_recover; exit"
+firmware/swd.py radio-power   # selector on MCU, airgap switch off AIR: switches the radio on
+firmware/swd.py radio-flash   # selector on RADIO, the board still powered
 ```
 
-`nrf52_recover` exists in recent OpenOCD releases; with a J-Link,
-`nrfutil device recover` does the same. An erase-all leaves the lock armed for
-the next power-up. To keep debug access open on those chips, also write `0x5A`
-to the debug-lock word of the chip's user configuration (UICR.APPROTECT,
-address `0x10001208`) when flashing; this firmware then opens the debug port at
-every start (an image built with Trezor's production settings would lock it):
-
-```sh
-openocd -f interface/cmsis-dap.cfg -f target/nrf52.cfg \
-  -c "init; halt; nrf5 mass_erase; program firmware/radio/out/ambire_p0/zephyr.hex verify; flash fillw 0x10001208 0x5A 1; reset; exit"
-```
-
-None of these commands has been tried on our board yet.
+A radio that `radio-flash` reports as locked needs `firmware/swd.py radio-recover`
+first. That erases everything on it, the Bluetooth pairings included.
