@@ -704,6 +704,10 @@ The owner on 28-elegoo: the best result so far, the sizing right, almost no warp
 no grip notch. The two printers' settings differ from here on: the Anycubic stays on 0.1 mm at 2.8 s (#27, its best),
 the Saturn on 0.05 mm at 2.3 s (28-elegoo).
 
+Printed as #29 (Anycubic) and 29-elegoo (Saturn), reported 2026-12-23: the slab near perfect on both (the Saturn's
+broke one piece), so both slab recipes stay. Covers: the Saturn gave one of three, the Anycubic had two failed
+pieces; details in `../prints.md`.
+
 **The cover** (`generate.py`, `COVER_GRIP`): three grooves across its outer face at the head's end, 0.5 mm deep, a
 steep wall toward the way out and a ramp behind it; the 0.7 mm chamfer in the head's top edge is gone. Tray unchanged
 (its STL is AA's byte for byte). `plate_ad_covers.json`: `coverB` and `coverB2` on the head's corner with seven braces

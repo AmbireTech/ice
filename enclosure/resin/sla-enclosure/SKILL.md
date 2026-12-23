@@ -172,14 +172,18 @@ printed; it is measured on the resin's family, not on this resin.
   inner face, one on its end bar) one was missing entirely; which is not known. The end-bar pose holds a
   54 mm tall door by one row of tips at its foot, and the corner pose was on plate AA when the owner
   called everything but the lying cover OK, so plate AD carries two on the corner and one on the end bar.
+  Owner, 2026-12-23: 28-elegoo's surviving cover has three support marks on one corner, so the corner pose
+  printed and the end-bar pose is the one that was lost. Plate AD (#29, 29-elegoo): the Saturn gave one cover
+  of three, the Anycubic had two failed pieces (which ones not said yet). Owner: both covers should be on
+  supports. Which of AD's covers failed is not known yet: do not re-pose them before the owner says.
 - **The cover's grip** (owner, 2026-12-22: "no grip notch on that lid"). A 0.7 mm chamfer in the head's
   top edge gave a nail nothing to pull against. Now three grooves in the outer face at the head's end
   (`COVER_GRIP`): a steep wall toward the way out, a ramp behind it, 0.5 mm deep. Not printed.
 - **Slab on the Anycubic** (owner, 2026-12-19: not brittle as before, but never off the plate by accident). With
   bottom 25 s x 3 it came off in one piece and sometimes let go in the print; with 35 s x 4 it holds and comes off
   in pieces. Plate AB keeps the four bottom layers and brings the exposure down in 4 layers instead of 15
-  (`set_settings.py --transition 4`), which gives the slab the old one's total dose. Not printed. If it still
-  chips, the next step is three bottom layers; fewer bottom layers is the step that risks the plate.
+  (`set_settings.py --transition 4`), which gives the slab the old one's total dose (221 s for 1 mm).
+  **Settled** (#27, #29; owner, 2026-12-23: near perfect, off with a single motion and in one piece). Keep it.
 - **Saturn: layers split at 0.1 mm** (27-elegoo, 2026-12-21: split along the layer lines in many places).
   The record: every 0.1 mm print on it at 1.8 to 2.5 s was fragile, broke across a wall, lost a half or split,
   bar two; both 0.05 mm prints came out whole. The owner's own Elegoo profile for this resin is 2.3 s at
@@ -192,9 +196,14 @@ printed; it is measured on the resin's family, not on this resin.
 - **Slab on the Saturn at 0.05 mm** (28-elegoo: extremely stuck, came off in little pieces). That profile gives
   the 1 mm slab 343 s (32 s x 5, then 10 transition layers), against about 209 s for the 0.1 mm slab that
   came off in one piece. Plate AD: `resin_saturn_print9_soft.toml`, bottom 32 s x 3 and 4 transition layers,
-  195 s; the first layers on the plate are unchanged. Dose is not the whole story on this printer (20-elegoo's
-  slab came off whole and 24-elegoo's chipped on nearly the same exposures). Still stuck: bottom 28 s next,
-  which is the step that risks the plate.
+  195 s; the first layers on the plate are unchanged. **Settled** (29-elegoo; owner, 2026-12-23: nearly
+  perfect, one piece broke). Keep it.
+- **The slab's rule, both printers**: what makes it stuck and brittle is the light the whole slab gets, not
+  the first layers' exposure. Bottom and transition counts are in layers, so at half the layer height the
+  same counts over-expose twice the share of a 1 mm slab (28-elegoo: 15 of its 20 layers). Hold the slab near
+  200 s per mm (Anycubic 221 s, Saturn 195 s) and recount whenever the layer height or the slab's thickness
+  changes. One thing this does not explain: 20-elegoo's slab came off whole and 24-elegoo's chipped on
+  nearly the same exposures.
 - **The front's slot prints short for the back's tongue** (noted since print #10.2; #27: the front has to
   be stretched to snap, most easily toward the bottom). The tongue's clearance cannot grow (the north hook
   holds by it): `FRONT_SOUTH_OUT=0.15` moves the bezel's south wall instead, a print variant like
