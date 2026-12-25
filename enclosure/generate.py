@@ -90,7 +90,6 @@ from build123d import (
     GeomType,
     Kind,
     Rectangle,
-    Cone,
     Cylinder,
     Pos,
     RectangleRounded,
@@ -240,6 +239,12 @@ FIT = 0.15
 # bezel's slot and went in with force (owner, print #10.2). Its inner side stays at FIT: a bezel
 # that prints smaller than the back tightens the outer side and loosens the inner one.
 TONGUE_T, TONGUE_H, TONGUE_CLR = 1.3, 1.8, 0.2
+# Corner bind (2026-12-25): plastic parts are stiffest at their corners, so an inner part's outside
+# radius must be larger than the outer part's inside radius, or a small size error jams the joint
+# there first (Rotheiser, Joining of Plastics, p.34). One radius grown by the fit (concentric
+# corners) is the wrong way round. The tongue inside the skirt and the bezel's fill inside the
+# tongue both get this much more radius than concentric corners would.
+CORNER_EASE = 0.5
 # The bezel's skirt (its outer wall round the tongue) is 0.8-1.0 mm thick, and it holds the
 # pocket the bezel prints sealed against the film: the first resin print (2026-11-14) tore
 # it off at its root. A 45 deg fillet that deep where the skirt meets the slot's ceiling,
@@ -264,6 +269,10 @@ DRAFT_BACK_MM = 2.0
 MAX_UNSUPPORTED = 45.0
 MIN_WALL = 1.2        # thinnest the drafted wall may get, at the back and front faces
 WINDOW_MARGIN = 0.3   # display window beyond the viewing area, each side
+# The seam is the bezel's only hard stop (2026-12-25): its fill and bosses end this far over the
+# board, so a board or a standoff a little tall does not hold the seam open (Rotheiser p.266: closing
+# on the bosses first leaves a gap round the perimeter). The screws take the gap up at the bosses.
+BOARD_CLR = 0.15
 # Screws: M2 pan head, self-tapping into the bezel's bosses, from the back.
 WEB_MAX = 2.0        # a standoff this close to a wall is joined to it
 STANDOFF_R = 2.5     # shell standoff under each board hole (the board keeps parts 2.6 mm off the hole centre)
@@ -276,7 +285,11 @@ BOSS_R, PILOT_R = 2.2, 0.85  # bezel boss, 1.7 mm pilot for an M2 cutting its ow
 # BOSS_SLOT wide into the nearest pocket (the screen's, or the chin's), over the pocket's whole
 # height: the wash flows through it. The pilot ends PILOT_PAST_TIP over the screw's tip, with
 # FRONT_SKIN or more of bezel left over it.
-PILOT_PAST_TIP = 0.3
+# The head seats on a flat (2026-12-25). It sat on the 45 deg roof the counterbore had for printing
+# on its back: a cone under a head wedges the plastic apart, and it stopped the head 0.15 mm early,
+# half the room before the tip. The halves print standing now, where a flat roof needs no support.
+PILOT_PAST_TIP = 0.4
+SEAT_T = 0.8         # of plastic over the seat, where a part notches the standoff over it
 PIN_R = 1.0          # locating pin in a 2.2 mm board hole
 HOOK = (30.0, 0.5, 0.7, 0.15)   # north hook: length, ridge depth (off the skirt), ridge height, clearance
 SWING_ROOM = 0.25   # the fill clears the tongue by this, with the bezel shifted north past the ridge to swing in
@@ -401,7 +414,9 @@ TONGUES = ((12.0, 8.0), (36.0, 8.0))      # centre x, width
 TONGUE_REACH, TONGUE_TIP = 0.7, (0.15, 0.55)     # the tip's top and bottom below the tray's top face
 LEVER_X, LEVER_W, LEVER_T, LEVER_GAP = 24.0, 14.0, 1.1, 0.9
 HOOK_REACH, HOOK_TIP, HOOK_CLR = 0.6, (0.4, 0.55), 0.15   # HOOK_CLR: the lever's face to the back's lip
-LEVER_ROOT = (1.0, 2.2)                   # its root on the tray's wall: from the tray's bottom, and how tall
+LEVER_ROOT = (1.0, 1.6)                   # its root on the tray's wall: from the tray's bottom, and how tall
+LEVER_FILLET = 0.5                        # the root's inside corner rounded (2026-12-25): a sharp one multiplies the strain,
+                                          # and the gain levels off at about half the lever's thickness
 LEVER_STRAIN = 0.015                      # at most, pressed home against the tray
 RESIN_E = 2000.0                          # MPa, a typical rigid resin: for the report's force only
 # The camera must see past the pack: how wide a cone from the lens's rim the pack leaves is
@@ -990,6 +1005,11 @@ def outline(b, grow):
     return (-grow, -grow, b["w"] + grow, b["h"] + grow, b["r"] + grow)
 
 
+def eased(o):
+    """An inner part's outline with its corners rounder than the outline round it (CORNER_EASE)."""
+    return (*o[:4], o[4] + CORNER_EASE)
+
+
 def wall_cut(side, b, along, z, size_along, size_z, r):
     """Rounded opening through one wall. along: centre along the wall (x for N/S, y for E/W)."""
     depth = 2 * (GAP + WALL) + 2
@@ -1097,8 +1117,12 @@ def main():
 
     out_o = outline(b, GAP + WALL)
     in_o = outline(b, GAP)
-    tongue_o = outline(b, GAP + TONGUE_T)
+    tongue_o = eased(outline(b, GAP + TONGUE_T))
     skirt_o = outline(b, GAP + TONGUE_T + TONGUE_CLR)
+    fill_o = eased(outline(b, GAP - FIT))       # the bezel's fill inside the tongue
+    for what, inner, outer in (("the tongue in the skirt", tongue_o, skirt_o), ("the bezel's fill in the tongue", fill_o, in_o)):
+        if inner[4] <= outer[4]:
+            raise SystemExit(f"{what}: corner radius {inner[4]:.2f} in {outer[4]:.2f} mm binds at the corners")
     front_o = (*out_o[:3], out_o[3] + FRONT_SOUTH_OUT, out_o[4])       # the bezel's own outline and skirt (print variant)
     skirt_f = (*skirt_o[:3], skirt_o[3] + FRONT_SOUTH_OUT, skirt_o[4])
 
@@ -1269,29 +1293,27 @@ def main():
             # a pin through the board's hole, its top just under the board's front face
             shell += Pos(hx, -hy, (z_back + z_split - 0.1) / 2) * Cylinder(PIN_R, z_split - 0.1 - z_back + 0.02)
         else:
-            # clearance hole, and the head's counterbore in the back face with a 45 deg roof (prints without support);
-            # where the counterbore rises past the floor into the standoff, a collar keeps PRINT_MIN_WALL round it
-            cb_top = z_floor_out + CB_DEPTH + (CB_R - CLEAR_R)
-            if cb_top > z_floor_in:
-                collar_r = CB_R + PRINT_MIN_WALL
-                hit = [ref for ref, (ex0, ey0, ex1, ey1) in envs
-                       if math.hypot(max(ex0 - hx, 0, hx - ex1), max(ey0 - hy, 0, hy - ey1)) < collar_r + BOSS_PART_CLR]
-                collar = Pos(hx, -hy, (z_floor_in - 0.01 + cb_top) / 2) * Cylinder(collar_r, cb_top - z_floor_in + 0.01)
-                # A part in the collar's way notches it, as it notches the standoff (owner, 2026-11-30:
-                # a boss need not be round). The screw's head must still clear the part.
-                for ref, (ex0, ey0, ex1, ey1) in envs:
-                    if ref in hit:
-                        head_clr = math.hypot(max(ex0 - hx, 0, hx - ex1), max(ey0 - hy, 0, hy - ey1)) - SCREW_HEAD_R
-                        if head_clr < BOSS_PART_CLR:
-                            raise SystemExit(f"standoff at {hx}, {hy}: the screw's head passes {head_clr:.2f} mm from the {ref}")
-                        collar -= box(ex0 - BOSS_PART_CLR, ey0 - BOSS_PART_CLR, ex1 + BOSS_PART_CLR, ey1 + BOSS_PART_CLR,
-                                      z_floor_in + 0.01, z_back + 1)
-                        report.append(f"standoff {hx},{hy}: the counterbore's collar notched for the {ref}; "
-                                      f"the screw's head passes {head_clr:.2f} mm from it")
-                shell += collar
+            # clearance hole, and the head's counterbore in the back face, its flat roof the head's seat;
+            # over the roof a disc SEAT_T thick where a part notches the standoff: it lies under the
+            # parts there (the camera's head excepted, which stands through the back)
+            seat_top = z_floor_out + CB_DEPTH + SEAT_T
+            disc = Pos(hx, -hy, (z_floor_in - 0.01 + seat_top) / 2) * Cylinder(STANDOFF_R, seat_top - z_floor_in + 0.01)
+            for ref, (ex0, ey0, ex1, ey1) in envs:
+                away = math.hypot(max(ex0 - hx, 0, hx - ex1), max(ey0 - hy, 0, hy - ey1))
+                if away >= STANDOFF_R + BOSS_PART_CLR:
+                    continue
+                low = z_floor_out if ref == "camera head" else z_back + back[ref][:, 2].min()
+                if low - BOSS_PART_CLR >= seat_top - 1e-6:
+                    continue
+                if away - SCREW_HEAD_R < BOSS_PART_CLR:
+                    raise SystemExit(f"standoff at {hx}, {hy}: the screw's head passes {away - SCREW_HEAD_R:.2f} mm from the {ref}")
+                disc -= box(ex0 - BOSS_PART_CLR, ey0 - BOSS_PART_CLR, ex1 + BOSS_PART_CLR, ey1 + BOSS_PART_CLR,
+                            z_floor_in + 0.01, z_back + 1)
+                report.append(f"standoff {hx},{hy}: the screw's seat notched for the {ref}; "
+                              f"the screw's head passes {away - SCREW_HEAD_R:.2f} mm from it")
+            shell += disc
             shell -= Pos(hx, -hy, (z_floor_out + z_back) / 2) * Cylinder(CLEAR_R, z_back - z_floor_out + 2)
             shell -= Pos(hx, -hy, z_floor_out - 0.5 + (CB_DEPTH + 0.5) / 2) * Cylinder(CB_R, CB_DEPTH + 0.5)
-            shell -= Pos(hx, -hy, z_floor_out + CB_DEPTH + (CB_R - CLEAR_R) / 2) * Cone(CB_R, CLEAR_R, CB_R - CLEAR_R)
             mouths.append((hx, hy, CB_R, CB_DEPTH))
         if cut_by:
             what = "pin" if (hx, hy) in pin_holes else "screw"
@@ -1658,6 +1680,15 @@ def main():
     y_t = pack_o[3]
     lever = along_x(Polygon((-(y_t - 0.5), zr0), (-(y_l - 0.6), zr0), (-y_l, zr0 + 0.6), (-y_l, zf), (-(y_l - LEVER_T), zf),
                             (-(y_l - LEVER_T), zr1), (-y_t, zr1 + LEVER_GAP), (-(y_t - 0.5), zr1 + LEVER_GAP), align=None), lx0, lx1)
+    # the inside corner between the lever and the root's 45 deg top, rounded: filled out to a circle
+    # touching both (its section by hand: OCC's fillet fails on the solid)
+    set_ = LEVER_FILLET / math.tan(math.radians(22.5))
+    if set_ > LEVER_GAP * math.sqrt(2) - 0.02:
+        raise SystemExit(f"the lever's root: a {LEVER_FILLET} mm round needs {set_:.2f} mm of its {LEVER_GAP * math.sqrt(2):.2f} mm slope")
+    yc = -(y_l - LEVER_T)
+    lever += along_x(Polygon((yc - 0.1, zr1 - 0.1), (yc + set_ / math.sqrt(2), zr1 + set_ / math.sqrt(2)),
+                             (yc + LEVER_FILLET, zr1 + set_), (yc, zr1 + set_), (yc - 0.1, zr1 + set_), align=None)
+                     - Pos(yc + LEVER_FILLET, zr1 + set_) * Circle(LEVER_FILLET), lx0, lx1)
     hook = along_x(under_back(y_l, 1, HOOK_REACH, HOOK_TIP, 0.1, 0.0), lx0, lx1) & box(lx0, y_l - 0.01, lx1, y_l + 2, zf - 3, zf)
     lips["tongues"] = zf - TONGUE_TIP[1] - (TONGUE_REACH - PACK_SEAT_CLR + LATCH_CLR) * rise - grow_z - z_floor_out
     lips["lever"] = zf - HOOK_TIP[1] - (HOOK_REACH - HOOK_CLR + LATCH_CLR) * rise - grow_z - z_floor_out
@@ -1666,7 +1697,7 @@ def main():
     if FLOOR_PACK - LATCH_CLR < MIN_FLOOR:
         raise SystemExit(f"the latch's pockets leave {FLOOR_PACK - LATCH_CLR:.2f} mm of back (under {MIN_FLOOR})")
     held = (TONGUE_REACH - PACK_SEAT_CLR, HOOK_REACH - HOOK_CLR)
-    arm = zf - zr1                                   # the lever's free length
+    arm = zf - zr1 - set_                            # the lever's free length, over its root's round
     give = held[1]                                   # how far it bends to let go
     strain = 1.5 * LEVER_T * LEVER_GAP / arm ** 2     # pressed all the way to the tray
     if strain > LEVER_STRAIN or LEVER_GAP < give + 0.3:
@@ -1769,14 +1800,15 @@ def main():
     open_ = box(*glass, z_split - 1, z_lip + 0.01)
     for sx0, sy0, sx1, sy1 in b["slots"]:
         open_ += box(sx0 - RIBBON_CLR, glass[3] - 0.01, sx1 + RIBBON_CLR, sy1 + RIBBON_CLR, z_split - 1, z_lip + 0.01)
-    bezel += rr_prism(*in_o[:4], in_o[4], z_split, z_lip + 0.01) - open_
+    z_fill = z_split + BOARD_CLR
+    bezel += rr_prism(*in_o[:4], in_o[4], z_fill, z_lip + 0.01) - open_
     bezel -= (rr_prism(*in_o[:4], in_o[4], z_split - 1, z_split + TONGUE_H + FIT)
-              - rr_prism(*outline(b, GAP - FIT)[:4], outline(b, GAP - FIT)[4], z_split - 2, z_split + TONGUE_H + 2))
+              - rr_prism(*fill_o[:4], fill_o[4], z_split - 2, z_split + TONGUE_H + 2))
     # Beside the tongue's slot the fill is a strip between the slot and the screen: where the
     # screen's square corners meet the slot's rounded ones it thins under PRINT_MIN_WALL, and
     # those slivers go (the strips either side still locate the screen).
     holes = [glass] + [(sx0 - RIBBON_CLR, glass[3] - 0.01, sx1 + RIBBON_CLR, sy1 + RIBBON_CLR) for sx0, sy0, sx1, sy1 in b["slots"]]
-    thin_fill = slivers(outline(b, GAP - FIT), holes, PRINT_MIN_WALL)
+    thin_fill = slivers(fill_o, holes, PRINT_MIN_WALL)
     if thin_fill.area > 1e-6:
         bezel -= Pos(0, 0, z_split - 1) * extrude(thin_fill, amount=TONGUE_H + FIT + 1)
         report.append(f"the screen's fill: {thin_fill.area:.2f} mm2 of slivers under {PRINT_MIN_WALL} mm dropped beside the tongue's slot")
@@ -1790,8 +1822,7 @@ def main():
     # Only what the shift needs goes (the fill north of the screen is the top screws' boss
     # since the screen moved south): a band SWING_ROOM wide along the north edge and round
     # the corners, the fill less itself moved that far south.
-    in_slot = outline(b, GAP - FIT)
-    slot_fill = rr_prism(*in_slot[:4], in_slot[4], z_split - 2, z_split + TONGUE_H + FIT)
+    slot_fill = rr_prism(*fill_o[:4], fill_o[4], z_split - 2, z_split + TONGUE_H + FIT)
     bezel -= slot_fill - Pos(0, -(hd - TONGUE_CLR + SWING_ROOM), 0) * slot_fill
     joy = b["fps"].get(JOY_REF)
     joy_box = None
@@ -1895,7 +1926,7 @@ def main():
                    if math.hypot(max(x0 - hx, 0, hx - x1), max(y0 - hy, 0, hy - y1)) < BOSS_R]
             if hit:
                 raise SystemExit(f"screw boss at {hx}, {hy} (r {BOSS_R}) runs into {', '.join(hit)}")
-            bezel += Pos(hx, -hy, (z_split + depth) / 2) * Cylinder(BOSS_R, depth - z_split)
+            bezel += Pos(hx, -hy, (z_fill + depth) / 2) * Cylinder(BOSS_R, depth - z_fill)
         report.append(f"one pocket under the bezel's chin, {depth:.2f} deep ({depth - chin_h:.2f} over the tallest part), "
                       f"{z_top - depth:.2f} mm of bezel over it, from y {north:.1f} to the south wall, "
                       f"a boss round the screw; it covers {', '.join(front)}")
@@ -1906,7 +1937,7 @@ def main():
     if not fits:
         raise SystemExit("no stock M2 length fits between the counterbore and the front skin")
     screw = max(fits)
-    thread = seat + screw - z_split
+    thread = seat + screw - z_fill
     if thread < MIN_ENGAGE:
         raise SystemExit(f"M2x{screw}: only {thread:.2f} mm of thread in the bezel's bosses")
     # Screw bosses: the chin is solid from the board up to the front skin there; the pilot is

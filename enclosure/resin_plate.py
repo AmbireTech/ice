@@ -9,7 +9,7 @@ NOT IN USE: its one print (enclosure/resin/prints.md #6, 2026-11-27) was rejecte
 Orientation: each half stands on its south end, north up, leaning back LEAN deg so its
 user-facing face (the shell's back, the bezel's front) looks up and away from the plate,
 as the owner's working prints stood (20-23 deg, read from their files). No sideways lean:
-the model's 45 deg roofs (the pack window, the counterbores) are drawn for an upright print.
+the model's 45 deg roofs (the pack window) are drawn for an upright print.
 
 Supports are worked out on the layers themselves, not on the mesh:
 

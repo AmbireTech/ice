@@ -3,7 +3,7 @@
  "inputs": {
   "board/wallet.kicad_pcb": "108b6d5325132d6c23f6ca3a2cd2b7adb8a5b85cbe94c97625f1dca37f7d186a",
   "enclosure/pack_clips.kicad_pcb": "9bde9299aff702fb45af3467d8f70f439c366e1d18a232fd740d634ff0b3a362",
-  "enclosure/generate.py": "c7cd6c7d11ffe91f24721495b5c43749440610496830078508c20fc32cef6f30",
+  "enclosure/generate.py": "5b70066abd5052853f826d5850c16cb11baeed39e4fa9c5c24fc80a79b28384d",
   "enclosure/joycap.py": "1daaff8f1c2bcc9b5fd15c6acfd15ee50b7675e4a1cfad612fb477d338bc8dff",
   "art/flame.py": "4bd99557cf224c16bed6b799ef407325b88c50c4e779da32c67db8b63446b1b8"
  },
@@ -383,14 +383,14 @@
    {
     "label": "Case: 3MF and STL (zip)",
     "filename": "ambire-ice-case.zip",
-    "bytes": 1415100,
+    "bytes": 1383735,
     "part": "enclosure/files/ambire-ice-case.zip.b64.txt",
     "b64": true
    },
    {
     "label": "Battery pack tray: 3MF and STL (zip)",
     "filename": "ambire-ice-battery-tray.zip",
-    "bytes": 107208,
+    "bytes": 109577,
     "part": "enclosure/files/ambire-ice-battery-tray.zip.b64.txt",
     "b64": true
    }

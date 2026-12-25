@@ -521,23 +521,31 @@ purple (all transparent tints) and clear.
   unchanged, so both display tails have 3.5 mm more slack on the back than `newBoard.py`
   budgets (the TFT tail about 6 mm, the touch tail about 5), and the glass's south edge
   stands 1.0 mm over the cutout, 3.6 mm short of its south edge, where the tails fold.
-- **Fastening:** three **screws** (M2×8 pan head from the back, flush in counterbores, 4.5 mm of
-  thread; the generator refuses less than 2.5): the two north holes, into the fill north
-  of the screen, whose bosses are open to the screen's pocket in a 1.1 mm slot (0.2 mm of wall
-  would have been left there), and the south-east hole, into the bezel's chin: the
-  north-west and south-east ones are diagonal. At the north-west hole a pan head would
-  overlap the camera head's corner by 0.4 mm where the board places it, so the case's
-  window seats the head 1.35 mm further east (since 2026-11-30; the camera's flex takes
-  it up): the screw's head then passes 0.6 mm from the camera's. The north edge is also held by a **hook**: a 30 mm ridge inside the
+- **Fastening:** four **screws** (M2×8 pan head from the back, 3.9 mm of thread; the generator
+  refuses less than 2.5; boards made before 2026-12-19 have three holes, without the one at the
+  middle of the chin). Each head sits on a flat seat in its counterbore (since 2026-12-25; a
+  cone there before wedged the plastic apart), and the pilot runs 0.4 mm past the tip. The two
+  north holes go into the fill north of the screen, whose bosses are open to the screen's pocket
+  in a 1.1 mm slot (0.2 mm of wall would have been left there); the south-east and middle holes
+  go into the bezel's chin. At the north-west hole a pan head would overlap the camera head's
+  corner by 0.4 mm where the board places it, so the case's window seats the head 1.35 mm
+  further east (since 2026-11-30; the camera's flex takes it up): the screw's head then passes
+  0.6 mm from the camera's. The north edge is also held by a **hook**: a 30 mm ridge inside the
   bezel's skirt that drops into a groove in the shell's tongue.
+- **The seam is the only hard stop** (since 2026-12-25): everything of the bezel over the board,
+  bosses included, ends 0.15 mm above it, so a board or standoff a little tall does not hold the
+  seam open. The screws pull that gap up at the bosses. The board stays 1.0 mm.
+- **Corners ease before they bind** (since 2026-12-25): the tongue's corners, and those of the
+  bezel's fill inside it, are 0.5 mm rounder than plain offsets would be. The gap between tongue
+  and skirt is 0.2 mm along the walls and 0.4 mm across the corners.
 - **Inside the back, round the pack connector's window,** the back steps up toward the board
   as far as the part under each spot allows (0.3 mm clear): 1.2 to 2.4 mm thick instead of
   the 0.9 mm the pack's bay leaves, from wall to wall except in the touch tail's lane.
 - **Assembly:** screen onto the board on foam tape, ribbons through the slots into
   their connectors; board into the shell onto the standoffs; bezel hooked
-  in at the north and swung down; the three screws.
-- **Standoff at the camera corner** is notched for the camera head, and so is the collar
-  round its counterbore; the screw passes 1.51 mm from the head.
+  in at the north and swung down; the four screws.
+- **Standoff at the camera corner** is notched for the camera head, and so is the plastic
+  over its screw's seat; the screw passes 1.51 mm from the head.
 - **Draft:** both halves are 1 mm narrower at the back and front faces than at
   the parting line (about 3°): softer, mouldable, still printable without
   supports (the shell on its back, the bezel face down).

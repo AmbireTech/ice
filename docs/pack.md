@@ -86,7 +86,8 @@ back; a flat back needs a lower camera module.
   pins push (an estimate), so they cannot be the only hold. Two 8 mm tongues on the tray's
   north edge hook 0.5 mm under the back; a 14 mm spring lever on its south edge snaps 0.45 mm
   under it. On: hook the tongues in just below the camera, press the other end until it
-  snaps. Off: press the lever toward the pack (about 3 N by calculation) and lift.
+  snaps. Off: press the lever toward the pack (about 4 N by calculation) and lift.
+  The lever's root is rounded 0.5 mm inside (since 2026-12-25), where a sharp corner would crack first.
 - **The tray's rim sets the height**: it seats on the back and keeps the two connector faces
   0.1 mm apart, which puts the pins at their 3.10 mm working height.
 - **The pack goes on only one way round.** The tongues, the lever and the male's tab all stop
