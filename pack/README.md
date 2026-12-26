@@ -93,8 +93,9 @@ $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pac
   pack b, built with the standard paste; the cause is not settled. JLC then packs in cardboard only.
 - **The male (J_PACK) comes up unticked** when JLC's own stock is short: open its part search, My
   Inventory, and select ours. Unticked, JLC builds the pack without a connector.
-- Turn on "Confirm Parts Placement" and, in its dialog, "Do not confirm automatically".
-- **Assembly remark** (used on Y106):
+- Turn on "Confirm Parts Placement" and leave "Do not confirm automatically" unticked (owner,
+  2026-12-26): JLC then builds after 72 hours even if nobody confirmed.
+- **Assembly remark** (used on Y109):
 
   > J_PACK (C5126845) contains magnets that lose strength when overheated: reflow peak max 250C for 3 s, no hot air or heating plate near it, no rework after it is fitted. Its tab points toward the printed text AMBIRE ICE BATTERY PACK v4. BT_N1, BT_N2, BT_P1, BT_P2: the upright contact is at the outer board edge, arms toward the middle. Fit all four in the normal reflow run, do not leave them off. If anything is unclear, ask before soldering.
 
