@@ -737,6 +737,13 @@ x 66 to make room. Which pose lost its cover on 28-elegoo is not known; two tray
     encrust/scripts/place_all.py AD/extra/coverB_placed.stl encrust/supports_reference_weight.toml AD/extra/points.json coverB AD/base/coverB.encrust   # and coverB2, coverC
     encrust estimate AD/extra/cap2_placed.stl ... --project-out AD/base/cap2.encrust                                               # and cap4
 
+**To cut plate AD again**, start from `../plates/ad/`: the Encrust projects of both plates (each part's mesh, place and
+every support) and the Anycubic's container and profile. No other step needs `work/`. Anycubic: the commands below with
+`plates/ad/anycubic/*.encrust` and `stack_to_pwsz.py --profile plates/ad/anycubic/profile`; the result is the delivered
+file byte for byte. Saturn: `encrust slice plates/ad/saturn/{shell,bezel,trayA,trayB,coverB,coverB2,coverC,cap2,cap4}.encrust
+--printer elegoo-saturn-4-ultra-16k --material encrust/resin_saturn_print9_soft.toml --no-anti-alias -o AD.goo`, then
+`goo_bottom_rest.py AD.goo 1.2`, then the `goo_slab.py` line below; only the header's creation time differs.
+
 **AD, Anycubic.** AC's halves (the front's south wall 0.15 mm out) and trays, the three covers, the caps.
 
     encrust slice AD/base/{shell,bezel,trayA,trayB,coverB,coverB2,coverC,cap2,cap4}.encrust --printer anycubic-photon-mono-m7-pro --material encrust/resin_print11.toml --no-anti-alias -o AD/base/plate.pwsz
