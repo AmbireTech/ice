@@ -26,14 +26,7 @@ from scipy.spatial import ConvexHull
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT.parent / "slicer"))
 import pwsz  # noqa: E402
-
-
-def spaced(pts, gap, have=()):
-    out = list(have)
-    for q in pts:
-        if all(np.linalg.norm(q - r) >= gap for r in out):
-            out.append(q)
-    return out[len(have):]
+from corner_points import lowest_places, spaced  # noqa: E402
 
 
 def inside(boxes, pts):
@@ -70,8 +63,7 @@ def main():
         if "flat" in p:
             continue
         m.merge_vertices()
-        V, nb = m.vertices, m.vertex_neighbors
-        mins = [V[i] for i in sorted(range(len(V)), key=lambda i: V[i][2]) if all(V[j][2] > V[i][2] + 1e-6 for j in nb[i])]
+        V, mins = m.vertices, lowest_places(m)
         # a lowest vertex with the part itself just under it is the bottom of a pit that looks up, not a start
         mins = [q for q, pit in zip(mins, m.contains(np.array(mins) - [0, 0, 0.03])) if not pit]
         starts = spaced(mins, 1.5)

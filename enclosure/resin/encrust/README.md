@@ -15,7 +15,7 @@ recomputes the areas).
 
 ## Settings in use
 
-Read back from the two files of plate AD (prints #29 and 29-elegoo). Start every new plate from these.
+Read back from the two files of plate AD (prints #29 and 29-elegoo); plate AE carries the same. Start every new plate from these.
 
 | | Anycubic Photon Mono M7 Pro | Elegoo Saturn 4 Ultra 16K |
 |---|---|---|
@@ -776,3 +776,21 @@ right, so no `FRONT_SOUTH_OUT`), the three covers, the caps; all 44 / 26 / 31 / 
 
 Delivered as `2026-12-22 AD saturn 0.05 soft slab.goo` (md5 8378a7933c24a5222a3f00f50b0a8cab). The first layer is
 12 % larger than 28-elegoo's.
+
+## Plate AE: the case for the receptacle boards, both covers fully supported (2026-12-26)
+
+For the boards of batch W2026122615140749 (pack receptacle, four screws); the older three-screw boards do not fit it.
+Today's model: the latch, the corners that cannot bind, and the cover's new snap and grip. Settings as in the table
+above: no layer's row differs from plate AD's on either printer.
+
+- **Covers**: two, both on the head's corner (225, 115), 28 supports over the inner face besides the 7 at the corner.
+- **Trays**: both at 225, 80 (30 contacts), so the thin latch lever is on the upper side; one support on its side edge,
+  none on its thumb face. At the old roll of 45 the lever took three or four.
+- **Start finder** (`corner_points.py`, `extra_parts.py`): a level edge has no single lowest vertex, so the back's
+  start 28 mm up (the pack channel's edge at the side wall) got no support; level neighbours now count as one place.
+- Halves: 46 / 27 contacts (Saturn's bezel 30). Encrust finds no unsupported island on either plate.
+- `add_slab.py --skip 102,8,114,20 --skip 102,26,114,38`; `goo_slab.py --layers 20 --skip 99,102,111,115 --skip 99,84,111,97`.
+- Spec `plate_ae_extra.json`; projects in `../plates/ae/` (no `coverC`), re-cut as plate AD's.
+
+Delivered as `2026-12-26 AE anycubic new boards.pwsz` (md5 192aa5a25ee94d01a6fa7b3e5103aeaf; untick Intelligent Release and Off
+Compensation) and `2026-12-26 AE saturn 0.05 new boards.goo` (md5 00e27f85d823d15c569d8c35f32d8a82). Not printed.

@@ -174,11 +174,18 @@ printed; it is measured on the resin's family, not on this resin.
   called everything but the lying cover OK, so plate AD carries two on the corner and one on the end bar.
   Owner, 2026-12-23: 28-elegoo's surviving cover has three support marks on one corner, so the corner pose
   printed and the end-bar pose is the one that was lost. Plate AD (#29, 29-elegoo): the Saturn gave one cover
-  of three, the Anycubic had two failed pieces (which ones not said yet). Owner: both covers should be on
-  supports. Which of AD's covers failed is not known yet: do not re-pose them before the owner says.
+  of three, so at least one corner cover failed too. The pull per contact does not explain it (41 mm2 of
+  layer on the worst contact; the halves live with 43 to 59): the covers are a 1.2 mm sheet standing 22 mm
+  (corner) or 50 mm (end bar) free above their last support, on 14 to 16 contacts. **Rule from plate AE on:
+  both covers on the head's corner, supports over the whole inner face** (7 mm apart, up to 4 mm from the
+  top, 35 contacts; the face is hidden). Not printed.
 - **The cover's grip** (owner, 2026-12-22: "no grip notch on that lid"). A 0.7 mm chamfer in the head's
   top edge gave a nail nothing to pull against. Now three grooves in the outer face at the head's end
-  (`COVER_GRIP`): a steep wall toward the way out, a ramp behind it, 0.5 mm deep. Not printed.
+  (`COVER_GRIP`): a steep wall toward the way out, a ramp behind it, 0.5 mm deep. Printed (#29, 29-elegoo):
+  works, not grippy enough. Now five, 20 mm long (was 14), 0.6 deep. Not printed.
+- **The cover's click** (owner, 2026-12-26: slides nicely, no click at the end). With the door home the bump
+  passed the east wall by 0.08 mm, less than a print grows. Now 0.25 mm, and the bump holds 0.55 mm (was 0.30);
+  `generate.py` refuses less than 0.2. A snap needs more overtravel than the print's growth. Not printed.
 - **Slab on the Anycubic** (owner, 2026-12-19: not brittle as before, but never off the plate by accident). With
   bottom 25 s x 3 it came off in one piece and sometimes let go in the print; with 35 s x 4 it holds and comes off
   in pieces. Plate AB keeps the four bottom layers and brings the exposure down in 4 layers instead of 15

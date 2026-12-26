@@ -398,11 +398,14 @@ PACK_R, PACK_FILLET = 4.0, 1.0     # (the fillet was 1.5 until the cover: its ra
 # the east wall's inner face: the door bows COVER_SNAP[0] - COVER_FIT to let it pass. To pull it out,
 # its outer face has a grip at the head's end: grooves across the slide, each with a steep wall a
 # fingernail or fingertip pushes against and a ramp behind it (owner, 2026-12-22: the nail notch in
-# the head's top edge, 0.7 mm at 45 deg, was no grip at all on the print; it is gone).
+# the head's top edge, 0.7 mm at 45 deg, was no grip at all on the print; 2026-12-26: three grooves, 14 mm
+# long and 0.5 deep, were not grippy enough).
 COVER_T, COVER_CELL_CLR, COVER_FIT = 1.2, 0.3, 0.15
 COVER_EDGE, COVER_LAND = 0.3, 0.4    # the door's foot past the cavity each side; the rail's lip is COVER_LAND thick at its tip
-COVER_SNAP = (0.45, 6.0, 25.0, 40.0, 0.1)   # the bump: height, width, entry ramp (deg), holding face (deg), its foot east of the wall's inner face
-COVER_GRIP = (3, 2.0, 14.0, 0.5, 1.4, 3.0)   # the grip's grooves: how many, pitch, length across the slide, depth, width, the first one's steep wall west of the head's end
+# The first lids slid home without a click (owner, 2026-12-26): the holding face passed the wall by 0.08 mm, less than
+# a print grows. It now passes by 0.25 mm (COVER_FIT / tan(holding face) less the foot) and stands 0.55 mm behind the wall, was 0.30.
+COVER_SNAP = (0.7, 6.0, 25.0, 45.0, -0.1)   # the bump: height, width, entry ramp (deg), holding face (deg), its foot east of the wall's inner face
+COVER_GRIP = (5, 2.2, 20.0, 0.6, 1.7, 3.0)   # the grip's grooves: how many, pitch, length across the slide, depth, width, the first one's steep wall west of the head's end
 COVER_FOOT = 0.25                    # the door's outer edges chamfered: the plate's first layers print wide
 # The latch (2026-12-22). The connector's magnets only seat it; the case holds the pack. Two tongues
 # on the tray's north edge hook under the back (tilt the pack in, north first); a spring lever on
@@ -1630,6 +1633,9 @@ def main():
     # the snap: a bump on the inner face, between the cells, its holding face just inside the east wall
     sh, sw, s_in, s_hold, s_foot = COVER_SNAP
     xb = cav[2] + s_foot                         # the holding face's foot, with the door home
+    past = COVER_FIT / math.tan(math.radians(s_hold)) - s_foot
+    if past < 0.2:
+        raise SystemExit(f"the cover's bump passes the east wall by {past:.2f} mm with the door home: a print that grows that much never snaps")
     run_hold, run_in = sh / math.tan(math.radians(s_hold)), sh / math.tan(math.radians(s_in))
     bump = Polygon((xb, z_door_in - 0.01), (xb - run_hold, z_door_in + sh), (xb - run_hold - 0.3, z_door_in + sh),
                    (xb - run_hold - 0.3 - run_in, z_door_in - 0.01), align=None)

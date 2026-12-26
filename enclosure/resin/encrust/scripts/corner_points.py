@@ -24,6 +24,27 @@ def spaced(pts, gap, have=()):
     return out[len(have):]
 
 
+def lowest_places(m, tie=0.002):
+    """Where the mesh begins in mid-air, lowest first: vertices with nothing lower beside them. Neighbours within
+    `tie` mm of each other count as one place (a level edge has no single lowest vertex, and its start was missed:
+    plate AE's back, 28 mm up); its middle-most vertex stands for it."""
+    V, nb, seen, out = m.vertices, m.vertex_neighbors, set(), []
+    for i in np.argsort(V[:, 2]):
+        if i in seen:
+            continue
+        group, todo, low = {i}, [i], True
+        while todo:
+            for j in nb[todo.pop()]:
+                if V[j][2] < V[i][2] - 1e-6:
+                    low = False
+                elif V[j][2] <= V[i][2] + tie and j not in group:
+                    group.add(j); todo.append(j)
+        seen |= group
+        if low:
+            g = V[sorted(group)]; out.append(g[np.linalg.norm(g - g.mean(0), axis=1).argmin()])
+    return out
+
+
 def main():
     inp, out = Path(sys.argv[1]), Path(sys.argv[2])
     arg = lambda n, d: float(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d  # noqa: E731
@@ -32,8 +53,7 @@ def main():
     for nm, pp in p["parts"].items():
         m = trimesh.load(inp / f"{nm}_placed.stl"); m.merge_vertices(); V = m.vertices; pose = pp["pose"]
         mz = lambda q: pwsz.to_model(pose, np.atleast_2d(q))[:, 2]  # noqa: E731
-        nb = m.vertex_neighbors
-        mins = [V[i] for i in sorted(range(len(V)), key=lambda i: V[i][2]) if all(V[j][2] > V[i][2] + 1e-6 for j in nb[i])]
+        mins = lowest_places(m)
         starts = spaced(mins, 1.5)
         np.random.seed(1); s, f = trimesh.sample.sample_surface(m, 400000); n = m.face_normals[f]
         zmod = mz(s); xy = pwsz.to_model(pose, s)[:, :2]
