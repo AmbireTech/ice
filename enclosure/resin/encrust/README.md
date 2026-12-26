@@ -13,6 +13,24 @@ which of the two did it is not known. Until the coupon has printed on a plate of
 case's plates: `scripts/drop_coupon.py IN.pwsz OUT.pwsz` (blanks the coupon's two bars in every layer and
 recomputes the areas).
 
+## Settings in use
+
+Read back from the two files of plate AD (prints #29 and 29-elegoo). Start every new plate from these.
+
+| | Anycubic Photon Mono M7 Pro | Elegoo Saturn 4 Ultra 16K |
+|---|---|---|
+| Layer | 0.1 mm | 0.05 mm |
+| Exposure | 2.8 s | 2.3 s |
+| Bottom | 35 s x 4 | 32 s x 3 |
+| Transition layers | 4 | 4 |
+| Rest before the light, normal / bottom | 2 s / 30 s | 0 s / 1.2 s |
+| Lift | 8 mm at 2 mm/s; first 10 layers 12 mm at 1 mm/s; down 6 mm/s | the printer's own (the file holds none) |
+| Slab under the supports | 1 mm = 10 layers | 1 mm = 20 layers |
+| Model scale X / Y / Z | 1.009 / 1.009 / 1.005 | the same |
+| Model variant | `BACK_ENDS_OUT=0.3,0.15 FRONT_SOUTH_OUT=0.15` | `BACK_ENDS_OUT=0.3,0.15` |
+| Set by | `resin_print11.toml`, then `set_settings.py` twice (commands under Plate AD); the toml alone is print 11's 1.8 s | `resin_saturn_print9_soft.toml`, then `goo_bottom_rest.py FILE.goo 1.2` |
+| On the printer | untick Intelligent Release and Off Compensation (the file cannot: it carries `intelli_mode` 1) | nothing |
+
 ## The slicer
 
 Encrust 0.9.0, https://github.com/vvvlladimir/Encrust, AGPL-3.0, commit `a9ec72e2fe80cd197e9a2e6794a0b30a0f8163ac`.
@@ -734,8 +752,7 @@ x 66 to make room. Which pose lost its cover on 28-elegoo is not known; two tray
   at 0.05 mm steps in either pose.
 
 Delivered as `2026-12-22 AD anycubic grip covers.pwsz` (md5 3fe369c2b2c449be29826e5e7914fe34), to be printed as #24:
-Intelligent Release and Off Compensation unticked. Not printed. The Anycubic's slab is still AB's (bottom 35 s x 4,
-4 transition layers): no report on it yet.
+Intelligent Release and Off Compensation unticked. The slab is AB's (bottom 35 s x 4, 4 transition layers).
 
 **AD, Saturn.** `AD_saturn_005/make_ad_saturn_005.sh`: 28-elegoo's halves and trays (AB's: the Saturn's sizing is
 right, so no `FRONT_SOUTH_OUT`), the three covers, the caps; all 44 / 26 / 31 / 36 / 14 / 14 / 16 points stood.
@@ -750,5 +767,5 @@ right, so no `FRONT_SOUTH_OUT`), the three covers, the caps; all 44 / 26 / 31 / 
   weight only; layers 3 to 14 differ in exposure (and layers 3, 4 in the bottom layers' rest), no other layer's
   record differs. 2045 layers, seven slabs, first layer 8082 mm2 (28-elegoo 7218), largest slab layer 9067 mm2.
 
-Delivered as `2026-12-22 AD saturn 0.05 soft slab.goo` (md5 8378a7933c24a5222a3f00f50b0a8cab). Not printed: three
-bottom layers have not run on the Saturn at 0.05 mm, and the first layer is 12 % larger than 28-elegoo's.
+Delivered as `2026-12-22 AD saturn 0.05 soft slab.goo` (md5 8378a7933c24a5222a3f00f50b0a8cab). The first layer is
+12 % larger than 28-elegoo's.
