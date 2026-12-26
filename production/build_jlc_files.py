@@ -39,9 +39,15 @@ EXTRA_PLACED = [
 ]
 
 # The order's remark (JLC's "special instructions" box), written beside the BOM and CPL
-# JLC's remark box takes 200 characters
-ORDER_REMARK = "LCD1 (C25254888): fit by hand after reflow. Top side, glass up, tails at bottom edge through the slot, contacts toward board. Tails into J_TFT and J_CTP, latches closed.\n"
-assert len(ORDER_REMARK.strip()) <= 200, "JLC's remark box takes 200 characters"
+# JLC's remark box takes 500 characters. The no-glue wording is the one Y103 was ordered with.
+ORDER_REMARK = (
+    "LCD1 = Newhaven 2.4in display (C25254888). DO NOT GLUE THE DISPLAY: no glue, no double-sided tape, "
+    "no foam tape, nothing under or around the glass. Fit it by hand after reflow: top side, glass up, "
+    "tails through the slot at the bottom edge, contacts toward the board. Plug the two tails into J_TFT "
+    "and J_CTP and close both latches. The FPC connectors alone hold it. / "
+    "LCD1显示屏：禁止点胶，禁止双面胶或泡棉胶，玻璃下方及周围不得有任何胶。回流焊后手工安装：顶面，玻璃朝上，"
+    "排线从底边槽口穿过，金手指朝向电路板，两条排线分别插入J_TFT和J_CTP并扣紧锁扣，仅靠FPC连接器固定。\n")
+assert len(ORDER_REMARK.strip()) <= 500, "JLC's remark box takes 500 characters"
 
 # Hand-fitted by us, no footprint on the board and not on the JLC order.
 HAND_FIT = [
@@ -136,7 +142,7 @@ def main():
         w.writeheader()
         for p in excluded:
             w.writerow({k: p[k] for k in ("Designator", "Value", "FootprintFull", "LCSC", "Why")})
-    open(os.path.join(outdir, "ORDER-REMARK.txt"), "w").write(ORDER_REMARK)
+    open(os.path.join(outdir, "ORDER-REMARK.txt"), "w", encoding="utf-8").write(ORDER_REMARK)
     with open(os.path.join(outdir, "hand-fit.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["Item", "Part", "Notes"])

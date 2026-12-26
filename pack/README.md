@@ -87,9 +87,18 @@ $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pac
   `boardOrder.py`): with KiCad's own angle JLC's preview showed its wall on the cell side on
   both orders so far (JLC corrected the first, asked by mail on the second). Check the
   male's tab points north. The other rotations are KiCad's, not confirmed by JLC.
-- The board is 0.8 mm thick and ENIG: pick both in the order form.
+- **The order form starts at 1.6 mm, OSP and green.** Pick 0.8 mm, ENIG and purple. Packs a, b and c
+  came out at 1.0 mm.
+- **Solder paste: medium temperature** (about 210 °C peak at JLC). The male's magnets came back dead on
+  pack b, built with the standard paste; the cause is not settled. JLC then packs in cardboard only.
+- **The male (J_PACK) comes up unticked** when JLC's own stock is short: open its part search, My
+  Inventory, and select ours. Unticked, JLC builds the pack without a connector.
+- Turn on "Confirm Parts Placement" and, in its dialog, "Do not confirm automatically".
+- **Assembly remark** (used on Y106):
+
+  > J_PACK (C5126845) contains magnets that lose strength when overheated: reflow peak max 250C for 3 s, no hot air or heating plate near it, no rework after it is fitted. Its tab points toward the printed text AMBIRE ICE BATTERY PACK v4. BT_N1, BT_N2, BT_P1, BT_P2: the upright contact is at the outer board edge, arms toward the middle. Fit all four in the normal reflow run, do not leave them off. If anything is unclear, ask before soldering.
 
 What the checks cover: DRC at every severity (none found, with and without a zone
 refill), full connectivity, no stale copper. What they do not: the male's fit and contact
 on the device's receptacle, the clips holding cells on a 0.8 mm board, the fuse's heating at full
-load, the fit in the tray. These files have not been ordered yet.
+load, the fit in the tray.
