@@ -329,7 +329,7 @@ settled in the bezel (owner, 2026-12-09).
 
 - `docs/design.md` ("Display tails": lengths, widths, the stiffened block; "Enclosure": the slack, 2.7 mm behind the board)
 - `enclosure/resin/prints.md` (print 11: slack tails push the back out)
-- `enclosure/generate.py` (`FLOOR`, the frame round the pack connector's window and what it leaves free)
+- `enclosure/generate.py` (`FLOOR`, the plate round the pack connector's window and what it leaves free)
 - `src/blocks/Display.tsx` (the two connectors; `J_CTP` flip-top, bottom contact)
 - `scripts/checkFpc.py` (both connectors open south)
 - `board/wallet.kicad_pcb` (where the connectors and the pack's pads are)

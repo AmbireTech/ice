@@ -377,17 +377,17 @@ MIN_FLOOR = 0.8       # the back left over the latch's pockets
 PACK_MALE_AT = (22.0, 21.563)
 # The shell prints upright, north up. Supports in the male's window
 # broke the back there, which was 0.9 mm thin (owner, 2026-11-26). So the window is one convex outline, the body's stadium under a 45 deg roof
-# that takes in the tab, its peak rounded WIN_PEAK_R; and inside, a frame (below).
+# that takes in the tab, its peak rounded WIN_PEAK_R; and inside, a plate (below).
 WIN_PEAK_R = 1.0
-# A frame round the male's window, on the inside, tied into both side walls (owner,
-# 2026-11-26: thicker, on the inside, joined to the side walls): across the pack board's band
-# (FRAME_BAND past it north and south) the back steps up toward the board as far as the part
-# under each spot allows, FRAME_CLR clear of it. FRAME_LEVELS are the back's thicknesses
-# there, measured from the channel's floor; each step is under 0.5 mm with its south-facing side a 45 deg ramp, so none hangs
-# when the shell prints upright, and a tread FRAME_TREAD wide is left on each. Nothing under FRAME_MIN wide is kept. The touch tail's
-# lane and the airgap notch stay as they were.
-FRAME_LEVELS = (1.2, 1.6, 2.0, 2.4)
-FRAME_CLR, FRAME_BAND, FRAME_TREAD, FRAME_MIN = 0.3, 2.0, 0.4, 1.0
+# A plate round the male's window, on the inside, tied into the west wall: the back FRAME_T thick there instead of
+# FLOOR_PACK (owner, 2026-11-26: thicker, on the inside). One plain rectangle, its sides at 45 deg (owner, 2026-12-29:
+# the four-step frame that followed every part showed through the clear back). FRAME_T is what the MCU leaves, FRAME_CLR
+# clear of it; the rectangle runs from the channel's north edge to the TFT connector and east to the
+# touch tail's lane, open round the battery receptacle and with its corner cut for the touch connector, the only
+# taller parts. Per newton at the window a plate model gives 0.017 mm (0.012 with the steps, 0.040 with nothing), the
+# peak stress the same as with the steps.
+FRAME_T, FRAME_CLR = 1.8, 0.3
+FRAME_R_OUT, FRAME_R_IN = 1.3, 0.5     # its corners' radii at the foot: the outer ones shrink by the plate's height on the way up
 TFT_BODY_N = 3.0      # J_TFT's body and the tail's mouth, north of the connector's centre: no frame from there south
 PACK_R, PACK_FILLET = 4.0, 1.0     # (the fillet was 1.5 until the cover: its rails need the wall's foot)
 # The pack's cover (owner, 2026-12-18: a rear cover that slides and snaps into place). A flat door
@@ -1524,58 +1524,44 @@ def main():
                       f"({PACK_SEAT_CLR} mm clear of the tray each end), 45 deg ramps up to the back face; "
                       f"the back {FLOOR} mm thick outside it, {FLOOR_PACK} in it")
     shell &= skin_round(shell_core, skin_cuts, RIM_R, "shell")
-    # inside, the frame: the back stepped up toward the board across the pack board's band, as far
-    # as the part under each spot allows
-    band = (-GAP - 1, pcb[1] - FRAME_BAND, W + GAP + 1, pcb[3] + FRAME_BAND)
+    # inside, the plate round the window (FRAME_T)
     tx0, tw_ = touch_tail()
     # The TFT tail's lane too (2026-12-02): the tail comes up from the slot into J_TFT with
-    # PANEL_SOUTH more slack than the board was laid out for, and the frame over it, FRAME_CLR
+    # PANEL_SOUTH more slack than the board was laid out for, and a frame over it, FRAME_CLR
     # off the connector, left its bow nowhere to go (owner: the tails push the back out).
     fx0, fw_ = tft_tail()
-    tft_y = b["fps"]["J_TFT"]["y"] - TFT_BODY_N
-    never = [sg.box(tx0, band[1] - 1, tx0 + tw_, band[3] + 1),      # the touch tail's lane
-             sg.box(fx0 - FRAME_CLR, tft_y, fx0 + fw_ + FRAME_CLR, band[3] + 1),
-             sg.Polygon(win_pts).buffer(-0.3)]                      # the window itself: the frame is its rim (it runs
-                                                                    # 0.3 mm into the window, whose cut then trims it clean)
+    grown = {e[0]: sg.box(e[1] - FRAME_CLR, e[2] - FRAME_CLR, e[3] + FRAME_CLR, e[4] + FRAME_CLR) for e in near}
+    never = {"the touch tail": sg.box(tx0, -1, tx0 + tw_, H + 1),
+             "the TFT tail": sg.box(fx0 - FRAME_CLR, b["fps"]["J_TFT"]["y"] - TFT_BODY_N, fx0 + fw_ + FRAME_CLR, H + 1)}
     if air_notch is not None:
-        never.append(sg.box(air_notch[0] - 1, air_notch[1] - BACK_CLEAR, air_notch[2], air_notch[3] + BACK_CLEAR))
-    prev, frame_note, under, z_below = None, [], set(), z_floor_in - 0.01
-    for t_ in FRAME_LEVELS:
-        z_t = z_face + t_
-        if z_t < z_floor_in + 0.15:
-            continue
-        room = z_back - z_t
-        region = sg.box(*band)
-        for e in near:
-            if e[5] + FRAME_CLR > room + 1e-9:
-                region = region.difference(sg.box(e[1] - FRAME_CLR, e[2] - FRAME_CLR, e[3] + FRAME_CLR, e[4] + FRAME_CLR))
-            elif sg.box(*e[1:5]).intersects(region):
-                under.add(e[0])
-        for n_ in never:
-            region = region.difference(n_)
-        if prev is not None:
-            region = region.intersection(prev.buffer(-FRAME_TREAD, join_style=2))
-        region = region.buffer(-FRAME_MIN / 2, join_style=2).buffer(FRAME_MIN / 2, join_style=2)
-        if region.is_empty:
-            break
-        prev = region
-        for poly in getattr(region, "geoms", [region]):
-            face = Polygon(*[(x, -y) for x, y in poly.exterior.coords[:-1]], align=None)
-            for hole in poly.interiors:
-                face -= Polygon(*[(x, -y) for x, y in hole.coords[:-1]], align=None)
-            # a slab on the level below; its south-facing sides cut back to 45 deg ramps (a square
-            # step's lower edge would hang free for a layer when the shell prints upright, leaning back)
-            h_ = z_t - z_below
-            shell += Pos(0, 0, z_below) * (extrude(face, amount=h_)
-                                           & extrude(face, amount=h_ * math.sqrt(2), dir=(0, 1, 1)))
-        z_below = z_t
-        frame_note.append(f"{t_} mm over {region.area:.0f} mm2")
-    if not frame_note:
-        raise SystemExit("the frame round the male's window found no room on the back's inside")
-    report.append(f"frame round the male's window, inside, wall to wall: the back {', '.join(frame_note)} "
-                  f"(measured from the channel's floor; {FLOOR_PACK:.2f} where it is left as it was: the display tails' lanes, "
-                  f"the airgap notch, parts taller than {z_back - z_face - FRAME_LEVELS[0] - FRAME_CLR:.2f} mm), "
-                  f"{FRAME_CLR} mm clear of the parts under it")
+        never["the airgap notch"] = sg.box(air_notch[0] - 1, air_notch[1] - BACK_CLEAR, air_notch[2], air_notch[3] + BACK_CLEAR)
+    conn = grown[CONN_DEV["ref"]].bounds
+    fy1 = min(never["the TFT tail"].bounds[1], grown["J_TFT"].bounds[1]) - 0.2
+    plate = (-GAP - 0.5, max(cy0 if step > 1e-6 else pcb[1], grown["J_CAM"].bounds[3]), tx0 - FRAME_CLR, fy1)
+    ctp = grown["J_CTP"].bounds
+    cuts = sg.box(conn[0], conn[1], conn[2], H).union(sg.box(ctp[0], -1, ctp[2], ctp[3]))
+    foot = sg.box(*plate).difference(cuts)
+    z_plate = z_face + FRAME_T
+    bad = [e[0] for e in near if e[5] + FRAME_CLR > z_back - z_plate + 1e-9 and grown[e[0]].intersection(foot).area > 1e-6]
+    bad += [n_ for n_, r_ in never.items() if r_.intersection(foot).area > 1e-6]
+    if bad or foot.geom_type != "Polygon":
+        raise SystemExit(f"the plate round the male's window runs into {', '.join(bad) or 'the receptacle: it is in pieces'}")
+    # it starts sunk_ down in the floor, that much wider, so its 45 deg sides cross the floor's face; its
+    # west end runs on past the wall's inner face, so its corners there are cut square inside the wall
+    sunk_ = 0.3
+    wide = sg.box(plate[0] - 5, *plate[1:]).difference(cuts).buffer(sunk_, join_style=2)
+    pts_ = [(x, -y) for x, y in list(sg.polygon.orient(wide, -1).exterior.coords)[:-1]]     # counterclockwise in the model
+    outer = [p_ for o_, p_, q_ in zip(pts_[-1:] + pts_[:-1], pts_, pts_[1:] + pts_[:1])
+             if (p_[0] - o_[0]) * (q_[1] - p_[1]) > (p_[1] - o_[1]) * (q_[0] - p_[0])]
+    at_ = lambda f_, ps: [v_ for v_ in f_.vertices() if min(math.dist((v_.X, v_.Y), p_) for p_ in ps) < 1e-6]     # noqa: E731
+    face = Polygon(*pts_, align=None)
+    face = fillet(at_(face, outer), FRAME_R_OUT)
+    face = fillet(at_(face, [p_ for p_ in pts_ if p_ not in outer]), FRAME_R_IN)
+    shell += (extrude(Pos(0, 0, z_floor_in - sunk_) * face, amount=z_plate - z_floor_in + sunk_, taper=45)
+              & box(plate[0], plate[1] - 1, plate[2] + 1, plate[3] + 1, z_floor_in - 1, z_back))
+    report.append(f"plate round the male's window, inside: the back {FRAME_T} mm thick (measured from the channel's floor; {FLOOR_PACK:.2f} round it), "
+                  f"x {plate[0] + 0.5:.1f}-{plate[2]:.1f}, y {plate[1]:.1f}-{plate[3]:.1f}, 45 deg sides, open round the receptacle, a corner cut for the touch connector; "
+                  f"{z_back - z_plate - max(e[5] for e in near if grown[e[0]].intersects(foot) and grown[e[0]].intersection(foot).area > 1e-6):.2f} mm clear of the tallest part under it")
 
     # the same outline from true arcs (the hull of its three circles), so its wall is six smooth faces
     win_face = make_hull((Pos(ends[0], -ym) * Circle(rw)).edges() + (Pos(ends[1], -ym) * Circle(rw)).edges()
