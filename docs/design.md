@@ -545,8 +545,9 @@ purple (all transparent tints) and clear.
   the boards before the pack receptacle: round the pack's window they stand up to 0.9 mm into its place.
 - **Optional screws:** `SKIP_SCREWS=H4` (a print variant, `ENCLOSURE_OUT`) leaves out that board hole's standoff,
   its hole in the back and its boss in the front. H4 is the one beside USB-C, H5 the middle one.
-- **JLC prints the back short:** 0.3-0.5 mm over its length in December (the fronts came out right). The files for JLC
-  are built with `BACK_ENDS_OUT=0.15`; they are kept in `production/case-jlc/`.
+- **JLC prints the back short:** 0.3-0.5 mm over its length in December (the fronts came out right). The backs for JLC
+  are built with `BACK_STRETCH=0.3`: everything in them that much longer in proportion, the board's cavity and the
+  screw holes too; the files are kept in `production/case-jlc/`.
 - **The seam is the only hard stop** (since 2026-12-25): everything of the bezel over the board,
   bosses included, ends 0.15 mm above it, so a board or standoff a little tall does not hold the
   seam open. The screws pull that gap up at the bosses. The board stays 1.0 mm.

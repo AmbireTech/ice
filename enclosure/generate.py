@@ -126,6 +126,10 @@ BACK_ENDS_OUT = BACK_ENDS_OUT * 2 if len(BACK_ENDS_OUT) == 1 else BACK_ENDS_OUT
 # the Anycubic (2026-12-19, owner): the front has to be stretched over the back to snap, most easily toward the
 # bottom. With the wall moved the front's south face ends up where the stretched one sits now.
 FRONT_SOUTH_OUT = float(os.environ.get("FRONT_SOUTH_OUT", "0"))
+# BACK_STRETCH=0.3: a print variant for JLC: the back's STL (only that file) this much longer over its length, everything in it
+# in proportion, because JLC printed December's backs 0.3-0.5 mm short. Not BACK_ENDS_OUT: that leaves the cavity as
+# drawn, and a short print would leave the board 0.1 mm in it. The ribs at the ends stand out half of it less.
+BACK_STRETCH = float(os.environ.get("BACK_STRETCH", "0"))
 # SKIP_SCREWS=H4 (or H4,H5): a variant without the screws at these board holes: no standoff, no hole in the back, no boss in the front.
 SKIP_SCREWS = [h for h in os.environ.get("SKIP_SCREWS", "").split(",") if h]
 ORDER = HERE / "production/order"            # the device board's order set (production/make_order.sh)
@@ -134,8 +138,8 @@ PACK_ORDER = HERE / "production/pack-order"  # the pack board's (production/boar
 MODEL_INPUTS = {"board/wallet.kicad_pcb": BOARD, **{p: HERE / p for p in (
     "enclosure/pack_clips.kicad_pcb", "enclosure/generate.py", "enclosure/joycap.py", "art/flame.py")}}
 WEB = HERE / "docs/v4/enclosure"   # v4 (the battery pack): the /v4/ page; docs/enclosure (proto 0), docs/v2 (proto 1, front cell) and docs/v3 (cell on the back) are frozen
-if (any(BACK_ENDS_OUT) or FRONT_SOUTH_OUT or SKIP_SCREWS) and not os.environ.get("ENCLOSURE_OUT"):
-    raise SystemExit("BACK_ENDS_OUT, FRONT_SOUTH_OUT and SKIP_SCREWS are print variants: give ENCLOSURE_OUT, they never write out/ or the page")
+if (any(BACK_ENDS_OUT) or FRONT_SOUTH_OUT or BACK_STRETCH or SKIP_SCREWS) and not os.environ.get("ENCLOSURE_OUT"):
+    raise SystemExit("BACK_ENDS_OUT, FRONT_SOUTH_OUT, BACK_STRETCH and SKIP_SCREWS are print variants: give ENCLOSURE_OUT, they never write out/ or the page")
 if os.environ.get("ENCLOSURE_OUT"):     # a trial or a print variant: everything goes there, the page too
     OUT = Path(os.environ["ENCLOSURE_OUT"]).resolve()
     WEB = OUT / "web"
@@ -1230,17 +1234,21 @@ def main():
     shell -= fillet(cavity.edges().group_by(Axis.Z)[0], FLOOR_R)   # the back's root at its walls, rounded
     z_lead = z_split + RIM_H - RIM_LEAD
     ribs = Part()
+    rib_out = {w_: RIB_OUT - (BACK_STRETCH / 2 if w_ in "NS" else 0) for w_ in RIBS}
     for wall_, spots in RIBS.items():
         for t_ in spots:
             n_, a_ = {"W": (rim_o[0], -1), "E": (rim_o[2], 1), "N": (rim_o[1], -1), "S": (rim_o[3], 1)}[wall_]
-            pts_ = [(n_ - a_ * 0.3, t_ - RIB_W / 2), (n_, t_ - RIB_W / 2), (n_ + a_ * RIB_OUT, t_), (n_, t_ + RIB_W / 2), (n_ - a_ * 0.3, t_ + RIB_W / 2)]
+            pts_ = [(n_ - a_ * 0.3, t_ - RIB_W / 2), (n_, t_ - RIB_W / 2), (n_ + a_ * rib_out[wall_], t_), (n_, t_ + RIB_W / 2), (n_ - a_ * 0.3, t_ + RIB_W / 2)]
             pts_ = [(p_, -q_) if wall_ in "WE" else (q_, -p_) for p_, q_ in pts_]
             ribs += Pos(0, 0, z_split - 0.3) * extrude(make_face(Polyline(*pts_, close=True)), amount=RIB_Z[1] - z_split + 0.3, dir=(0, 0, 1))
-    rib_o = [rim_o[0] - RIB_OUT, rim_o[1] - RIB_OUT, rim_o[2] + RIB_OUT, rim_o[3] + RIB_OUT, rim_o[4] + RIB_OUT]
+    rib_o = [rim_o[0] - rib_out["W"], rim_o[1] - rib_out["N"], rim_o[2] + rib_out["E"], rim_o[3] + rib_out["S"], rim_o[4] + RIB_OUT]
     ribs &= (rr_prism(*rib_o, z_split - 1, z_split + RIB_Z[0])
              + rr_prism_drafted(*rib_o, z_split + RIB_Z[0], z_split + RIB_Z[1], math.degrees(math.atan(RIB_OUT / (RIB_Z[1] - RIB_Z[0])))))
     shell += (rr_prism(*rim_o[:4], rim_o[4], z_split - 0.3, z_lead) + rr_prism_drafted(*rim_o[:4], rim_o[4], z_lead, z_split + RIM_H, 45) + ribs
               - rr_prism(*in_o[:4], in_o[4], z_split - 1, z_split + RIM_H + 1))
+    if air_notch is not None:
+        # the rest of the floor's root over the airgap notch: a 0.6 mm strip left hanging there (audit, 2026-12-29)
+        shell -= box(-GAP + 0.1, air_notch[1], air_notch[2], air_notch[3], z_floor_in, z_floor_in + FLOOR_R + 0.01)
     if usb_bridge is not None:
         shell -= usb_bridge     # above the parting line: the shell only (the bezel's skirt stays)
 
@@ -2019,6 +2027,9 @@ def main():
     for name, part in (("shell", shell), ("bezel", bezel), ("tray", tray), ("cover", cover), ("joycap", joy_cap)):
         export_step(part, str(OUT / f"{name}.step"))
         export_stl(part, str(OUT / f"{name}.stl"), tolerance=MESH_TOL, angular_tolerance=0.2)
+        if name == "shell" and BACK_STRETCH:
+            stretch_stl(OUT / "shell.stl", 1 + BACK_STRETCH / size[1], -H / 2)
+            report.append(f"print variant: shell.stl (no other file) {BACK_STRETCH} mm longer, in proportion")
         glb = OUT / f"{name}.glb"
         export_gltf(part, str(glb), binary=True, linear_deflection=0.05, angular_deflection=0.3)
         gltf_json(glb, WEB / f"{name}.json")
@@ -2146,6 +2157,19 @@ def pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, pins_c, z_pcb_bot, z
         add(("part", *colour), box(pins_c[0] + dx - w / 2, pins_c[1] + dy - h / 2, pins_c[0] + dx + w / 2, pins_c[1] + dy + h / 2,
                                    z_pcb_bot - t, z_pcb_bot))
     return pack_mesh(groups)
+
+
+def stretch_stl(path: Path, k: float, y0: float) -> None:
+    """Scale a binary STL along y about y0, in place."""
+    raw = path.read_bytes()
+    n = struct.unpack_from("<I", raw, 80)[0]
+    if len(raw) != 84 + 50 * n:
+        raise SystemExit(f"{path}: not a binary STL")
+    t = np.frombuffer(raw, np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), offset=84).copy()
+    t["v"][:, :, 1] = y0 + (t["v"][:, :, 1] - y0) * k
+    c = np.cross(t["v"][:, 1] - t["v"][:, 0], t["v"][:, 2] - t["v"][:, 0])
+    t["n"] = c / np.maximum(np.linalg.norm(c, axis=1), 1e-12)[:, None]
+    path.write_bytes(raw[:84] + t.tobytes())
 
 
 def gltf_json(glb: Path, dest: Path):
