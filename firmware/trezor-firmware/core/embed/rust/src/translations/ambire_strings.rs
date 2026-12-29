@@ -1,5 +1,6 @@
 //! Ambire boards (`[ambire_branding]`): the strings that name Trezor, its app
-//! (Trezor Suite) or its website, reworded for Ambire.
+//! (Trezor Suite) or its website, reworded for Ambire, and the few whose
+//! upstream wording confuses.
 //!
 //! `TranslatedString::translate` asks here first, so these win over both the
 //! built-in English (generated from `core/translations/en.json`, which stays
@@ -24,6 +25,9 @@ pub fn get(s: TR) -> Option<&'static str> {
         TR::auto_lock__description => "Set the time before your Ambire locks automatically.",
         TR::coinjoin__do_not_disconnect => "Do not disconnect your Ambire!",
         TR::firmware_update__restart => "Ambire will restart after update.",
+        // upstream "Seedless": the wallet was created with no backup, and none
+        // can be made later; "seedless" also means wallets with no seed at all
+        TR::homescreen__title_seedless => "No backup",
         TR::misc__title_suite_labeling => "App labeling",
         TR::passphrase__always_on_device => "Always enter your passphrase on Ambire?",
         TR::reboot_to_bootloader__restart => "Ambire will restart in bootloader mode.",

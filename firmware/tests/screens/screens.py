@@ -5,6 +5,7 @@ import sys
 
 import utime
 import trezorui_api as ui
+from trezor import TR
 from trezor.enums import ButtonRequestType, RecoveryType
 from trezor.ui import display
 
@@ -258,6 +259,7 @@ home("on AIR, bluetooth is off", grid(), AIR, CENTER, OFF_AIR)
 home("switch page follows the switch", grid(), (200, 160), AIR, (120, 200))
 home("settings", grid(), DOWN, CENTER, DOWN, UP, CENTER, ends=True)
 home("no PIN, a warning", grid(("PIN NOT SET", 1, False), False), DOWN, CENTER, CENTER)
+home("no backup, an alert", grid((TR.homescreen__title_seedless, 0, False)))
 home("snake", grid(), (40, 160), RIGHT, CENTER, 700, CENTER, LEFT)
 home("maze", grid(), (40, 160), CENTER, 200, CENTER)
 home("snake comes out on the other side", grid(), (40, 160), RIGHT, CENTER, 4000)
