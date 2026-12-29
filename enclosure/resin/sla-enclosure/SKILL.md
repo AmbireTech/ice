@@ -1,6 +1,6 @@
 ---
 name: sla-enclosure
-description: Resin (MSLA) printing of the Ambire case - diagnosing halves that do not match (seam step), warp, bend after post-cure, sagging edges, plate release, broken thin walls, tight fits, trapped resin and tackiness, with rules extracted from the stereolithography literature and web research on the resin and on why Formlabs and JLC print the case right. Use when a case print fails or is reported, when changing the case's walls, fits, bosses or holes, or when advising on orientation, supports, exposure, wash, post-cure or a resin change.
+description: Resin (MSLA) printing of the Ambire case - diagnosing halves that do not match (seam step), warp, bend after post-cure, sagging edges, plate release, broken thin walls, tight fits, trapped resin and tackiness, with rules extracted from the stereolithography literature and web research on the resin and on why Formlabs prints the case right. Use when a case print fails or is reported, when changing the case's walls, fits, bosses or holes, or when advising on orientation, supports, exposure, wash, post-cure or a resin change.
 ---
 
 # SLA enclosure: what the books say about our failures
@@ -38,8 +38,9 @@ the literature.
 ## Diagnosis by failure
 
 ### The halves do not match; size varies along one part (seam step: #24, 24g-2, #25)
-Owner, 2026-12-16: the same model is **perfect from a Formlabs printer** and right from JLC's SLA
-service. Calipers on our prints (prints.md): width varies up to 1.0 mm along one half, length
+Owner, 2026-12-16: the same model is **perfect from a Formlabs printer**. **JLC's SLA service has not printed it
+right** (owner, 2026-12-29, correcting 2026-12-16): two batches, neither goes together (`prints.md`); passages below or in
+`research/` that say JLC prints it right are wrong. Calipers on our prints (prints.md): width varies up to 1.0 mm along one half, length
 up to 1.4 mm across one half, and the tray (back) and the open frame (front) distort differently.
 The books say nothing on this (`rules/designers-books.md`); what follows is the web research.
 

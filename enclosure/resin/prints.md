@@ -81,6 +81,10 @@ Owner, 2026-12-16: the dimensional issues were **not reproduced on a Formlabs pr
 PERFECT") **nor by JLC's SLA service**. The owner's reading: the only factor common to every bad print is the
 Anycubic resin. The Formlabs print was in **Clear resin**. Not recorded here: which Formlabs printer, which JLC
 resin, which model commit, how either was oriented.
+**Corrected 2026-12-29 (owner): JLC has not printed this case right.** The first batch (`6a5d88b`) was horrible, worse
+than the second, and was put down to the model's defects. In the second (`7fa80a8`) the halves do not go into each other: the
+north edge cannot snap at all, the south can; the front is longer than the back on every pair, 92.7 / 92.3, 92.9 / 92.5 mm
+(model 92.8 both). Widths not measured yet.
 
 Owner, 2026-12-16, on the prints with the seam step: no edge is actually bent except at the very end, just
 before the 90 degree corners; otherwise the long edges are straight. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"
