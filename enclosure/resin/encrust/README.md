@@ -795,3 +795,22 @@ above: no layer's row differs from plate AD's on either printer.
 
 Delivered as `2026-12-26 AE anycubic new boards.pwsz` (md5 192aa5a25ee94d01a6fa7b3e5103aeaf; untick Intelligent Release and Off
 Compensation) and `2026-12-26 AE saturn 0.05 new boards.goo` (md5 00e27f85d823d15c569d8c35f32d8a82). Not printed.
+
+## Plate AF: two fronts on opposite corners, to find why the joystick's hole sits off-centre (2026-12-29)
+
+The owner asked for a test plate measured before and after the post-cure. Two copies of the front and nothing else: `frontL`
+is plate AE's (roll 45, lean 100: it stands on its lower-left corner, seen from the front) with AE's stood supports, `frontR`
+the same mesh rolled -45, on its lower-right corner. Each printer keeps its own front from AE (the Anycubic's with
+`FRONT_SOUTH_OUT=0.15`). Settings are AE's: no layer's row differs on either printer.
+An offset that swaps sides between the two comes from how the part stands; one that appears only after the post-cure comes
+from the cure; one that is there before it and on the same side in both comes from the front's shape or the resin.
+
+- `../plates/af/setup.py` places the parts and picks the points, `make_af.sh any|sat` stands the supports, slices and adds the slabs
+  (both from `work/slicer-eval/final2/AF/`); the Encrust projects are in `../plates/af/`.
+- Contacts: left 27 (Saturn 30), right 28 (38 asked; those left out are the spots left out on the left front too, plus one at the airgap
+  window's edge that joins the body in its first layer).
+- UVtools: Anycubic no island, 18 resin traps, 3 suction cups; Saturn one 1-pixel island, 39 and 3. The cups are the right front's
+  three screw posts, 0.7 mm tall: their vents are cut for the other corner. Slabs 3994 and 4075 mm2.
+
+Delivered as `2026-12-29 AF anycubic two fronts.pwsz` (md5 afb3993df46726933a398066ddce55a6; untick Intelligent Release and Off
+Compensation) and `2026-12-29 AF saturn two fronts.goo` (md5 9513080e5fb241b7a48a022a355763bc). Not printed.
