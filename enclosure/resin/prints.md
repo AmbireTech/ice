@@ -118,7 +118,8 @@ Plate AF, 2026-12-29: the same two distances before and after the post-cure (mea
 The offset changes sides with the corner the front stands on, and it is there before the post-cure, which makes it a little
 smaller. So it comes from how the part stands while it prints: not from the model, the post-cure or one printer. The hole
 always sits toward the side that faces the plate. About 0.05 stays to the left whichever way it stands: caliper level.
-The two "before" pairs of the lower-left fronts are identical to 0.01; the finding does not rest on them.
+The two "before" pairs of the lower-left fronts are identical to 0.01: true readings, not a copying slip (owner). Two printers with
+different layer heights, exposures and release give the same offset, so it is unlikely to be the printer or its settings.
 
 Owner, 2026-12-29, calipers on the joystick's hole in the front (taken to be #29 and 29-elegoo, seen from the front):
 
