@@ -84,7 +84,13 @@ resin, which model commit, how either was oriented.
 **Corrected 2026-12-29 (owner): JLC has not printed this case right.** The first batch (`6a5d88b`) was horrible, worse
 than the second, and was put down to the model's defects. In the second (`7fa80a8`) the halves do not go into each other: the
 north edge cannot snap at all, the south can; the front is longer than the back on every pair, 92.7 / 92.3, 92.9 / 92.5 mm
-(model 92.8 both). Widths not measured yet.
+(model 92.8 both). Widths (owner, just north of the airgap switch): clear back 53.50, front 53.6; dyed back 53.8, front
+53.76 (model 53.8): the halves match across, so a width mismatch is not the cause.
+Checked on the ordered files in 3D (rigid parts, every tilt, slide and lift): the first batch's halves have **no free way
+into each other even at perfect size**: our fault. The second's go in only north first, the front tilted about 1 degree and slid
+0.28 north, 0.12 mm free at the tightest moment; south first, the north ridge meets the tongue by 0.3 mm, both edges
+square. With the display centred in its pocket (0.3 mm a side) there is no free way at perfect size: that slide uses the
+room up. The model of 2026-12-29 (plate AE) is the same. Why the bare halves of the second batch refuse, if they do, is open.
 
 Owner, 2026-12-16, on the prints with the seam step: no edge is actually bent except at the very end, just
 before the 90 degree corners; otherwise the long edges are straight. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"
