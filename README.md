@@ -32,7 +32,7 @@ colour.
 
 **Built to be opened.** The clear case lets you see the board, but you don't
 have to take our word for what's inside. Ice is designed to come apart and go
-back together at home: undo one small M2 screw and the front hooks off; the
+back together at home: undo the small M2 screws and the front lifts off; the
 screen lifts off its foam tape and the battery pack unlatches.
 Open it, compare the board with the files in this repo, and close it again.
 

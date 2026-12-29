@@ -53,7 +53,7 @@ import geometry as JIG  # noqa: E402  (plain numbers, no imports of its own)
 # connector opens on, as scripts/checkFpc.py reads it), or None
 REFS = {"J_TFT": ("41", "42"), "J_CTP": ("7", "8"), "J_CAM": ("MP",), "J1": None, "SW_AIR": None, "SW_JOY": None,
         "U11": None, "U4": None, "J_PACK": None,
-        "H1": None, "H2": None, "H4": None,
+        "H1": None, "H2": None, "H4": None, "H5": None,
         "TP_3V3": None, "TP_SWDIO": None, "TP_SWCLK": None, "TP_GND": None, "TP_NRST": None,
         "TP_RSWDIO": None, "TP_RSWCLK": None}
 MCU_PADS = ("TP_3V3", "TP_SWDIO", "TP_SWCLK", "TP_GND", "TP_NRST")
@@ -62,7 +62,7 @@ JIG_REFS = ("J_USB", "SW_PWR", "SW_SEL", "D_USB", "D_TGT", "U1")
 # What guide.md and the page's STEPS state, each with the place that says it. check_facts() compares them
 # with the files.
 FACTS = {
-    "screws": (3, 8, [3.8, 1.6]),                 # step 8, the opening slide: three M2 x 8, head 3.8 x 1.6
+    "screws": (4, 8, [3.8, 1.6]),                 # step 8, the opening slide: four M2 x 8, head 3.8 x 1.6
     "panel": [2.6, 4.5, 45.4, 64.41],             # guide.md step 3: 2.6 in from the sides, 4.5 from the north edge
     "cutout": [4.05, 63.41, 43.95, 68.01],        # guide.md steps 1, 3, 4
     "board": (48.0, 87.0),                        # guide.md step 1
@@ -193,7 +193,7 @@ def check_facts(fp, enc, frozen):
     expect(abs(tip - FACTS["screw_tip"]) < 0.05, f"the screw's tip stops {tip:.2f} mm under the front face; guide.md step 8 says {FACTS['screw_tip']}")
     thread = s["seat"] + s["length"] - z["split"]
     expect(abs(thread - FACTS["thread"]) < 0.1, f"{thread:.2f} mm of thread in the bezel; guide.md step 8 says about {FACTS['thread']}")
-    holes = sorted(tuple(fp[h]["at"]) for h in ("H1", "H2", "H4"))
+    holes = sorted(tuple(fp[h]["at"]) for h in ("H1", "H2", "H4", "H5"))
     expect(near(sum(sorted(map(tuple, s["holes"])), ()), sum(holes, ())), f"the screws' holes {s['holes']} are not the board's H1, H2, H4 {holes}")
     for name, at in {**frozen["pads"], **frozen["holes"]}.items():
         expect(near(fp[name]["at"], at), f"{name} is at {fp[name]['at']} on the board, {at} in jig/frozen.json")
@@ -290,14 +290,15 @@ def flexes(fp, enc, mesh):
     fab = fp["J_CTP"]["fab"]
     if not fab:
         raise RuntimeError("J_CTP has no Fab outline to draw it from")
-    if mesh.back_top(*fab) is not None:
-        raise RuntimeError("the board's 3D export now has a part at the touch connector: draw that instead of the box (page.html, 'ctpConn')")
+    ctp_top = mesh.back_top(*fab)
+    if ctp_top is None:
+        raise RuntimeError("the board's 3D export has no part at the touch connector J_CTP")
     ctp = fold_plan(mesh, "the touch flex", back, floor, k, clr, length=FLEX["CTP_LEN"], exit_z=z["panel"][0] + FLEX["CTP_EXIT"],
                     glass_s=glass_s, fold_y=glass_s + FLEX["TAIL_BEND"] + FLEX["FOLD_GAP"],
                     tip_y=max(contact_row(fp, "J_CTP")[0][1], fab[1] + 0.3), mouth_y=fab[3], a=CHOICES["ctp_fold_at"],
                     wide=block_x, wide_len=FLEX["CTP_FLEX_LEN"], narrow=ctp_tail_x, cut_n=cut[1],
                     top_under=tft["zc"] - 2 * k - 0.3)          # its top layer clear of the TFT flex's, which it lies over
-    ctp.update(conn=[*(round(v, 3) for v in fab), back - 2.0])
+    ctp.update(conn=[*(round(v, 3) for v in fab), round(ctp_top, 3)])
     out["ctp"] = ctp
     for name, f in out.items():
         if not (cut[1] < f["foldY"] < cut[3] and cut[0] < f["x"][0][1] and f["x"][0][2] < cut[2]):

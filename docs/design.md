@@ -495,8 +495,8 @@ I2C. The unused secondary/OIS pins are left open, as the data sheet allows
 ## Enclosure
 
 A two-part case: a back **shell** with the walls up to the board's front face,
-and a front **bezel** with the display window whose skirt laps over a tongue on
-the shell. Plastic: always see-through, in four colours: ice blue, orange and
+and a front **bezel** with the display window whose skirt laps loosely over a
+low rim on the shell. Plastic: always see-through, in four colours: ice blue, orange and
 purple (all transparent tints) and clear.
 
 - **Built from the board, not typed in.** The generator reads the outline, slots,
@@ -530,20 +530,25 @@ purple (all transparent tints) and clear.
   go into the bezel's chin. At the north-west hole a pan head would overlap the camera head's
   corner by 0.4 mm where the board places it, so the case's window seats the head 1.35 mm
   further east (since 2026-11-30; the camera's flex takes it up): the screw's head then passes
-  0.6 mm from the camera's. The north edge is also held by a **hook**: a 30 mm ridge inside the
-  bezel's skirt that drops into a groove in the shell's tongue.
+  0.6 mm from the camera's.
+- **The joint is loose on purpose** (owner, 2026-12-29; two JLC batches of the old one could not be closed).
+  No snap, no hook: the front drops straight on and the screws align and hold it. The back has a rim
+  0.8 mm thick and 1.2 mm high along its two long walls only, none at the corners or the ends. The
+  front's skirt passes 0.6 mm outside it, and nothing of a new front is nearer than 0.8 mm inside it.
+  The generator refuses a joint that does not close up to 0.5 mm off centre in any direction. The old
+  one had a 1.3 mm tongue in a slot, with 0.15-0.2 mm of room on both sides and a hook at the north:
+  0.1-0.2 mm of growth on each part used that up. The new back also closes on the fronts JLC made (batches
+  of November and December 2026: 0.6 mm outside its rim, 0.2 inside), with three screws: they
+  have no boss for the middle one.
 - **The seam is the only hard stop** (since 2026-12-25): everything of the bezel over the board,
   bosses included, ends 0.15 mm above it, so a board or standoff a little tall does not hold the
   seam open. The screws pull that gap up at the bosses. The board stays 1.0 mm.
-- **Corners ease before they bind** (since 2026-12-25): the tongue's corners, and those of the
-  bezel's fill inside it, are 0.5 mm rounder than plain offsets would be. The gap between tongue
-  and skirt is 0.2 mm along the walls and 0.4 mm across the corners.
 - **Inside the back, round the pack connector's window,** the back steps up toward the board
   as far as the part under each spot allows (0.3 mm clear): 1.2 to 2.4 mm thick instead of
   the 0.9 mm the pack's bay leaves, from wall to wall except in the touch tail's lane.
 - **Assembly:** screen onto the board on foam tape, ribbons through the slots into
-  their connectors; board into the shell onto the standoffs; bezel hooked
-  in at the north and swung down; the four screws.
+  their connectors; board into the shell onto the standoffs; bezel straight
+  down, the outer edges lined up; the four screws, all loose first, then tight.
 - **Standoff at the camera corner** is notched for the camera head, and so is the plastic
   over its screw's seat; the screw passes 1.51 mm from the head.
 - **Draft:** both halves are 1 mm narrower at the back and front faces than at
@@ -560,8 +565,8 @@ purple (all transparent tints) and clear.
   on it. Between the clips the cell opening is only the cell's width plus 0.3 mm,
   which leaves 0.7 mm of bezel between it and the joystick hole; the build stops
   if that strip gets under 0.6 mm.
-- **Untested:** nothing is printed yet. The thread in the bosses, the north hook's
-  fit, the lever reach, the cell opening, the joystick cap and how loud the buzzer is
+- **Untested:** nothing is printed yet. The thread in the bosses, the loose
+  joint of 2026-12-29, the lever reach, the cell opening, the joystick cap and how loud the buzzer is
   through its hole all need a print and a board in hand.
 
 ## Bring-up checks that need parts in hand

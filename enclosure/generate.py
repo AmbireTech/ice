@@ -27,13 +27,12 @@ Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
           hole: a clearance hole and a counterbore (the screw head sits flush) where the
           front half is solid, a locating pin where a screw cannot go;
           USB-C opening, the airgap switch's opening, an open window the camera head stands
-          through, a hole over the buzzer, a groove along the north tongue; a window in
+          through, a hole over the buzzer; a low loose rim along its long walls; a window in
           the back the pack's connector drops through, a channel over
           the pack's board
   bezel   front plate with the display window (open south of the viewing area, over the
           glass's bottom border) and walls down to the parting line;
-          its skirt laps over a tongue on the shell, with a ridge along the north side
-          that hooks into the tongue's groove. Inside: solid fills that locate the
+          its skirt laps loosely over the shell's rim. Inside: solid fills that locate the
           screen, a chin with windows for the display ribbons, one pocket over all the
           front parts (the radio module, the power parts, the joystick's housing) with a
           hole for the joystick, and a threaded boss at each screw hole
@@ -43,8 +42,8 @@ Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
   joycap  the joystick's printed cap (enclosure/joycap.py)
 
 Assembly: screen onto the
-board's front face on foam tape (ribbons through the slots into their connectors), board onto the shell's pins and standoffs, bezel hooked in at
-the north and swung down, the M2 screws from the back through shell and board into the
+board's front face on foam tape (ribbons through the slots into their connectors), board onto the shell's pins and standoffs, bezel straight
+down onto it, the M2 screws from the back through shell and board into the
 bezel's bosses. The pack: its board glued onto the tray's walls, the cells pressed into
 their clips from underneath.
 
@@ -122,8 +121,7 @@ BACK_ENDS_OUT = BACK_ENDS_OUT * 2 if len(BACK_ENDS_OUT) == 1 else BACK_ENDS_OUT
 # FRONT_SOUTH_OUT=0.15: a print variant like the one above. The bezel's south wall (its outer face and the
 # skirt's inner face behind it) this far further south: the slot round the tongue that much longer. Plate AB on
 # the Anycubic (2026-12-19, owner): the front has to be stretched over the back to snap, most easily toward the
-# bottom. The tongue's clearance cannot grow instead (the north hook holds by it), and with the wall moved the
-# front's south face ends up where the stretched one sits now.
+# bottom. With the wall moved the front's south face ends up where the stretched one sits now.
 FRONT_SOUTH_OUT = float(os.environ.get("FRONT_SOUTH_OUT", "0"))
 ORDER = HERE / "production/order"            # the device board's order set (production/make_order.sh)
 PACK_ORDER = HERE / "production/pack-order"  # the pack board's (production/boardOrder.py)
@@ -154,7 +152,7 @@ JOY_CLR = 0.3        # around the housing, and over it
 # the least bezel left over it. Each part's fab outline plus FRONT_CLR stays clear of
 # the screw boss.
 FRONT_CLR, FRONT_SKIN = 0.3, 0.8
-# Screws holding the front half (with the north hook and the pins): every board hole that
+# Screws holding the front half: every board hole that
 # clears the screen and whose screw head clears the parts on the back (the camera head,
 # moved CAM_EAST for it, clears the north-west one). The west hole H3 is out (owner, 2026-10-22).
 MIN_SCREWS = 2
@@ -208,11 +206,8 @@ PROTRUDE_CLR, MIN_SKIN = 0.3, 0.5
 PROTRUDE_TOP_CLR, PLUG_STOP = 0.2, 0.5
 
 # ── Case ────────────────────────────────────────────────────────────────────
-# Resin (SLA) printers want walls of 0.8 mm at least (1.5 ideal; the fab's review of the first
-# order, 2026-11-17, flagged the north hook's groove at 0.4): every thin
-# wall the joint makes is checked against PRINT_MIN_WALL below. The joint splits WALL into
-# the tongue, its clearance and the skirt: 1.3 + 0.15 + 1.15, the skirt 0.97 at its top under
-# the draft, the tongue 0.95 behind the hook's groove.
+# Resin (SLA) printers want walls of 0.8 mm at least (1.5 ideal): the joint's thin walls are
+# checked against PRINT_MIN_WALL below.
 # Walls 2.6 and the back 1.5 since 2026-11-26 (owner: thicker walls all round; they were 2.3
 # and 1.2, the skirt 1.0 and the tongue 1.15. 3.0 was tried first: it put the airgap lever
 # 0.96 mm inside the wall, and the side walls had been strong enough; 2.6 is the middle).
@@ -228,28 +223,24 @@ FLOOR_PACK = 1.0
 PACK_SEAT_CLR = 0.2   # the tray in its channel, north and south
 LIP = 0.8             # bezel over the glass
 GAP = 0.3             # board edge to wall
-# Sliding and snapping fits, for a resin (MSLA) print at calibrated exposure (2026-11-13:
-# the case is printed on an Anycubic Photon Mono M7 Pro): the tongue in the bezel's skirt
-# and inside its fill, the north hook in its groove. An FDM print needs 0.2 (the first
-# print, 2026-10-26, 0.4 mm nozzle, would not go together at 0-0.1).
-# 0.15 since 2026-11-26 (owner: the back a tad larger than the bezel, the fit tight at 0.1).
-FIT = 0.15
-# The tongue's outer side (against the bezel's skirt) and its top get 0.2 since 2026-12-02: with
-# the hook's flush spot gone (2026-11-30) the back's tongue still looked slightly larger than the
-# bezel's slot and went in with force (owner, print #10.2). Its inner side stays at FIT: a bezel
-# that prints smaller than the back tightens the outer side and loosens the inner one.
-TONGUE_T, TONGUE_H, TONGUE_CLR = 1.3, 1.8, 0.2
-# Corner bind (2026-12-25): plastic parts are stiffest at their corners, so an inner part's outside
-# radius must be larger than the outer part's inside radius, or a small size error jams the joint
-# there first (Rotheiser, Joining of Plastics, p.34). One radius grown by the fit (concentric
-# corners) is the wrong way round. The tongue inside the skirt and the bezel's fill inside the
-# tongue both get this much more radius than concentric corners would.
-CORNER_EASE = 0.5
-# The bezel's skirt (its outer wall round the tongue) is 0.8-1.0 mm thick, and it holds the
-# pocket the bezel prints sealed against the film: the first resin print (2026-11-14) tore
-# it off at its root. A 45 deg fillet that deep where the skirt meets the slot's ceiling,
-# and the tongue's outer top edge chamfered to clear it by TONGUE_CLR (not along the north
-# hook, whose groove needs the tongue's full top).
+# The joint of the two halves (owner, 2026-12-29: a complete reset; no snap, supported on the outside
+# only, and it has to go together whatever the printer does). The back carries a low, thin rim along
+# its long walls; the front's skirt passes outside it with RIM_CLR of air; nothing stands close inside it. The screws
+# align the halves and hold them, the rim only guides and shuts the seam to light. Nothing here may
+# touch: two JLC batches could not be closed at 0.1-0.2 mm. Owner's calipers on the second: the rim
+# 0.4 mm wider over its outside than drawn and 0.1-0.2 thicker, the groove 0.15-0.25 narrower (its
+# outside 0.6, a reading he does not trust), the back 0.4 shorter than the front. Home prints grow
+# about 0.1 mm an edge.
+RIM_T, RIM_H = 0.8, 1.2
+SLOT_OUT, SLOT_H = 1.5, 2.0   # the skirt's inner face, out from the wall's inner face, and the slot's depth: as in the fronts JLC printed
+RIM_CLR = 0.6         # the rim to the skirt, each side
+RIM_FREE = 0.8        # the rim to anything of the bezel inside it (the fronts of 7fa80a8 have 0.25 there: the rim still clears it)
+RIM_LEAD = 0.3        # the rim's outer top edge, chamfered
+RIM_CORNER = 0.5      # the rim runs along the two long walls only, ending this far short of the corners' rounding: corners are
+                      # stiffest and bind first, and the length is what varies most between prints
+CLOSE_OFF = 0.5       # the front must drop straight on, this far off centre in any direction (checked)
+# The bezel's skirt (its outer wall round the rim) is 0.8-1.0 mm thick: the first resin print
+# (2026-11-14) tore it off at its root. A 45 deg fillet that deep where it meets the slot's ceiling.
 SKIRT_ROOT = 0.5
 # No vents (owner, 2026-11-20): they were for printing face down, where the bezel's inside
 # cupped against the film; it prints upright and tilted now, which cups nothing.
@@ -291,13 +282,6 @@ BOSS_R, PILOT_R = 2.2, 0.85  # bezel boss, 1.7 mm pilot for an M2 cutting its ow
 PILOT_PAST_TIP = 0.4
 SEAT_T = 0.8         # of plastic over the seat, where a part notches the standoff over it
 PIN_R = 1.0          # locating pin in a 2.2 mm board hole
-HOOK = (30.0, 0.5, 0.7, 0.15)   # north hook: length, ridge depth (off the skirt), ridge height, clearance
-SWING_ROOM = 0.25   # the fill clears the tongue by this, with the bezel shifted north past the ridge to swing in
-HOOK_HOLD = 0.1     # the ridge stays this far into the groove with the bezel shifted north by its play at the south (TONGUE_CLR)
-# (its groove runs up from the parting line, PRINT_MIN_WALL of tongue left over it)
-# Its clearance 0.15 since 2026-12-02 (was 0.1, the tightest fit in the case, round the one part that
-# snaps: the ridge's ends and its depth in the groove let the bezel move only 0.1 where the tongue
-# allowed 0.15); the ridge 0.7 high (was 0.8) so the tongue over the groove keeps PRINT_MIN_WALL.
 SOUND_R = 1.0        # hole in the back over the buzzer's top port (MLT-5020: 0.8 mm port)
 SCREW_LENGTHS = (6, 8, 10, 12)
 MIN_ENGAGE = 2.5     # mm of thread in the boss
@@ -335,7 +319,7 @@ RIM_R, CAM_R, CAM_CORNER_MIN = 0.5, 0.8, 0.2
 #             the rim of the male's window in the channel, the display window's rim in the front.
 #   WEB_R     the standoffs' webs, in plan.
 # The display window's four corners are WIN_R in plan (the south two were square).
-# Left square on purpose, because they are fits: the tongue, its slot and the north hook; the
+# Left square on purpose, because they are fits: the rim and its slot; the
 # standoffs' tops (the board's seat); the screen's pocket; the pack's channel (the tray's
 # and the pack board's seats); the joystick's well (joycap.py's tilt stop is laid out on it).
 SEAM_R, FLOOR_R, HOLE_R, WEB_R, WIN_R = 0.3, 1.0, 0.3, 1.0, 0.8
@@ -504,8 +488,8 @@ with a fingertip, a fingernail or a pen tip.
 
 Assembly: stick the screen to the board's front face with 0.3 mm foam tape, its
 ribbons through the board's slots into their connectors. Lay the board in the shell, on its
-standoffs. Hook the bezel's top edge under the shell's top lip, swing it down over the
-screen, then the three M2 pan-head screws from the back.
+standoffs. Lower the bezel straight down over the screen (it does not snap), line up the
+outer edges, then put the M2 pan-head screws in from the back, all of them loose first.
 
 """ + PRINT_NOTE
 
@@ -1008,11 +992,6 @@ def outline(b, grow):
     return (-grow, -grow, b["w"] + grow, b["h"] + grow, b["r"] + grow)
 
 
-def eased(o):
-    """An inner part's outline with its corners rounder than the outline round it (CORNER_EASE)."""
-    return (*o[:4], o[4] + CORNER_EASE)
-
-
 def wall_cut(side, b, along, z, size_along, size_z, r):
     """Rounded opening through one wall. along: centre along the wall (x for N/S, y for E/W)."""
     depth = 2 * (GAP + WALL) + 2
@@ -1094,19 +1073,13 @@ def main():
         raise SystemExit("draft: the walls would need supports when printed")
     if WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2 < MIN_WALL:
         raise SystemExit(f"draft: the wall thins to {WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2:.2f} mm at the back/front, under {MIN_WALL}")
-    # the joint's thin walls, for a resin print: the tongue behind the north hook's groove, the
-    # bezel's skirt at its top (the drafted outer face leans in)
-    groove_d = HOOK[1] - TONGUE_CLR + HOOK[3]    # the ridge reaches HOOK[1] - TONGUE_CLR into the tongue, plus clearance
-    behind_groove = TONGUE_T - groove_d
-    if HOOK[1] - 2 * TONGUE_CLR < HOOK_HOLD - 1e-9:
-        raise SystemExit(f"the north hook's ridge reaches {HOOK[1] - TONGUE_CLR:.2f} mm into the tongue: the bezel's "
-                         f"{TONGUE_CLR} mm of play at the south lets it out (keep {HOOK_HOLD} in)")
-    over_groove = TONGUE_H - (HOOK[2] + 2 * HOOK[3])     # the groove runs up from the parting line
-    skirt_top = WALL - TONGUE_T - TONGUE_CLR - DRAFT_MM / 2 * (TONGUE_H + TONGUE_CLR) / (z_top - z_split)
-    for what, t_ in (("the tongue behind the hook's groove", behind_groove), ("the tongue over the hook's groove", over_groove),
-                     ("the skirt at its top", skirt_top)):
+    # the bezel's skirt at its top (the drafted outer face leans in)
+    skirt_top = WALL - SLOT_OUT - DRAFT_MM / 2 * SLOT_H / (z_top - z_split)
+    for what, t_ in (("the shell's rim", RIM_T), ("the skirt at its top", skirt_top)):
         if t_ < PRINT_MIN_WALL - 1e-9:
             raise SystemExit(f"{what} is {t_:.2f} mm, under the {PRINT_MIN_WALL} mm a resin print needs")
+    if RIM_H > SLOT_H - SKIRT_ROOT:
+        raise SystemExit("the rim reaches the fillet at the skirt's root")
 
     px0, py0, pw, ph = panel_outline()
     py0 += PANEL_SOUTH
@@ -1120,12 +1093,10 @@ def main():
 
     out_o = outline(b, GAP + WALL)
     in_o = outline(b, GAP)
-    tongue_o = eased(outline(b, GAP + TONGUE_T))
-    skirt_o = outline(b, GAP + TONGUE_T + TONGUE_CLR)
-    fill_o = eased(outline(b, GAP - FIT))       # the bezel's fill inside the tongue
-    for what, inner, outer in (("the tongue in the skirt", tongue_o, skirt_o), ("the bezel's fill in the tongue", fill_o, in_o)):
-        if inner[4] <= outer[4]:
-            raise SystemExit(f"{what}: corner radius {inner[4]:.2f} in {outer[4]:.2f} mm binds at the corners")
+    skirt_o = outline(b, GAP + SLOT_OUT)
+    rim_o = outline(b, GAP + SLOT_OUT - RIM_CLR)
+    rim_i = outline(b, GAP + SLOT_OUT - RIM_CLR - RIM_T)
+    fill_o = outline(b, GAP + SLOT_OUT - RIM_CLR - RIM_T - RIM_FREE)       # the bezel's fill inside the rim
     front_o = (*out_o[:3], out_o[3] + FRONT_SOUTH_OUT, out_o[4])       # the bezel's own outline and skirt (print variant)
     skirt_f = (*skirt_o[:3], skirt_o[3] + FRONT_SOUTH_OUT, skirt_o[4])
 
@@ -1133,7 +1104,6 @@ def main():
 
     # ── openings from whatever crosses the board edge ──
     openings = []
-    usb_bridge = None
     air_found = False
     air_notch = None     # (x0, y0, x1, y1): the airgap window's notch in the back
     for ref, v in parts.items():
@@ -1166,15 +1136,6 @@ def main():
                                     cz - USB_PLUG[1] - g, cz + USB_PLUG[1] + g)
                 openings.append((ref, side, usb_make(0.0), usb_make))
                 report.append(f"USB-C opening {USB_PLUG[0]} x {USB_PLUG[1]} at x {cx:.2f}, Z {cz:.2f}")
-                # The opening's top stops under the tongue's: what is left of the tongue over it
-                # is a bridge with the opening (through the back) under it, which broke off with
-                # the supports (owner, 2026-11-26). It goes, as wide as the opening at the parting line.
-                w_, h_, r_ = USB_PLUG
-                dz = z_split - (cz + h_ / 2 - r_)
-                if dz < r_:
-                    half = w_ / 2 - r_ + math.sqrt(r_ ** 2 - max(dz, 0) ** 2)
-                    usb_bridge = box(cx - half, H + GAP - 0.01, cx + half, H + GAP + WALL + 1, z_split, z_split + TONGUE_H + 1)
-                    report.append(f"the tongue over the USB-C opening cut away, {2 * half:.1f} mm")
             elif ref.startswith("SW_AIR"):
                 if side != "W":
                     raise SystemExit(f"{ref}: the airgap opening is drawn for the west wall, the lever leaves {side}")
@@ -1240,7 +1201,12 @@ def main():
     shell_seam = fillet(shell.edges().group_by(Axis.Z)[-1], SEAM_R)
     cavity = rr_prism(*in_o[:4], in_o[4], z_floor_in, z_split + 1)
     shell -= fillet(cavity.edges().group_by(Axis.Z)[0], FLOOR_R)   # the back's root at its walls, rounded
-    shell += rr_prism(*tongue_o[:4], tongue_o[4], z_split, z_split + TONGUE_H) - rr_prism(*in_o[:4], in_o[4], z_split - 1, z_split + TONGUE_H + 1)
+    z_lead = z_split + RIM_H - RIM_LEAD
+    rim = (rr_prism(*rim_o[:4], rim_o[4], z_split - 0.5, z_lead) + rr_prism_drafted(*rim_o[:4], rim_o[4], z_lead, z_split + RIM_H, 45)
+           - rr_prism(*rim_i[:4], rim_i[4], z_split - 1, z_split + RIM_H + 1))
+    c_ = rim_o[4] + RIM_CORNER
+    rim &= box(rim_o[0] - 1, rim_o[1] + c_, rim_o[2] + 1, rim_o[3] - c_, z_split - 1, z_split + RIM_H + 1)
+    shell += rim
 
     # A screw where its thread clears the screen (SCREW_GLASS) and its head, in the back,
     # clears the parts there; any other hole locates the board on a pin instead.
@@ -1340,22 +1306,6 @@ def main():
         shell -= Pos(lx, -ly, (z_floor_in + z_floor_out) / 2) * Cylinder(SOUND_R, FLOOR + 1)
         mouths.append((lx, ly, SOUND_R, FLOOR + 1))
         report.append(f"buzzer port: a {2 * SOUND_R:.1f} mm hole in the back at {lx:.1f}, {ly:.1f}")
-    # North hook: a groove along the shell tongue's north face takes the bezel's ridge.
-    hl, hd, hh, hc = HOOK
-    hz = z_split + hh / 2 + hc       # the groove from the parting line up: the tongue's whole top over it
-    t_out = GAP + TONGUE_T
-    shell -= box(W / 2 - hl / 2 - hc, -t_out - 0.5, W / 2 + hl / 2 + hc, -t_out + groove_d,
-                 hz - hh / 2 - hc, hz + hh / 2 + hc)
-    # The tongue's outer top edge, chamfered clear of the skirt's root fillet: the fillet's
-    # face is the plane offset + z = s_root; the chamfer's sits TONGUE_CLR square off it.
-    hook_span = box(W / 2 - hl / 2 - hc - 0.5, -(GAP + WALL) - 1, W / 2 + hl / 2 + hc + 0.5, 0.5, z_split - 1, z_top + 1)
-    s_root = (GAP + TONGUE_T + TONGUE_CLR) + (TONGUE_H + TONGUE_CLR) - SKIRT_ROOT
-    z_chamfer = z_split + s_root - TONGUE_CLR * math.sqrt(2) - (GAP + TONGUE_T)
-    if TONGUE_H - (z_chamfer - z_split) >= TONGUE_T - 0.2:
-        raise SystemExit("the tongue's chamfer leaves under 0.2 mm of its top")
-    shell -= (rr_prism(*outline(b, GAP + WALL + 1)[:4], outline(b, GAP + WALL + 1)[4], z_chamfer, z_chamfer + 1)
-              - rr_prism_drafted(*tongue_o[:4], tongue_o[4], z_chamfer, z_chamfer + 1, 45)
-              - rr_prism(*in_o[:4], in_o[4], z_chamfer - 1, z_chamfer + 2) - hook_span)
     # ── parts allowed into the floor (USB-C): a pocket over each ──
     for ref in PROTRUDE:
         v = parts[ref]
@@ -1380,8 +1330,6 @@ def main():
         shell -= cut
     skin_cuts = [cam_make(RIM_R)] + [make(RIM_R) for _, _, _, make in openings]     # each grown by RIM_R: see skin_round()
     skin_cuts += [Pos(mx, -my, z_floor_out - 1 + (md + RIM_R + 1) / 2) * Cylinder(mr + RIM_R, md + RIM_R + 1) for mx, my, mr, md in mouths]
-    if usb_bridge is not None:
-        shell -= usb_bridge     # above the parting line: the shell only (the bezel's skirt stays)
     report.append(f"openings' rims rounded {RIM_R} mm on the outside, all round (the camera window, USB-C, the airgap "
                   f"switch and its notch, the screws' counterbores, the buzzer's port, the pack's channel where it meets "
                   f"the side walls and the back face); the camera window's corners {CAM_R} mm")
@@ -1770,20 +1718,14 @@ def main():
     # ── bezel ──
     bezel = rr_prism_drafted(*front_o[:4], front_o[4], z_split, z_top, draft_front)
     if FRONT_SOUTH_OUT:
-        report.append(f"print variant: the bezel's south wall {FRONT_SOUTH_OUT} mm further south (the slot round the tongue that much longer)")
+        report.append(f"print variant: the bezel's south wall {FRONT_SOUTH_OUT} mm further south (the slot round the rim that much longer)")
     bezel = fillet(bezel.edges().group_by(Axis.Z)[-1], FRONT_FILLET)
     bezel_seam = fillet(bezel.edges().group_by(Axis.Z)[0], SEAM_R)     # the seam's edge: cut against at the end, as the shell's
     bezel -= rr_prism(*in_o[:4], in_o[4], z_split - 1, z_lip)
-    bezel -= rr_prism(*skirt_f[:4], skirt_f[4], z_split - 1, z_split + TONGUE_H + TONGUE_CLR)
-    z_ceil = z_split + TONGUE_H + TONGUE_CLR    # the skirt's root: the fillet up into its corner
-    # The fillet stops TONGUE_CLR short of the tongue's square-topped stretch at each end. It
-    # used to stop flush with it, so the bezel had no east-west play at the north edge: the one
-    # place round the tongue with no clearance, in every model printed up to 2026-11-28 (owner,
-    # 2026-11-30: the back's tongue a tiny bit too big for the bezel in all prints).
-    fillet_free = box(W / 2 - hl / 2 - hc - 0.5 - TONGUE_CLR, -(GAP + WALL) - 1, W / 2 + hl / 2 + hc + 0.5 + TONGUE_CLR, 0.5,
-                      z_split - 1, z_top + 1)
+    bezel -= rr_prism(*skirt_f[:4], skirt_f[4], z_split - 1, z_split + SLOT_H)
+    z_ceil = z_split + SLOT_H    # the skirt's root: the fillet up into its corner
     bezel += (rr_prism(*skirt_f[:4], skirt_f[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01)
-              - rr_prism_drafted(*skirt_f[:4], skirt_f[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01, 45) - fillet_free)
+              - rr_prism_drafted(*skirt_f[:4], skirt_f[4], z_ceil - SKIRT_ROOT, z_ceil + 0.01, 45))
     # One window: the viewing area, and on south over the glass's bottom border (below), its four
     # corners WIN_R; its rim in the front face rounded while the bezel is still a plain frame.
     win_cut = rr_prism(win[0], win[1], win[2], panel[3] + SCREEN_CLR, WIN_R, z_lip - 1, z_top + 1)
@@ -1796,10 +1738,6 @@ def main():
     # ribbons' windows stay closed at the front (owner, 2026-11-24): the chin's skin covers
     # their folds; the glass's south corners still stop it.
     # (that run is part of the window's one outline above)
-    # The north hook's ridge on the skirt's inner face (the bezel prints face down: the
-    # ridge's underside is a 0.3 mm step, no support).
-    s_in = t_out + TONGUE_CLR
-    bezel += box(W / 2 - hl / 2, -s_in, W / 2 + hl / 2, -s_in + hd, hz - hh / 2, hz + hh / 2)
     # Solid where the screen is not: fills along the screen's edges locate it, the chin
     # is solid down to the board, with windows where the display ribbons
     # drop through the board's slots and a pocket over each front part.
@@ -1808,28 +1746,16 @@ def main():
         open_ += box(sx0 - RIBBON_CLR, glass[3] - 0.01, sx1 + RIBBON_CLR, sy1 + RIBBON_CLR, z_split - 1, z_lip + 0.01)
     z_fill = z_split + BOARD_CLR
     bezel += rr_prism(*in_o[:4], in_o[4], z_fill, z_lip + 0.01) - open_
-    bezel -= (rr_prism(*in_o[:4], in_o[4], z_split - 1, z_split + TONGUE_H + FIT)
-              - rr_prism(*fill_o[:4], fill_o[4], z_split - 2, z_split + TONGUE_H + 2))
-    # Beside the tongue's slot the fill is a strip between the slot and the screen: where the
+    bezel -= (rr_prism(*in_o[:4], in_o[4], z_split - 1, z_ceil)
+              - rr_prism(*fill_o[:4], fill_o[4], z_split - 2, z_ceil + 1))
+    # Beside the rim's slot the fill is a strip between the slot and the screen: where the
     # screen's square corners meet the slot's rounded ones it thins under PRINT_MIN_WALL, and
     # those slivers go (the strips either side still locate the screen).
     holes = [glass] + [(sx0 - RIBBON_CLR, glass[3] - 0.01, sx1 + RIBBON_CLR, sy1 + RIBBON_CLR) for sx0, sy0, sx1, sy1 in b["slots"]]
     thin_fill = slivers(fill_o, holes, PRINT_MIN_WALL)
     if thin_fill.area > 1e-6:
-        bezel -= Pos(0, 0, z_split - 1) * extrude(thin_fill, amount=TONGUE_H + FIT + 1)
-        report.append(f"the screen's fill: {thin_fill.area:.2f} mm2 of slivers under {PRINT_MIN_WALL} mm dropped beside the tongue's slot")
-    # The north hook goes in by the swing: the bezel's south end up, its north edge lowered
-    # with the bezel shifted north past the ridge, then slid south into the groove. The fill
-    # between the tongue's slot and the screen along the north edge and round the north
-    # corners stood FIT inside the tongue and blocked that shift, so the ridge could only be
-    # forced over the tongue and shaved (owner, 2026-11-26). Below the slot's ceiling it goes;
-    # above the ceiling the bezel still locates the screen's north edge. The checks at the
-    # end walk the path.
-    # Only what the shift needs goes (the fill north of the screen is the top screws' boss
-    # since the screen moved south): a band SWING_ROOM wide along the north edge and round
-    # the corners, the fill less itself moved that far south.
-    slot_fill = rr_prism(*fill_o[:4], fill_o[4], z_split - 2, z_split + TONGUE_H + FIT)
-    bezel -= slot_fill - Pos(0, -(hd - TONGUE_CLR + SWING_ROOM), 0) * slot_fill
+        bezel -= Pos(0, 0, z_split - 1) * extrude(thin_fill, amount=SLOT_H + 1)
+        report.append(f"the screen's fill: {thin_fill.area:.2f} mm2 of slivers under {PRINT_MIN_WALL} mm dropped beside the rim's slot")
     joy = b["fps"].get(JOY_REF)
     joy_box = None
     if joy is not None:
@@ -1989,7 +1915,7 @@ def main():
     report.append(f"screws: {len(screw_holes)}x M2x{screw} pan head from the back, {thread:.1f} mm of thread "
                   f"in the bezel (its tip {z_top - seat - screw:.2f} mm under the front face, in a blind {2 * PILOT_R} mm pilot, "
                   f"{z_top - pilot_top:.2f} mm of bezel over it, each open along its side); "
-                  f"a locating pin at {len(pin_holes)} hole(s); north hook {hl:.0f} mm")
+                  f"a locating pin at {len(pin_holes)} hole(s)")
     bezel_cuts = [(cut_, make) for _, _, cut_, make in openings if cut_.bounding_box().max.Z > z_split]
     for cut_, _ in bezel_cuts:
         bezel -= cut_
@@ -2005,7 +1931,7 @@ def main():
     shell -= rr_prism(*big[:4], big[4], z_split - SEAM_R - 0.05, z_split) - shell_seam
     bezel -= rr_prism(*big[:4], big[4], z_split, z_split + SEAM_R + 0.05) - bezel_seam
     report.append(f"the seam: both halves' outer edge at the parting line rounded {SEAM_R} mm")
-    report.append(f"skirt root filleted {SKIRT_ROOT} mm, the tongue chamfered to clear it; "
+    report.append(f"skirt root filleted {SKIRT_ROOT} mm; "
                   f"the chin pocket's ceiling chamfered {POCKET_CHAMFER} mm along its walls, clear of the parts")
 
     # ── checks that the geometry, not prose, has to satisfy ──
@@ -2021,21 +1947,17 @@ def main():
         if v_ > 0.001:
             raise SystemExit(f"{r_} ({h_:.2f} mm tall) stands {v_:.3f} mm3 into the shell, at "
                              f"{(shell & box(x0, y0, x1, y1, z_back - h_, z_back - 0.01)).bounding_box()} (its box {x0:.2f}, {y0:.2f} - {x1:.2f}, {y1:.2f})")
-    # The north hook by the swing: the bezel's north edge, shifted north just past the ridge,
-    # lowers onto the shell free of it at every height; seated and shifted north by its play
-    # at the south, it cannot lift (the ridge still holds).
-    north_bx = box(-GAP - WALL - 1, -GAP - WALL - 1, W + GAP + WALL + 1, 12.0, z_floor_out - 1, z_top + 3)
-    shell_n, bezel_n = shell & north_bx, bezel & north_bx
-    swing = hd - TONGUE_CLR + 0.05
-    for lift in (2.0, 1.4, 1.0, 0.6, 0.3, 0.0):
-        v = (shell_n & (Pos(0, swing, lift) * bezel_n)).volume
-        if v > 0.001:
-            raise SystemExit(f"the bezel's north edge, shifted {swing:.2f} mm north, meets the shell ({v:.3f} mm3) "
-                             f"{lift} mm above its seat: the north hook cannot swing in")
-    if (shell_n & (Pos(0, TONGUE_CLR, 0.3) * bezel_n)).volume < 0.1:
-        raise SystemExit("seated, the bezel's north edge lifts out of the hook once shifted north by its play")
-    report.append(f"north hook: swings in with the bezel shifted {swing:.2f} mm north (free at every height); "
-                  f"its {hd} mm ridge holds with the bezel's {TONGUE_CLR} mm play taken up")
+    # The halves close straight down, CLOSE_OFF off centre in any direction, at every height.
+    joint = box(-GAP - WALL - 1, -GAP - WALL - 1, W + GAP + WALL + 1, H + GAP + WALL + 1, z_split + 0.001, z_split + RIM_H + 0.5)
+    rim_ = shell & joint
+    for ox in (-CLOSE_OFF, 0, CLOSE_OFF):
+        for oy in (-CLOSE_OFF, 0, CLOSE_OFF):
+            for lift in (0.0, 0.4, 0.8, RIM_H):
+                v = (rim_ & (Pos(ox, oy, lift) * bezel)).volume
+                if v > 0.001:
+                    raise SystemExit(f"the front meets the back's rim ({v:.3f} mm3) {lift} mm above its seat, {ox}, {oy} mm off centre")
+    report.append(f"the joint: a {RIM_T} x {RIM_H} mm rim, {RIM_CLR} mm of air outside it and {RIM_FREE} inside, along the long walls only; the front drops straight on up to "
+                  f"{CLOSE_OFF} mm off centre; the screws align and hold it")
 
     size = (out_o[2] - out_o[0], out_o[3] - out_o[1], z_top - z_floor_out)   # the device; the pack adds to it
     print_layout((("shell", shell), ("bezel", Rot(180, 0, 0) * bezel)), OUT / "halves")   # the case alone (resin plate)

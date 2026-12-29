@@ -90,7 +90,12 @@ Checked on the ordered files in 3D (rigid parts, every tilt, slide and lift): th
 into each other even at perfect size**: our fault. The second's go in only north first, the front tilted about 1 degree and slid
 0.28 north, 0.12 mm free at the tightest moment; south first, the north ridge meets the tongue by 0.3 mm, both edges
 square. With the display centred in its pocket (0.3 mm a side) there is no free way at perfect size: that slide uses the
-room up. The model of 2026-12-29 (plate AE) is the same. Why the bare halves of the second batch refuse, if they do, is open.
+room up. The model of 2026-12-29 (plate AE) is the same. 
+Settled later that day (owner, second batch, halves **empty**): neither end goes in. His calipers against the ordered model:
+the back's rim 1.4-1.5 mm thick (drawn 1.30) and 51.6 across its outside (51.20); the front's groove 1.4-1.5 wide (1.65);
+across the groove's outer walls about 51.0 (51.60), hard to measure, he does not trust it. So the rim is as thick as the
+groove is wide: no room left. The owner reset the joint: no snap needed, supported on the outside only. The new one is in
+`docs/design.md` (Fastening); not printed yet. In the model its back also closes on both batches' fronts.
 
 Owner, 2026-12-16, on the prints with the seam step: no edge is actually bent except at the very end, just
 before the 90 degree corners; otherwise the long edges are straight. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"

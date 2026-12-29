@@ -34,7 +34,7 @@ tested procedure.
 - The QR camera module: a 24-pin DVP module (GC2145; an OV5640 or OV2640 module fits the
   same connector).
 - The case: the bezel and the shell, printed, washed, cured, supports off.
-- Three M2 × 8 pan-head screws.
+- Four M2 × 8 pan-head screws.
 - The joystick's printed cap.
 - The battery pack with two AAA cells. It is built on its own (`pack/README.md`) and is
   not part of these steps.
@@ -398,7 +398,7 @@ settled in the bezel (owner, 2026-12-09).
 - The board with the display on it, loose: both tails folded and latched, the camera
   fitted.
 - Foam tape, 0.3 mm thick (the 3M tape).
-- The bezel and the shell, with no cured resin left in the three screw holes.
+- The bezel and the shell, with no cured resin left in the four screw holes.
 
 #### Do
 
@@ -426,7 +426,7 @@ settled in the bezel (owner, 2026-12-09).
   the board's north edge, its south edge 1.0 mm over the cutout. Both north holes are clear
   of the glass: a screw there passes 0.3 mm from the glass's north edge.
 - The joystick's stem is in the middle of its hole and moves freely.
-- The board's three holes sit over the bezel's three screw holes.
+- The board's four holes sit over the bezel's four screw holes.
 
 #### Can go wrong
 
@@ -465,7 +465,7 @@ settled in the bezel (owner, 2026-12-09).
 - `scripts/newBoard.py` (the panel is located by the bezel)
 - `jig/frozen.json` and `board/wallet.kicad_pcb` (where the programming pads are, 1 mm round)
 
-### 7. Snap-fit the enclosure
+### 7. Close the enclosure
 
 #### You need
 
@@ -476,12 +476,11 @@ settled in the bezel (owner, 2026-12-09).
 
 1. Hold the shell over the back. Line up its camera window with the camera's head, its
    west opening with the airgap switch's lever, and its south opening with USB-C.
-2. Close the north end first. The bezel has a ridge inside its north edge; it hooks into a
-   groove in the shell's north edge. Bring the two north edges together with the south end
-   still open.
-3. Swing the south end closed, guiding the camera's head into its window.
-4. Press the two halves together along both sides and then at the south end, until the
-   seam is closed all round.
+2. Lower the shell straight down onto the bezel, guiding the camera's head into its window.
+   Nothing snaps and nothing needs force.
+3. Line up the outer edges with your fingers, all round. The halves can move a little against
+   each other until the screws are in.
+4. Hold it closed until the first two screws are in (step 8).
 
 #### Right when
 
@@ -489,14 +488,11 @@ settled in the bezel (owner, 2026-12-09).
 - The back is flat, not pushed out.
 - The camera's head stands through its window, about 1.7 mm proud of the back.
 - The airgap switch's lever moves in its opening, and a USB-C plug goes in.
-- The board's three holes show at the bottom of the shell's three screw holes.
+- The board's four holes show at the bottom of the shell's four screw holes.
 
 #### Can go wrong
 
-- Starting at the south end. A colleague who assembled a print: it has to be "buttoned"
-  from the top side first and then from the bottom. On an earlier print the north ridge,
-  forced over the shell's edge, shaved plastic.
-- It needs pressure. On two prints the snap went in only with force.
+- It does not close by itself: something is trapped. Lift the shell off and look; never press.
 - The back pushed out: the display's tails are slack. Open it and redo step 4.
 - Pressing on the back round the pack connector's window. The back is thin there,
   and two prints split there.
@@ -505,39 +501,38 @@ settled in the bezel (owner, 2026-12-09).
 
 #### Open
 
-- OPEN: how to open a snapped case again without breaking it.
-- OPEN: how much force is normal. The fits were loosened on 2026-12-02; the prints since
-  then went from "slightly hard" to "it all falls into place".
+- OPEN: this joint (2026-12-29) has not been printed yet.
 
 #### Picture
 
-- photo: The north edges hooked together, the south end still open.
+- photo: The shell over the bezel, about to go straight down.
 - photo: The closed case from the back: camera's head through its window, seam closed.
 
 #### Sources
 
-- `enclosure/generate.py` (the tongue and skirt, the north hook and how it swings in, the openings, `TONGUE_CLR`)
+- `enclosure/generate.py` (the rim and skirt, `RIM_*`, the openings)
 - `docs/design.md` ("Enclosure": Fastening, the camera's head 1.7 mm proud, the airgap switch's window)
-- `enclosure/resin/prints.md` (prints 3, 10.2, 11, 18, 21: the snap; prints 1 and 20: the back split round the pack connector's window)
+- `enclosure/resin/prints.md` (prints 1 and 20: the back split round the pack connector's window)
 
-### 8. Screw the enclosure shut (3 screws)
+### 8. Screw the enclosure shut (4 screws)
 
 #### You need
 
-- Three M2 × 8 pan-head screws (head 3.8 mm across, 1.6 mm high).
+- Four M2 × 8 pan-head screws (head 3.8 mm across, 1.6 mm high).
 
 #### Do
 
 1. Turn the case back up.
-2. Put one screw into each of the three holes in the back: north-west (beside the
-   camera), north-east, and south-east.
-3. Drive each one in. It passes through the shell and the board and cuts its own thread
+2. Put one screw into each of the four holes in the back: north-west (beside the
+   camera), north-east, south-east, and in the middle above the
+   joystick.
+3. Start all four loosely, line up the case's edges, then drive each one in. It passes through the shell and the board and cuts its own thread
    in the bezel.
 4. Stop when the head sits in its counterbore, flush with the back or just under it.
 
 #### Right when
 
-- All three heads are flush with the back or just under it.
+- All four heads are flush with the back or just under it.
 - The seam is still closed all round.
 - No crack at any screw hole, on the back or on the front.
 - The glass has not lifted or cracked at its north edge.
@@ -560,12 +555,12 @@ settled in the bezel (owner, 2026-12-09).
 
 #### Picture
 
-- map: screws | Back face: the three screws, and the camera's head beside the north-west one.
-- photo: The back with the three screws in, heads flush.
+- map: screws | Back face: the four screws, and the camera's head beside the north-west one.
+- photo: The back with the four screws in, heads flush.
 
 #### Sources
 
-- `docs/v4/enclosure/enclosure.json` (`screws`: three holes, M2 × 8, the head, the seat)
+- `docs/v4/enclosure/enclosure.json` (`screws`: four holes, M2 × 8, the head, the seat)
 - `enclosure/generate.py` (pan head, own thread in a 1.7 mm pilot, counterbore, the blind pilot)
 - `docs/design.md` ("Enclosure": Fastening)
 - `enclosure/resin/prints.md` (prints 1 and 3: the screw boss)

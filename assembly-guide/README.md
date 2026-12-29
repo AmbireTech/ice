@@ -65,7 +65,6 @@ fits: through the cutout, over the parts under it, under the shell's floor, into
 - The display: a box where the case holds the glass. Its two flexes: strips of hinged
   segments, lengths and widths from Newhaven's drawing.
 - The foam tape between the display and the board: one sheet, 2 mm inside the glass's outline.
-- The touch connector (the board's 3D export has no model of it): a box on its land.
 - The camera module: a head the size the case's window is cut for, where the window seats it,
   and its flex.
 - The jig's board, its seven spring pins, its switches, the weight and the USB cable. The base
@@ -88,5 +87,5 @@ fits: through the cutout, over the parts under it, under the shell's floor, into
 - **Step 6:** the display is glued to the board only after it has settled in the bezel (the
   owner's word). Drawn: the display, latched but loose, hangs 3 mm off the board on its tails'
   slack and goes into the pocket first; the tape appears on its back; the board is pressed on.
-- **Step 7:** the shell hinges on its north edge (the north hook) and its south end swings down.
+- **Step 7:** the shell goes straight down; nothing snaps.
 - **The weight** on the jig's lid: a 40 × 60 × 16 mm block for "about 300 g".

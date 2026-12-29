@@ -779,6 +779,8 @@ Delivered as `2026-12-22 AD saturn 0.05 soft slab.goo` (md5 8378a7933c24a5222a3f
 
 ## Plate AE: the case for the receptacle boards, both covers fully supported (2026-12-26)
 
+**Do not print** (2026-12-29): its halves have the old joint. The new one (loose rim, no snap) has not been sliced yet.
+
 For the boards of batch W2026122615140749 (pack receptacle, four screws); no earlier board
 works with its pack, the four-screw v4 · H5 ones included: their bare pads sit too deep for the pins.
 Today's model: the latch, the corners that cannot bind, and the cover's new snap and grip. Settings as in the table
