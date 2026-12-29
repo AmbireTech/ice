@@ -224,8 +224,8 @@ printed; it is measured on the resin's family, not on this resin.
   nearly the same exposures.
 - **The joint must close with whatever the printer adds.** The tongue in a slot and north hook (up to 2026-12-29) had
   0.15-0.2 mm of room a side; growth used it up at home (the front had to be stretched to snap) and at JLC (two
-  batches would not close). Now: a loose rim along the long walls, no snap, the screws hold it (`RIM_*` in
-  `generate.py`, `docs/design.md` Fastening). Never put a fit under 0.5 mm a side back into this joint.
+  batches would not close). Now: walls 0.5 mm apart, small ribs that touch first, no snap (`RIM_*`, `RIB_*` in
+  `generate.py`, `docs/design.md` Fastening). Never put a wall-to-wall fit under 0.5 mm a side back into this joint.
 - **Print variants are built for the boards in hand.** The board has a fourth screw hole (H5) since
   2026-12-19 and `generate.py` makes a screw of it; until those boards arrive a plate is generated from a
   board copy without H5 (`ENCLOSURE_BOARD`, with `3d/` beside its folder: the models are found from there).

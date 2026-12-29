@@ -95,7 +95,11 @@ Settled later that day (owner, second batch, halves **empty**): neither end goes
 the back's rim 1.4-1.5 mm thick (drawn 1.30) and 51.6 across its outside (51.20); the front's groove 1.4-1.5 wide (1.65);
 across the groove's outer walls about 51.0 (51.60), hard to measure, he does not trust it. So the rim is as thick as the
 groove is wide: no room left. The owner reset the joint: no snap needed, supported on the outside only. The new one is in
-`docs/design.md` (Fastening); not printed yet. In the model its back also closes on both batches' fronts.
+`docs/design.md` (Fastening); not printed yet. In the model its front also closes on both batches' backs.
+Why the front is longer (the same day, checked separately from the first analysis): both halves are drawn the same length at the
+seam, and the fronts came out right; the backs came out 0.3-0.5 mm short. That is the print, not the drawing, but
+#24 had shown the same on our own printer before the order went out, and nothing was corrected. It is not what
+stops them closing (a short back goes in more easily): the drawn gaps were.
 
 Owner, 2026-12-16, on the prints with the seam step: no edge is actually bent except at the very end, just
 before the 90 degree corners; otherwise the long edges are straight. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"

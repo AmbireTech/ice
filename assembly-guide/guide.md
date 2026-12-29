@@ -477,7 +477,7 @@ settled in the bezel (owner, 2026-12-09).
 1. Hold the shell over the back. Line up its camera window with the camera's head, its
    west opening with the airgap switch's lever, and its south opening with USB-C.
 2. Lower the shell straight down onto the bezel, guiding the camera's head into its window.
-   Nothing snaps and nothing needs force.
+   Nothing snaps. The ribs on the shell's rim may rub: light finger pressure is right.
 3. Line up the outer edges with your fingers, all round. The halves can move a little against
    each other until the screws are in.
 4. Hold it closed until the first two screws are in (step 8).
@@ -492,7 +492,9 @@ settled in the bezel (owner, 2026-12-09).
 
 #### Can go wrong
 
-- It does not close by itself: something is trapped. Lift the shell off and look; never press.
+- It does not close with light finger pressure: something is trapped. Lift the shell off and look; never force it.
+- It is tight all along one edge: file down the small ribs on the outside of the shell's rim there. The
+  screws hold the case without them.
 - The back pushed out: the display's tails are slack. Open it and redo step 4.
 - Pressing on the back round the pack connector's window. The back is thin there,
   and two prints split there.

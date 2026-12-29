@@ -531,15 +531,22 @@ purple (all transparent tints) and clear.
   corner by 0.4 mm where the board places it, so the case's window seats the head 1.35 mm
   further east (since 2026-11-30; the camera's flex takes it up): the screw's head then passes
   0.6 mm from the camera's.
-- **The joint is loose on purpose** (owner, 2026-12-29; two JLC batches of the old one could not be closed).
-  No snap, no hook: the front drops straight on and the screws align and hold it. The back has a rim
-  0.8 mm thick and 1.2 mm high along its two long walls only, none at the corners or the ends. The
-  front's skirt passes 0.6 mm outside it, and nothing of a new front is nearer than 0.8 mm inside it.
-  The generator refuses a joint that does not close up to 0.5 mm off centre in any direction. The old
-  one had a 1.3 mm tongue in a slot, with 0.15-0.2 mm of room on both sides and a hook at the north:
-  0.1-0.2 mm of growth on each part used that up. The new back also closes on the fronts JLC made (batches
-  of November and December 2026: 0.6 mm outside its rim, 0.2 inside), with three screws: they
-  have no boss for the middle one.
+- **The joint** (owner, 2026-12-29; two JLC batches of the old one could not be closed): no snap and no
+  hook; the front drops straight on, the halves align and hold themselves, the screws keep them shut.
+  The back's rim, 1.3 mm thick and 1.8 high, is closed round the corners (open only at USB-C and the airgap
+  switch), so it is stiff. The front's skirt (0.8 mm, straight up over the joint, so the front's draft starts
+  above it) holds it from the outside only, 0.5 mm away; nothing stands inside it. Eight tapered ribs on the
+  rim take up 0.3 of that: the 0.2 left is about what JLC's parts and our printers add, so the rib tips touch
+  and nothing else does. A rib that is too tight is filed off. The generator refuses a joint whose rim, grown
+  0.2 mm on every face, does not go in 0.2 mm off centre. The old joint had 0.15-0.2 mm on both sides
+  of a tongue and a hook at the north: 0.1-0.2 mm of growth on each part used that up.
+- **Which halves go together.** The fronts from 2026-12-29 on take every back, those of both JLC batches included
+  (these have the same rim without ribs). The new back does not go into an older front. The old backs are for
+  the boards before the pack receptacle: round the pack's window they stand up to 0.9 mm into its place.
+- **Optional screws:** `SKIP_SCREWS=H4` (a print variant, `ENCLOSURE_OUT`) leaves out that board hole's standoff,
+  its hole in the back and its boss in the front. H4 is the one beside USB-C, H5 the middle one.
+- **JLC prints the back short:** 0.3-0.5 mm over its length in December (the fronts came out right). The files for JLC
+  are built with `BACK_ENDS_OUT=0.15`; they are kept in `production/case-jlc/`.
 - **The seam is the only hard stop** (since 2026-12-25): everything of the bezel over the board,
   bosses included, ends 0.15 mm above it, so a board or standoff a little tall does not hold the
   seam open. The screws pull that gap up at the bosses. The board stays 1.0 mm.

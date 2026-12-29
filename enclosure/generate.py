@@ -88,12 +88,15 @@ from build123d import (
     Circle,
     GeomType,
     Kind,
+    Part,
+    Polyline,
     Rectangle,
     Cylinder,
     Pos,
     RectangleRounded,
     Rot,
     export_gltf,
+    make_face,
     export_step,
     export_stl,
     extrude,
@@ -123,14 +126,16 @@ BACK_ENDS_OUT = BACK_ENDS_OUT * 2 if len(BACK_ENDS_OUT) == 1 else BACK_ENDS_OUT
 # the Anycubic (2026-12-19, owner): the front has to be stretched over the back to snap, most easily toward the
 # bottom. With the wall moved the front's south face ends up where the stretched one sits now.
 FRONT_SOUTH_OUT = float(os.environ.get("FRONT_SOUTH_OUT", "0"))
+# SKIP_SCREWS=H4 (or H4,H5): a variant without the screws at these board holes: no standoff, no hole in the back, no boss in the front.
+SKIP_SCREWS = [h for h in os.environ.get("SKIP_SCREWS", "").split(",") if h]
 ORDER = HERE / "production/order"            # the device board's order set (production/make_order.sh)
 PACK_ORDER = HERE / "production/pack-order"  # the pack board's (production/boardOrder.py)
 # what the model is made from: scripts/viewer.sh compares their hashes and says when the model is behind
 MODEL_INPUTS = {"board/wallet.kicad_pcb": BOARD, **{p: HERE / p for p in (
     "enclosure/pack_clips.kicad_pcb", "enclosure/generate.py", "enclosure/joycap.py", "art/flame.py")}}
 WEB = HERE / "docs/v4/enclosure"   # v4 (the battery pack): the /v4/ page; docs/enclosure (proto 0), docs/v2 (proto 1, front cell) and docs/v3 (cell on the back) are frozen
-if (any(BACK_ENDS_OUT) or FRONT_SOUTH_OUT) and not os.environ.get("ENCLOSURE_OUT"):
-    raise SystemExit("BACK_ENDS_OUT and FRONT_SOUTH_OUT are print variants: give ENCLOSURE_OUT, they never write out/ or the page")
+if (any(BACK_ENDS_OUT) or FRONT_SOUTH_OUT or SKIP_SCREWS) and not os.environ.get("ENCLOSURE_OUT"):
+    raise SystemExit("BACK_ENDS_OUT, FRONT_SOUTH_OUT and SKIP_SCREWS are print variants: give ENCLOSURE_OUT, they never write out/ or the page")
 if os.environ.get("ENCLOSURE_OUT"):     # a trial or a print variant: everything goes there, the page too
     OUT = Path(os.environ["ENCLOSURE_OUT"]).resolve()
     WEB = OUT / "web"
@@ -224,21 +229,30 @@ PACK_SEAT_CLR = 0.2   # the tray in its channel, north and south
 LIP = 0.8             # bezel over the glass
 GAP = 0.3             # board edge to wall
 # The joint of the two halves (owner, 2026-12-29: a complete reset; no snap, supported on the outside
-# only, and it has to go together whatever the printer does). The back carries a low, thin rim along
-# its long walls; the front's skirt passes outside it with RIM_CLR of air; nothing stands close inside it. The screws
-# align the halves and hold them, the rim only guides and shuts the seam to light. Nothing here may
-# touch: two JLC batches could not be closed at 0.1-0.2 mm. Owner's calipers on the second: the rim
+# only, and it has to go together whatever the printer does; the halves align and hold themselves). The back
+# carries a rim, closed round the corners so it is stiff; the front's skirt passes RIM_CLR outside it; nothing stands
+# close inside it. Small ribs on the rim's outside take up most of that room: what the printer adds makes their tips touch, and
+# only they do; one too tight is filed or cut off. The screws
+# hold the halves shut. No wall may touch another: two JLC batches could not be closed at 0.1-0.2 mm. Owner's calipers on the second: the rim
 # 0.4 mm wider over its outside than drawn and 0.1-0.2 thicker, the groove 0.15-0.25 narrower (its
 # outside 0.6, a reading he does not trust), the back 0.4 shorter than the front. Home prints grow
 # about 0.1 mm an edge.
-RIM_T, RIM_H = 0.8, 1.2
-SLOT_OUT, SLOT_H = 1.5, 2.0   # the skirt's inner face, out from the wall's inner face, and the slot's depth: as in the fronts JLC printed
-RIM_CLR = 0.6         # the rim to the skirt, each side
-RIM_FREE = 0.8        # the rim to anything of the bezel inside it (the fronts of 7fa80a8 have 0.25 there: the rim still clears it)
-RIM_LEAD = 0.3        # the rim's outer top edge, chamfered
-RIM_CORNER = 0.5      # the rim runs along the two long walls only, ending this far short of the corners' rounding: corners are
-                      # stiffest and bind first, and the length is what varies most between prints
-CLOSE_OFF = 0.5       # the front must drop straight on, this far off centre in any direction (checked)
+RIM_T, RIM_H = 1.3, 1.8   # the rim stands on the wall's inner face, as thick and high as in the backs already printed
+RIM_CLR = 0.5         # the rim to the skirt: 0.2 the rim grew at JLC, 0.3 the slot may have shrunk
+SLOT_OUT, SLOT_H = RIM_T + RIM_CLR, 2.4   # the skirt's inner face, out from the wall's inner face, and the slot's depth: what leaves the skirt PRINT_MIN_WALL
+FILL_IN = 0.7         # the bezel's fill, in from the wall's inner face: nothing touches a rim from the inside
+# The backs already printed stay usable (owner, 2026-12-29: the old backs rather than the old fronts): the same rim without
+# the ribs, its top edge chamfered less and square along the north. The front must
+# take it, grown by OLD_GROWN on every face and OLD_OFF off centre in any direction (checked; the new rim is inside that form).
+OLD_CHAMFER, OLD_SQUARE = 0.37, 31.3
+OLD_GROWN, OLD_OFF = 0.2, 0.2
+RIM_LEAD = 0.5        # the rim's outer top edge, chamfered
+# Corner bind: plastic is stiffest at its corners, so the rim's are rounder than the skirt's round them (Rotheiser p.34).
+CORNER_EASE = 0.5
+# The ribs: how far out they stand, width at the root, straight up to, tapered away at; where, by wall (x or y of the board).
+RIB_OUT, RIB_W, RIB_Z = 0.3, 1.0, (0.9, 1.6)
+RIBS = {"W": (18.0, 70.0), "E": (18.0, 70.0), "N": (12.0, 36.0), "S": (10.0, 41.3)}
+CLOSE_OFF = 0.15      # the front must drop straight on, this far off centre in any direction, ribs included (checked)
 # The bezel's skirt (its outer wall round the rim) is 0.8-1.0 mm thick: the first resin print
 # (2026-11-14) tore it off at its root. A 45 deg fillet that deep where it meets the slot's ceiling.
 SKIRT_ROOT = 0.5
@@ -603,7 +617,7 @@ def read_board(path: Path) -> dict:
         }
     holes = []
     for ref, f in sorted(fps.items()):
-        if f["lib"].startswith("MountingHole:"):
+        if f["lib"].startswith("MountingHole:") and ref not in SKIP_SCREWS:
             drill = float(kid(kid(f["node"], "pad"), "drill")[1])
             holes.append([f["x"], f["y"], drill])
 
@@ -1021,6 +1035,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     WEB.mkdir(parents=True, exist_ok=True)
     b = read_board(BOARD)
+    for ref in SKIP_SCREWS:
+        if ref not in b["fps"] or not b["fps"][ref]["lib"].startswith("MountingHole:"):
+            raise SystemExit(f"SKIP_SCREWS: the board has no screw hole {ref}")
     W, H, T = b["w"], b["h"], b["t"]
     with tempfile.TemporaryDirectory() as tmp:
         prims = kicad_glb(BOARD, Path(tmp), "--no-board-body", "--no-dnp")
@@ -1068,13 +1085,14 @@ def main():
     z_lip = z_panel[1] + PANEL_GAP
     z_top = z_lip + LIP
     draft_back = math.degrees(math.atan(DRAFT_BACK_MM / 2 / (z_split - z_floor_out)))
-    draft_front = math.degrees(math.atan(DRAFT_MM / 2 / (z_top - z_split)))
+    z_draft = z_split + SLOT_H      # the front's outer wall is straight up to here: a drafted one would thin the skirt
+    draft_front = math.degrees(math.atan(DRAFT_MM / 2 / (z_top - z_draft)))
     if max(draft_back, draft_front) >= MAX_UNSUPPORTED:
         raise SystemExit("draft: the walls would need supports when printed")
     if WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2 < MIN_WALL:
         raise SystemExit(f"draft: the wall thins to {WALL - max(DRAFT_MM, DRAFT_BACK_MM) / 2:.2f} mm at the back/front, under {MIN_WALL}")
     # the bezel's skirt at its top (the drafted outer face leans in)
-    skirt_top = WALL - SLOT_OUT - DRAFT_MM / 2 * SLOT_H / (z_top - z_split)
+    skirt_top = WALL - SLOT_OUT     # the front's wall stands straight over the slot, its draft starts above
     for what, t_ in (("the shell's rim", RIM_T), ("the skirt at its top", skirt_top)):
         if t_ < PRINT_MIN_WALL - 1e-9:
             raise SystemExit(f"{what} is {t_:.2f} mm, under the {PRINT_MIN_WALL} mm a resin print needs")
@@ -1094,9 +1112,9 @@ def main():
     out_o = outline(b, GAP + WALL)
     in_o = outline(b, GAP)
     skirt_o = outline(b, GAP + SLOT_OUT)
-    rim_o = outline(b, GAP + SLOT_OUT - RIM_CLR)
-    rim_i = outline(b, GAP + SLOT_OUT - RIM_CLR - RIM_T)
-    fill_o = outline(b, GAP + SLOT_OUT - RIM_CLR - RIM_T - RIM_FREE)       # the bezel's fill inside the rim
+    rim_o = outline(b, GAP + RIM_T)
+    rim_o = (*rim_o[:4], rim_o[4] + CORNER_EASE)
+    fill_o = outline(b, GAP - FILL_IN)       # the bezel's fill inside the rim
     front_o = (*out_o[:3], out_o[3] + FRONT_SOUTH_OUT, out_o[4])       # the bezel's own outline and skirt (print variant)
     skirt_f = (*skirt_o[:3], skirt_o[3] + FRONT_SOUTH_OUT, skirt_o[4])
 
@@ -1104,6 +1122,7 @@ def main():
 
     # ── openings from whatever crosses the board edge ──
     openings = []
+    usb_bridge = None
     air_found = False
     air_notch = None     # (x0, y0, x1, y1): the airgap window's notch in the back
     for ref, v in parts.items():
@@ -1136,6 +1155,14 @@ def main():
                                     cz - USB_PLUG[1] - g, cz + USB_PLUG[1] + g)
                 openings.append((ref, side, usb_make(0.0), usb_make))
                 report.append(f"USB-C opening {USB_PLUG[0]} x {USB_PLUG[1]} at x {cx:.2f}, Z {cz:.2f}")
+                # The opening's top stops under the rim's: what is left of the rim over it is a bridge with the opening
+                # under it, which broke off with the supports (owner, 2026-11-26). It goes, as wide as the opening there.
+                w_, h_, r_ = USB_PLUG
+                dz = z_split - (cz + h_ / 2 - r_)
+                if dz < r_:
+                    half = w_ / 2 - r_ + math.sqrt(r_ ** 2 - max(dz, 0) ** 2)
+                    usb_bridge = box(cx - half, H + GAP - 0.01, cx + half, H + GAP + WALL + 1, z_split, z_split + RIM_H + 1)
+                    report.append(f"the rim over the USB-C opening cut away, {2 * half:.1f} mm")
             elif ref.startswith("SW_AIR"):
                 if side != "W":
                     raise SystemExit(f"{ref}: the airgap opening is drawn for the west wall, the lever leaves {side}")
@@ -1202,11 +1229,20 @@ def main():
     cavity = rr_prism(*in_o[:4], in_o[4], z_floor_in, z_split + 1)
     shell -= fillet(cavity.edges().group_by(Axis.Z)[0], FLOOR_R)   # the back's root at its walls, rounded
     z_lead = z_split + RIM_H - RIM_LEAD
-    rim = (rr_prism(*rim_o[:4], rim_o[4], z_split - 0.5, z_lead) + rr_prism_drafted(*rim_o[:4], rim_o[4], z_lead, z_split + RIM_H, 45)
-           - rr_prism(*rim_i[:4], rim_i[4], z_split - 1, z_split + RIM_H + 1))
-    c_ = rim_o[4] + RIM_CORNER
-    rim &= box(rim_o[0] - 1, rim_o[1] + c_, rim_o[2] + 1, rim_o[3] - c_, z_split - 1, z_split + RIM_H + 1)
-    shell += rim
+    ribs = Part()
+    for wall_, spots in RIBS.items():
+        for t_ in spots:
+            n_, a_ = {"W": (rim_o[0], -1), "E": (rim_o[2], 1), "N": (rim_o[1], -1), "S": (rim_o[3], 1)}[wall_]
+            pts_ = [(n_ - a_ * 0.3, t_ - RIB_W / 2), (n_, t_ - RIB_W / 2), (n_ + a_ * RIB_OUT, t_), (n_, t_ + RIB_W / 2), (n_ - a_ * 0.3, t_ + RIB_W / 2)]
+            pts_ = [(p_, -q_) if wall_ in "WE" else (q_, -p_) for p_, q_ in pts_]
+            ribs += Pos(0, 0, z_split - 0.3) * extrude(make_face(Polyline(*pts_, close=True)), amount=RIB_Z[1] - z_split + 0.3, dir=(0, 0, 1))
+    rib_o = [rim_o[0] - RIB_OUT, rim_o[1] - RIB_OUT, rim_o[2] + RIB_OUT, rim_o[3] + RIB_OUT, rim_o[4] + RIB_OUT]
+    ribs &= (rr_prism(*rib_o, z_split - 1, z_split + RIB_Z[0])
+             + rr_prism_drafted(*rib_o, z_split + RIB_Z[0], z_split + RIB_Z[1], math.degrees(math.atan(RIB_OUT / (RIB_Z[1] - RIB_Z[0])))))
+    shell += (rr_prism(*rim_o[:4], rim_o[4], z_split - 0.3, z_lead) + rr_prism_drafted(*rim_o[:4], rim_o[4], z_lead, z_split + RIM_H, 45) + ribs
+              - rr_prism(*in_o[:4], in_o[4], z_split - 1, z_split + RIM_H + 1))
+    if usb_bridge is not None:
+        shell -= usb_bridge     # above the parting line: the shell only (the bezel's skirt stays)
 
     # A screw where its thread clears the screen (SCREW_GLASS) and its head, in the back,
     # clears the parts there; any other hole locates the board on a pin instead.
@@ -1716,7 +1752,7 @@ def main():
                   "contacts " + ", ".join(f"{n_} {x:.2f}" for n_, x, _ in contacts) + " (x)")
 
     # ── bezel ──
-    bezel = rr_prism_drafted(*front_o[:4], front_o[4], z_split, z_top, draft_front)
+    bezel = rr_prism(*front_o[:4], front_o[4], z_split, z_draft) + rr_prism_drafted(*front_o[:4], front_o[4], z_draft, z_top, draft_front)
     if FRONT_SOUTH_OUT:
         report.append(f"print variant: the bezel's south wall {FRONT_SOUTH_OUT} mm further south (the slot round the rim that much longer)")
     bezel = fillet(bezel.edges().group_by(Axis.Z)[-1], FRONT_FILLET)
@@ -1921,9 +1957,11 @@ def main():
         bezel -= cut_
     if bezel_cuts:
         down = 4.0
-        k_ = down * math.tan(math.radians(draft_front)) - RIM_R / math.cos(math.radians(draft_front))
+        k_ = (z_draft - z_split + down) * math.tan(math.radians(draft_front)) - RIM_R / math.cos(math.radians(draft_front))
         core = rr_prism_drafted(front_o[0] - k_, front_o[1] - k_, front_o[2] + k_, front_o[3] + k_, front_o[4] + k_,
                                 z_split - down, z_top - RIM_R, draft_front)
+        core &= rr_prism(front_o[0] + RIM_R, front_o[1] + RIM_R, front_o[2] - RIM_R, front_o[3] - RIM_R, front_o[4] - RIM_R,
+                         z_split - down - 1, z_top + 1)
         core = fillet(core.edges().group_by(Axis.Z)[-1], FRONT_FILLET - RIM_R)
         bezel &= skin_round(core, [make(RIM_R) for _, make in bezel_cuts], RIM_R, "bezel")
 
@@ -1952,12 +1990,27 @@ def main():
     rim_ = shell & joint
     for ox in (-CLOSE_OFF, 0, CLOSE_OFF):
         for oy in (-CLOSE_OFF, 0, CLOSE_OFF):
-            for lift in (0.0, 0.4, 0.8, RIM_H):
+            for lift in (0.0, 0.4, 0.8, 1.2, RIM_H):
                 v = (rim_ & (Pos(ox, oy, lift) * bezel)).volume
                 if v > 0.001:
                     raise SystemExit(f"the front meets the back's rim ({v:.3f} mm3) {lift} mm above its seat, {ox}, {oy} mm off centre")
-    report.append(f"the joint: a {RIM_T} x {RIM_H} mm rim, {RIM_CLR} mm of air outside it and {RIM_FREE} inside, along the long walls only; the front drops straight on up to "
-                  f"{CLOSE_OFF} mm off centre; the screws align and hold it")
+    # and an old back still goes in: its rim grown on every face
+    g = OLD_GROWN
+    old_o, old_i = outline(b, GAP + RIM_T + g), outline(b, GAP - g)
+    z_old, z_cham = z_split + RIM_H + g, z_split + RIM_H + g - OLD_CHAMFER
+    old_rim = rr_prism(*old_o[:4], old_o[4], z_split + 0.001, z_cham) + rr_prism_drafted(*old_o[:4], old_o[4], z_cham, z_old, 45)
+    old_rim += (rr_prism(*old_o[:4], old_o[4], z_split + 0.001, z_old)
+                & box(W / 2 - OLD_SQUARE / 2 - g, old_o[1] - 1, W / 2 + OLD_SQUARE / 2 + g, 1, z_split, z_old + 1))
+    old_rim -= rr_prism(*old_i[:4], old_i[4], z_split - 1, z_old + 1)
+    for ox in (-OLD_OFF, 0, OLD_OFF):
+        for oy in (-OLD_OFF, 0, OLD_OFF):
+            for lift in (0.0, 0.6, 1.2, RIM_H):
+                v = (old_rim & (Pos(ox, oy, lift) * bezel)).volume
+                if v > 0.001:
+                    raise SystemExit(f"an old back's rim, {g} mm grown, meets the front ({v:.3f} mm3) {lift} mm above its seat, {ox}, {oy} mm off centre")
+    report.append(f"the joint: a {RIM_T} x {RIM_H} mm rim, closed but for the openings, {RIM_CLR} mm of air outside it and {FILL_IN} inside; {sum(map(len, RIBS.values()))} ribs leave "
+                  f"{RIM_CLR - RIB_OUT:.1f} mm; the front drops straight on up to {CLOSE_OFF} mm off centre; the skirt {skirt_top:.2f} mm; the rim {g} mm grown on every "
+                  f"face, an old back's too, still goes in {OLD_OFF} mm off centre; the screws hold it shut")
 
     size = (out_o[2] - out_o[0], out_o[3] - out_o[1], z_top - z_floor_out)   # the device; the pack adds to it
     print_layout((("shell", shell), ("bezel", Rot(180, 0, 0) * bezel)), OUT / "halves")   # the case alone (resin plate)
