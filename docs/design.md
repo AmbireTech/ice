@@ -543,6 +543,8 @@ purple (all transparent tints) and clear.
 - **Which halves go together.** The fronts from 2026-12-29 on take every back, those of both JLC batches included
   (these have the same rim without ribs). The new back does not go into an older front. The old backs are for
   the boards before the pack receptacle: round the pack's window they stand up to 0.9 mm into its place.
+  Those boards fit a new back, but the battery pack does not connect in it: its pins stop about 0.9 mm short of
+  their bare pads.
 - **Optional screws:** `SKIP_SCREWS=H4` (a print variant, `ENCLOSURE_OUT`) leaves out that board hole's standoff,
   its hole in the back and its boss in the front. H4 is the one beside USB-C, H5 the middle one.
 - **JLC prints the back short:** 0.3-0.5 mm over its length in December (the fronts came out right). The backs for JLC
