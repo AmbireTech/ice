@@ -96,6 +96,10 @@ Owner, 2026-12-29, calipers on the joystick's hole in the front (taken to be #29
 Model: 23.67 each side at the seam, hole 6.4, centred. Read back from the layers of both files (scale taken out): hole
 6.39, centred to 0.01 mm. So the hole sits 0.2 mm to the left on both printers and is about 0.2 mm small, and neither
 the model nor the slicing did it. Both fronts stood on the same corner (lower left, seen from the front). Cause not settled.
+The same day, more from the owner: front width 53.9 (model 53.74); length of the assembled, polished device 93.10, of the
+unpolished case 93.3 (model 92.74, but these backs were made 0.45 longer on purpose, so 93.15 was asked for); a Formlabs
+print 92.7, its joystick centred. The fronts were not sanded; the case's edge was taken at its widest, the seam. The two
+sides and the hole add up to 54.3 against 53.9 measured: flat jaws in a round hole read about 0.2 long on each side.
 
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 

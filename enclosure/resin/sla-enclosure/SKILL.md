@@ -57,9 +57,19 @@ The books say nothing on this (`rules/designers-books.md`); what follows is the 
 - So an offset on one half is a legitimate tool for the length difference: plate X's +0.3 mm
   made #25's top edge flush (and overshot at the bottom edge).
 - One scale for both halves cannot fix it: the halves differ from each other at the same scale.
-- Whether 100.9 % XY is right is open. The sister resin measured 0.36-0.44 % in-plane shrinkage
-  on flat coupons [A:P1], but which of our readings is the "true" size is not known. Refit on a
-  flat coupon (scale first, then an offset for exposure bleed) before trusting or changing it.
+- **100.9 % XY fits** (owner's calipers on #29 and 29-elegoo, 2026-12-29, `prints.md`): width +0.16 mm,
+  length +0.15 mm, the joystick's hole -0.2 mm. The width and the length are off by the same amount although
+  one is 1.7 times the other, and the hole is off the other way: that is growth of about 0.1 mm on every
+  edge, not scale (the fit leaves -0.05 % for the scale; three readings, so good to about 0.1 %). Jacobs' two
+  acrylate resins needed 0.7 and 0.9 %, his epoxies 0.05 to 0.2 % [Jacobs1996 p.41, table read by eye].
+  A slot loses 0.2 mm and a tongue gains 0.2 mm to that growth, whatever the scale: correct fits in the model.
+- **What no scale can fix: uneven shrinkage inside one half.** On the same prints the joystick's hole sits
+  0.2 mm to one side, alike on both printers, while the model and the files have it centred. A scale, even a different
+  one per axis, keeps a centred hole centred, and so does growth that treats every edge facing the plate alike (an earlier
+  explanation of ours, wrong). One side of the front shrank about 0.4 mm less than the other. The books' candidates: liquid left
+  in the part finishing its cure unevenly [Jacobs1992 p.270, p.436] [light p.227: 3D Printing with Light]; peel
+  bending the soft part, layer on layer [Handbook p.87]; stress let go when the supports come off [Jacobs1996 p.43].
+  Not settled which. **Test, free on any plate**: the same two readings washed and dry before the post-cure, and after it.
 
 **Is it the resin? Not as a special cause** (moderate evidence; nobody has measured ABS-Like 2.0)
 - Its quoted shrinkage is the lowest of Anycubic's line and below what Siraya (about 6 %) and
@@ -144,8 +154,8 @@ printed; it is measured on the resin's family, not on this resin.
   time; judge fits a day later.
 - **"Too much" compensation**: 100.9 % is print shrinkage (about 0.4 % on the sister resin
   [N9]) plus post-cure shrinkage: ordinary for an unfilled resin, not a sign of under-cure.
-  Settings cannot remove it; a filled or low-shrink resin can. Part of it may be light bleed
-  (an offset) hidden in the scale: a bar with inner and outer lengths separates the two.
+  Settings cannot remove it; a filled or low-shrink resin can. Light bleed (an offset, about 0.1 mm an edge)
+  comes on top of it and is not hidden in it: see "100.9 % XY fits" above.
 - **Not settable**: a wait between exposure and lift (the one print setting the research
   wanted added). The Anycubic file has no field for it: only the rests before exposure
   (`off_time`, `bott_off_time`) and the lift itself.
