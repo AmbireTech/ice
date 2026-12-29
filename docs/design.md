@@ -551,9 +551,10 @@ purple (all transparent tints) and clear.
 - **The seam is the only hard stop** (since 2026-12-25): everything of the bezel over the board,
   bosses included, ends 0.15 mm above it, so a board or standoff a little tall does not hold the
   seam open. The screws pull that gap up at the bosses. The board stays 1.0 mm.
-- **Inside the back, round the pack connector's window,** the back steps up toward the board
-  as far as the part under each spot allows (0.3 mm clear): 1.2 to 2.4 mm thick instead of
-  the 0.9 mm the pack's bay leaves, from wall to wall except in the touch tail's lane.
+- **Inside the back, round the pack connector's window,** one plain plate: 1.8 mm thick (what the MCU
+  leaves, 0.3 mm clear) instead of the 1.0 the pack's channel leaves, from the west wall to the touch tail's lane,
+  its sides at 45 deg, open round the receptacle, one corner cut for the touch connector (`FRAME_T`). Until 2026-12-29
+  it was a frame in four steps that followed every part and showed through the clear back.
 - **Assembly:** screen onto the board on foam tape, ribbons through the slots into
   their connectors; board into the shell onto the standoffs; bezel straight
   down, the outer edges lined up; the four screws, all loose first, then tight.
