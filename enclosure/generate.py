@@ -300,6 +300,13 @@ BOSS_R, PILOT_R = 2.2, 0.85  # bezel boss, 1.7 mm pilot for an M2 cutting its ow
 PILOT_PAST_TIP = 0.4
 SEAT_T = 0.8         # of plastic over the seat, where a part notches the standoff over it
 PIN_R = 1.0          # locating pin in a 2.2 mm board hole
+# Stops behind the joystick (owner, 2026-12-29: a hard press bends the boards made without the chin's middle
+# screw): plain posts from the back's floor to STOP_GAP short of the board, so they never lift it off the
+# standoffs. Free of parts on every v4 board made so far (the same places on all four), and on the centre line
+# with the middle screw: they show through the clear back. A plate model gives 1.5 mm at 20 N on an old board
+# without them, 0.17 with them, pushed to the side too.
+STOPS = ((24.0, 76.4), (24.0, 85.0))
+STOP_R, STOP_GAP, STOP_CLR = 1.5, 0.15, 0.5
 SOUND_R = 1.0        # hole in the back over the buzzer's top port (MLT-5020: 0.8 mm port)
 SCREW_LENGTHS = (6, 8, 10, 12)
 MIN_ENGAGE = 2.5     # mm of thread in the boss
@@ -1330,6 +1337,14 @@ def main():
         if cut_by:
             what = "pin" if (hx, hy) in pin_holes else "screw"
             report.append(f"standoff {hx},{hy} notched for {', '.join(cut_by)}: the {what} passes {nearest:.2f} mm from it")
+
+    for sx, sy in STOPS:
+        ref, room = min(((r_, to_box(sx, sy, e) - STOP_R) for r_, e in envs), key=lambda v: v[1])
+        if room < STOP_CLR:
+            raise SystemExit(f"the stop behind the joystick at {sx}, {sy} comes {room:.2f} mm from the {ref}")
+        shell += Pos(sx, -sy, (z_floor_in - 0.01 + z_back - STOP_GAP) / 2) * Cylinder(STOP_R, z_back - STOP_GAP - z_floor_in + 0.01)
+        report.append(f"stop behind the joystick at {sx}, {sy}: {2 * STOP_R:.0f} mm across, {STOP_GAP} mm short of the board, "
+                      f"{room:.2f} mm from the nearest part ({ref})")
 
     # The camera head stands through an open window: tinted plastic blurs QR, and the
     # head is taller than the back cavity.

@@ -555,6 +555,11 @@ purple (all transparent tints) and clear.
   1.8 mm thick (what the MCU leaves, 0.3 mm clear) instead of the 1.0 the pack's channel leaves, its sides at
   45 deg (`FRAME_T`). It halves the bending there. It shows through the clear back, so keep it plain: the frame in
   four steps that followed every part went on 2026-12-29.
+- **Stops behind the joystick:** two 3 mm posts in the back, on the centre line at y 76.4 and 85.0, end 0.15 mm
+  short of the board (`STOPS`, 2026-12-29). A hard press bent the boards made without the chin's middle screw: a
+  plate model gives 1.5 mm at 20 N without the posts, 0.17 with them. The spots are free of parts on every v4 board
+  so far. The board stays 1.0 mm: 1.6 would be four times stiffer, but it helps no board already made, and with the
+  middle screw a 1.0 mm board bends 0.16 mm.
 - **Assembly:** screen onto the board on foam tape, ribbons through the slots into
   their connectors; board into the shell onto the standoffs; bezel straight
   down, the outer edges lined up; the four screws, all loose first, then tight.
