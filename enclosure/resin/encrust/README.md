@@ -815,4 +815,5 @@ from the cure; one that is there before it and on the same side in both comes fr
   three screw posts, 0.7 mm tall: their vents are cut for the other corner. Slabs 3994 and 4075 mm2.
 
 Delivered as `2026-12-29 AF anycubic two fronts.pwsz` (md5 afb3993df46726933a398066ddce55a6; untick Intelligent Release and Off
-Compensation) and `2026-12-29 AF saturn two fronts.goo` (md5 9513080e5fb241b7a48a022a355763bc). Not printed.
+Compensation) and `2026-12-29 AF saturn two fronts.goo` (md5 9513080e5fb241b7a48a022a355763bc). Printed 2026-12-29:
+the pose is the cause (`../prints.md`). The Anycubic lost the right front early: its base alone was in the vat.

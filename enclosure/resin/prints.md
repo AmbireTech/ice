@@ -48,6 +48,8 @@ reported go here; not every sliced file was printed.
 | 28-elegoo | 2026-12-22 (reported) | ? | `1bd2bcf`, the back's ends 0.3 / 0.15 mm out | Elegoo Saturn 4 Ultra 16K; `2026-12-21 AB saturn 0.05 print9.goo` (the owner's "latest saturn print"; the file the app was opened with): 27-elegoo's plate at **0.05 mm layers**, the owner's own Elegoo profile (2.3 s, bottom 32 s x 5, 10 transition layers, no wait before the normal layers, 1.2 s before the bottom ones), a 1 mm slab (20 layers) | **The best result we have ever had** (owner): amazing after post-processing, the sizing amazing, warps almost non-existent. No split layers reported. The bottom slab was a pain again: extremely stuck, and it broke into little pieces. Of the two pack covers one is missing entirely (which pose is not known); the other and its tray are OK, but the cover has no grip notch (owner: that would be nice). Owner, 2026-12-23: the cover that printed has three support marks on one corner (so it is the one that stood on its head's corner, and the one on its end bar is the one that went missing: the agent's reading); sanded and polished, the print looks amazing |
 | 29 (the Anycubic twin of 29-elegoo; there is no #28 on the Anycubic) | 2026-12-23 (reported) | ? | halves `1bd2bcf` (the back's ends 0.3 / 0.15 mm out, the front's south wall 0.15 mm out), covers `2ba43e6` | Anycubic, taken to be `2026-12-22 AD anycubic grip covers.pwsz` (the owner's "last print"; no file named): #27's settings (2.8 s, bottom 35 s x 4, 4 transition layers), three covers with the grip grooves (two on the head's corner with braces, one on its end bar), two trays, two caps | **The slab is near perfect** (owner): on the Anycubic it comes off with a single motion, in one piece. Two failed pieces (which ones not said yet). Owner: both pack covers should be on supports. Owner, 2026-12-26 (on both printers' prints): the snap of the halves is great on both; the cover slides very nicely to the end but does not seem to click there; its grip grooves work but are not grippy enough. Snap and halves still to be inspected properly by the owner |
 | 29-elegoo | 2026-12-23 (reported) | ? | halves `1bd2bcf` (the back's ends 0.3 / 0.15 mm out), covers `2ba43e6` | Elegoo Saturn 4 Ultra 16K, taken to be `2026-12-22 AD saturn 0.05 soft slab.goo` (the owner's "last print"; no file named): 28-elegoo's halves and settings (0.05 mm, 2.3 s) with the slab softened, **bottom 32 s x 3 and 4 transition layers** (was x 5 and 10), the same three covers, two trays, two caps | **The slab is nearly perfect** (owner): only one piece of it broke. Only one cover came out, for two trays. Owner, 2026-12-26: snap, cover and grip as #29; the halves proportionally perfect, but the joystick is still not fully centred, so the front probably still stretches (owner's guess). Snap and halves still to be inspected properly by the owner |
+| AF (Anycubic) | 2026-12-29 | yellow | the front of plate AE, twice (the joint before 2026-12-29's reset) | `2026-12-29 AF anycubic two fronts.pwsz`; Intelligent Release and Off Compensation unticked (owner) | **One front of two.** The right one (standing on its lower-right corner) came off: the plate bare there (owner: "pretty sure"), a flat sheet of cured resin in the vat (colleague's photo). The left one is whole; measured below |
+| AF-elegoo | 2026-12-29 | ? | as AF, the Saturn's front | taken to be `2026-12-29 AF saturn two fronts.goo` | Both fronts measured, below. No other report |
 
 Owner, 2026-12-04, on all the prints together: all have the same exact crooked straight edges, regardless of printer,
 regardless of exposure. The overexposed one is a bit better. The Elegoo seems a bit better overall, but that is
@@ -104,6 +106,19 @@ stops them closing (a short back goes in more easily): the drawn gaps were.
 Owner, 2026-12-16, on the prints with the seam step: no edge is actually bent except at the very end, just
 before the 90 degree corners; otherwise the long edges are straight. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"
 (sources in `sla-enclosure/research/`).
+
+Plate AF, 2026-12-29: the same two distances before and after the post-cure (measured by a colleague, relayed by the owner):
+
+| Front | Left before | Right before | Left after | Right after | Hole off centre, before / after |
+|---|---|---|---|---|---|
+| Anycubic, on its lower-left corner | 23.66 | 24.22 | 23.57 | 24.05 | 0.28 / 0.24 to the left |
+| Saturn, on its lower-left corner | 23.66 | 24.22 | 23.60 | 24.10 | 0.28 / 0.25 to the left |
+| Saturn, on its lower-right corner | 24.18 | 23.76 | 24.00 | 23.70 | 0.21 / 0.15 to the right |
+
+The offset changes sides with the corner the front stands on, and it is there before the post-cure, which makes it a little
+smaller. So it comes from how the part stands while it prints: not from the model, the post-cure or one printer. The hole
+always sits toward the side that faces the plate. About 0.05 stays to the left whichever way it stands: caliper level.
+The two "before" pairs of the lower-left fronts are identical to 0.01; the finding does not rest on them.
 
 Owner, 2026-12-29, calipers on the joystick's hole in the front (taken to be #29 and 29-elegoo, seen from the front):
 

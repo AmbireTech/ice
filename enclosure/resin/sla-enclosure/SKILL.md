@@ -70,7 +70,10 @@ The books say nothing on this (`rules/designers-books.md`); what follows is the 
   explanation of ours, wrong). One side of the front shrank about 0.4 mm less than the other. The books' candidates: liquid left
   in the part finishing its cure unevenly [Jacobs1992 p.270, p.436] [light p.227: 3D Printing with Light]; peel
   bending the soft part, layer on layer [Handbook p.87]; stress let go when the supports come off [Jacobs1996 p.43].
-  Not settled which. **Test, free on any plate**: the same two readings washed and dry before the post-cure, and after it.
+  **Settled by plate AF (2026-12-29, `prints.md`): it is the pose.** Turned onto the other lower corner the offset changes sides,
+  and it is there before the post-cure (0.28 mm, 0.25 after). So not the cure. The hole sits toward the side facing the plate;
+  what in the printing does it (peel, or shrinkage pulling on the layers before) is not known. It repeats, so it can be
+  taken out in the model: a print variant for this pose only, never in the files for JLC.
 
 **Is it the resin? Not as a special cause** (moderate evidence; nobody has measured ABS-Like 2.0)
 - Its quoted shrinkage is the lowest of Anycubic's line and below what Siraya (about 6 %) and
