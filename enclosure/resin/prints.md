@@ -86,6 +86,17 @@ Owner, 2026-12-16, on the prints with the seam step: no edge is actually bent ex
 before the 90 degree corners; otherwise the long edges are straight. What the research found on it: `sla-enclosure/SKILL.md`, "The halves do not match"
 (sources in `sla-enclosure/research/`).
 
+Owner, 2026-12-29, calipers on the joystick's hole in the front (taken to be #29 and 29-elegoo, seen from the front):
+
+| Print | Hole's right edge to the case's right edge | Hole's left edge to the case's left edge | Hole |
+|---|---|---|---|
+| 29-elegoo | 24.25 | 23.85 | a bit under 6.25 (the inside jaws go in with some force) |
+| #29 | 24.27 | 23.85 | about the same; 6.15 goes in easier but still rubs |
+
+Model: 23.67 each side at the seam, hole 6.4, centred. Read back from the layers of both files (scale taken out): hole
+6.39, centred to 0.01 mm. So the hole sits 0.2 mm to the left on both printers and is about 0.2 mm small, and neither
+the model nor the slicing did it. Both fronts stood on the same corner (lower left, seen from the front). Cause not settled.
+
 The owner's photo of 2026-11-28 shows four prints, left to right: #5.2, #6, #7 and #8.
 
 Two prints got "the back too thin": #1 (it split round the magnetic connector) and #4 (at the pack's
