@@ -377,17 +377,16 @@ MIN_FLOOR = 0.8       # the back left over the latch's pockets
 PACK_MALE_AT = (22.0, 21.563)
 # The shell prints upright, north up. Supports in the male's window
 # broke the back there, which was 0.9 mm thin (owner, 2026-11-26). So the window is one convex outline, the body's stadium under a 45 deg roof
-# that takes in the tab, its peak rounded WIN_PEAK_R; and inside, a plate (below).
+# that takes in the tab, its peak rounded WIN_PEAK_R; and inside, a plate over it (below).
 WIN_PEAK_R = 1.0
-# A plate round the male's window, on the inside, tied into the west wall: the back FRAME_T thick there instead of
-# FLOOR_PACK (owner, 2026-11-26: thicker, on the inside). One plain rectangle, its sides at 45 deg (owner, 2026-12-29:
-# the four-step frame that followed every part showed through the clear back). FRAME_T is what the MCU leaves, FRAME_CLR
-# clear of it; the rectangle runs from the channel's north edge to the TFT connector and east to the
-# touch tail's lane, open round the battery receptacle and with its corner cut for the touch connector, the only
-# taller parts. Per newton at the window a plate model gives 0.017 mm (0.012 with the steps, 0.040 with nothing), the
-# peak stress the same as with the steps.
+# A plate over the male's window, on the inside: the back FRAME_T thick there instead of FLOOR_PACK (owner,
+# 2026-11-26: thicker, on the inside). One plain rectangle centred on the window, its sides at 45 deg, no legs or steps
+# (owner, 2026-12-29: it shows through the clear back; the frame in four steps, then a U with a corner cut, looked
+# wrong). FRAME_T is what the MCU leaves, FRAME_CLR clear of it; it runs from the channel's north edge to the battery
+# receptacle, and as wide each way as the touch connector leaves on the east. Per newton at the window a plate model
+# gives 0.021 mm and 0.53 MPa (the U 0.017 and 0.39, nothing 0.040 and 0.73).
 FRAME_T, FRAME_CLR = 1.8, 0.3
-FRAME_R_OUT, FRAME_R_IN = 1.3, 0.5     # its corners' radii at the foot: the outer ones shrink by the plate's height on the way up
+FRAME_R = 2.0     # its corners' radius at the foot: it shrinks by the plate's height on the way up
 TFT_BODY_N = 3.0      # J_TFT's body and the tail's mouth, north of the connector's centre: no frame from there south
 PACK_R, PACK_FILLET = 4.0, 1.0     # (the fillet was 1.5 until the cover: its rails need the wall's foot)
 # The pack's cover (owner, 2026-12-18: a rear cover that slides and snaps into place). A flat door
@@ -1524,7 +1523,7 @@ def main():
                       f"({PACK_SEAT_CLR} mm clear of the tray each end), 45 deg ramps up to the back face; "
                       f"the back {FLOOR} mm thick outside it, {FLOOR_PACK} in it")
     shell &= skin_round(shell_core, skin_cuts, RIM_R, "shell")
-    # inside, the plate round the window (FRAME_T)
+    # inside, the plate over the window (FRAME_T)
     tx0, tw_ = touch_tail()
     # The TFT tail's lane too (2026-12-02): the tail comes up from the slot into J_TFT with
     # PANEL_SOUTH more slack than the board was laid out for, and a frame over it, FRAME_CLR
@@ -1535,33 +1534,22 @@ def main():
              "the TFT tail": sg.box(fx0 - FRAME_CLR, b["fps"]["J_TFT"]["y"] - TFT_BODY_N, fx0 + fw_ + FRAME_CLR, H + 1)}
     if air_notch is not None:
         never["the airgap notch"] = sg.box(air_notch[0] - 1, air_notch[1] - BACK_CLEAR, air_notch[2], air_notch[3] + BACK_CLEAR)
-    conn = grown[CONN_DEV["ref"]].bounds
-    fy1 = min(never["the TFT tail"].bounds[1], grown["J_TFT"].bounds[1]) - 0.2
-    plate = (-GAP - 0.5, max(cy0 if step > 1e-6 else pcb[1], grown["J_CAM"].bounds[3]), tx0 - FRAME_CLR, fy1)
-    ctp = grown["J_CTP"].bounds
-    cuts = sg.box(conn[0], conn[1], conn[2], H).union(sg.box(ctp[0], -1, ctp[2], ctp[3]))
-    foot = sg.box(*plate).difference(cuts)
-    z_plate = z_face + FRAME_T
-    bad = [e[0] for e in near if e[5] + FRAME_CLR > z_back - z_plate + 1e-9 and grown[e[0]].intersection(foot).area > 1e-6]
+    mid = (ends[0] + ends[1]) / 2
+    half = grown["J_CTP"].bounds[0] - mid
+    plate = (mid - half, max(cy0 if step > 1e-6 else pcb[1], grown["J_CAM"].bounds[3]), mid + half, grown[CONN_DEV["ref"]].bounds[1])
+    foot, z_plate = sg.box(*plate), z_face + FRAME_T
+    under = [e for e in near if grown[e[0]].intersection(foot).area > 1e-6]
+    bad = [e[0] for e in under if e[5] + FRAME_CLR > z_back - z_plate + 1e-9]
     bad += [n_ for n_, r_ in never.items() if r_.intersection(foot).area > 1e-6]
-    if bad or foot.geom_type != "Polygon":
-        raise SystemExit(f"the plate round the male's window runs into {', '.join(bad) or 'the receptacle: it is in pieces'}")
-    # it starts sunk_ down in the floor, that much wider, so its 45 deg sides cross the floor's face; its
-    # west end runs on past the wall's inner face, so its corners there are cut square inside the wall
-    sunk_ = 0.3
-    wide = sg.box(plate[0] - 5, *plate[1:]).difference(cuts).buffer(sunk_, join_style=2)
-    pts_ = [(x, -y) for x, y in list(sg.polygon.orient(wide, -1).exterior.coords)[:-1]]     # counterclockwise in the model
-    outer = [p_ for o_, p_, q_ in zip(pts_[-1:] + pts_[:-1], pts_, pts_[1:] + pts_[:1])
-             if (p_[0] - o_[0]) * (q_[1] - p_[1]) > (p_[1] - o_[1]) * (q_[0] - p_[0])]
-    at_ = lambda f_, ps: [v_ for v_ in f_.vertices() if min(math.dist((v_.X, v_.Y), p_) for p_ in ps) < 1e-6]     # noqa: E731
-    face = Polygon(*pts_, align=None)
-    face = fillet(at_(face, outer), FRAME_R_OUT)
-    face = fillet(at_(face, [p_ for p_ in pts_ if p_ not in outer]), FRAME_R_IN)
-    shell += (extrude(Pos(0, 0, z_floor_in - sunk_) * face, amount=z_plate - z_floor_in + sunk_, taper=45)
-              & box(plate[0], plate[1] - 1, plate[2] + 1, plate[3] + 1, z_floor_in - 1, z_back))
-    report.append(f"plate round the male's window, inside: the back {FRAME_T} mm thick (measured from the channel's floor; {FLOOR_PACK:.2f} round it), "
-                  f"x {plate[0] + 0.5:.1f}-{plate[2]:.1f}, y {plate[1]:.1f}-{plate[3]:.1f}, 45 deg sides, open round the receptacle, a corner cut for the touch connector; "
-                  f"{z_back - z_plate - max(e[5] for e in near if grown[e[0]].intersects(foot) and grown[e[0]].intersection(foot).area > 1e-6):.2f} mm clear of the tallest part under it")
+    if bad:
+        raise SystemExit(f"the plate over the male's window runs into {', '.join(bad)}")
+    sunk_ = 0.3     # it starts this far down in the floor, that much wider, so its 45 deg sides cross the floor's face
+    shell += extrude(Pos(mid, -(plate[1] + plate[3]) / 2, z_floor_in - sunk_)
+                     * RectangleRounded(2 * (half + sunk_), plate[3] - plate[1] + 2 * sunk_, FRAME_R),
+                     amount=z_plate - z_floor_in + sunk_, taper=45)
+    report.append(f"plate over the male's window, inside: the back {FRAME_T} mm thick (measured from the channel's floor; {FLOOR_PACK:.2f} round it), "
+                  f"{2 * half:.1f} x {plate[3] - plate[1]:.1f} mm, centred on the window, y {plate[1]:.1f}-{plate[3]:.1f}, 45 deg sides; "
+                  f"{z_back - z_plate - max(e[5] for e in under):.2f} mm clear of the tallest part under it")
 
     # the same outline from true arcs (the hull of its three circles), so its wall is six smooth faces
     win_face = make_hull((Pos(ends[0], -ym) * Circle(rw)).edges() + (Pos(ends[1], -ym) * Circle(rw)).edges()
