@@ -6,4 +6,6 @@ Built from `enclosure/generate.py` with `BACK_STRETCH=0.3`: JLC printed the Dece
     ENCLOSURE_OUT=<folder> BACK_STRETCH=0.3 [SKIP_SCREWS=H4] ../../.venv-enclosure/bin/python enclosure/generate.py
 
 SLA, 8001 resin, transparent, oil spraying; purple and blue with clear dyeing. Per colour: 2 of each `-4screws`
-file and 3 of each `-3screws` file. Red (clear dyeing): 1 of each of the four files.
+file and 3 of each `-3screws` file. Those take the
+`-nostops` backs (from `4c2d123`, before the stops behind the joystick). Red (clear dyeing) is the only colour with
+the stops (owner, 2026-12-29): 1 of `back-4screws`, `back-3screws` and of each front.
