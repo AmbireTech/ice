@@ -547,9 +547,11 @@ purple (all transparent tints) and clear.
   their bare pads.
 - **Optional screws:** `SKIP_SCREWS=H4` (a print variant, `ENCLOSURE_OUT`) leaves out that board hole's standoff,
   its hole in the back and its boss in the front. H4 is the one beside USB-C, H5 the middle one.
-- **JLC prints the back short:** 0.3-0.5 mm over its length in December (the fronts came out right). The backs for JLC
-  are built with `BACK_STRETCH=0.3`: everything in them that much longer in proportion, the board's cavity and the
-  screw holes too; the files are kept in `production/case-jlc/`.
+- **A fab gets the model as drawn** (owner, 2026-12-30): no stretching to cancel an error measured on one batch. It may
+  not be real, and the fab may fix it by the next run; the joint has to take the fab's tolerance instead. The backs
+  ordered on 2026-12-29 (`production/case-jlc/`) are the one exception, `BACK_STRETCH=0.3`, because December's read
+  0.3-0.5 mm short: calipers good to 0.2 mm, on a wall that loses 0.3 mm of length per mm below the seam. They still
+  close and fit; the next order goes without it.
 - **The seam is the only hard stop** (since 2026-12-25): everything of the bezel over the board,
   bosses included, ends 0.15 mm above it, so a board or standoff a little tall does not hold the
   seam open. The screws pull that gap up at the bosses. The board stays 1.0 mm.

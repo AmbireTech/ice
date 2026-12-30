@@ -1,6 +1,7 @@
 # Case files for JLC3DP (2026-12-29)
 
-Built from `enclosure/generate.py` with `BACK_STRETCH=0.3`: JLC printed the December backs 0.3-0.5 mm short.
+The files as ordered. Built from `enclosure/generate.py` with `BACK_STRETCH=0.3`, because the December backs read 0.3-0.5 mm short.
+**Do not reuse these backs for the next order:** build them without the stretch (owner, 2026-12-30; `docs/design.md`, "A fab gets the model as drawn").
 `-3screws` adds `SKIP_SCREWS=H4`: no screw beside USB-C.
 
     ENCLOSURE_OUT=<folder> BACK_STRETCH=0.3 [SKIP_SCREWS=H4] ../../.venv-enclosure/bin/python enclosure/generate.py
