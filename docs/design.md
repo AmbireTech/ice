@@ -521,6 +521,9 @@ purple (all transparent tints) and clear.
   unchanged, so both display tails have 3.5 mm more slack on the back than `newBoard.py`
   budgets (the TFT tail about 6 mm, the touch tail about 5), and the glass's south edge
   stands 1.0 mm over the cutout, 3.6 mm short of its south edge, where the tails fold.
+- **The strip south of the glass:** the front is open over the glass's bottom border, down to 0.3 mm past the
+  glass. From there to the chin it is 0.8 mm thick and hangs free for 3.6 mm, over the ribbons; a 1.2 mm chamfer fills
+  its corner with the chin, 2.7 mm from the glass (2026-12-30, not printed yet).
 - **Fastening:** four **screws** (M2×8 pan head from the back, 3.5 mm of thread behind a 0.4 mm flare
   at each hole's mouth, so that a brittle resin does not start to crack there (2026-12-30, not printed yet); the generator
   refuses less than 2.5; boards made before 2026-12-19 have three holes, without the one at the

@@ -322,6 +322,10 @@ SCREEN_CLR = 0.3    # bezel fills to the screen's glass edge (0.15 was hard to s
 # 0.3 since 2026-12-02 (was 0.25): print #10.2 broke as the display was pressed in (yellow resin; the same
 # 0.25 took the display easily in print #3, blue). The owner also raised the shrinkage compensation.
 RIBBON_CLR = 0.3     # around the display ribbons' slots
+# South of the glass the front is LIP thick over the ribbons' window, a free strip that bends from the square step
+# to the thicker chin: a 45 deg chamfer fills that corner (owner, 2026-12-30), its foot at least this far from the glass
+# (the ribbons turn down 0.8 and 1.2 mm off the glass, and lower than it).
+STRIP_CHAMFER_GLASS = 2.0
 USB_PLUG = (12.6, 6.8, 2.2)  # opening for a USB-C plug overmold (w, h, corner r); common overmolds are <= 12.35 x 6.5
 LEVER_TRAVEL = 1.6   # MSK12C02G25-B slide travel (the maker's drawing: 1.6 +-0.1 between the handle's ends)
 # The airgap switch is worked with a fingertip (owner, 2026-11-24: a slot round the lever and a
@@ -1878,6 +1882,14 @@ def main():
                     skin = max(skin, yn - ys)
         if skin:
             report.append(f"the {skin:.2f} mm skin between the ribbons' window and the chin's pocket removed")
+        for sx0, sy0, sx1, sy1 in b["slots"]:
+            step, leg = sy1 + RIBBON_CLR, z_lip - depth
+            if step - leg - panel[3] < STRIP_CHAMFER_GLASS:
+                raise SystemExit(f"the chamfer under the strip south of the glass comes within {step - leg - panel[3]:.2f} mm of the glass")
+            bezel += extrude(Plane.YZ.offset(sx0 - RIBBON_CLR) * make_face(Polyline(
+                (-step, depth), (-step, z_lip), (-step + leg, z_lip), close=True)), amount=sx1 - sx0 + 2 * RIBBON_CLR)
+            report.append(f"the strip south of the glass: {step - glass[3]:.2f} mm free, {LIP} thick; a {leg:.2f} mm chamfer in "
+                          f"its corner with the chin, {step - leg - panel[3]:.2f} mm from the glass")
         # its ceiling meets the walls in a 45 deg chamfer, cut back over every part's keep-out
         c_ = POCKET_CHAMFER
         ring = ((rr_prism(*in_o[:4], in_o[4], depth - c_, depth + 0.01)
