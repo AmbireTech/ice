@@ -70,12 +70,16 @@ The books say nothing on this (`rules/designers-books.md`); what follows is the 
   explanation of ours, wrong). One side of the front shrank about 0.4 mm less than the other. The books' candidates: liquid left
   in the part finishing its cure unevenly [Jacobs1992 p.270, p.436] [light p.227: 3D Printing with Light]; peel
   bending the soft part, layer on layer [Handbook p.87]; stress let go when the supports come off [Jacobs1996 p.43].
-  **Settled by plate AF (2026-12-29, `prints.md`): it is the pose.** Turned onto the other lower corner the offset changes sides,
-  and it is there before the post-cure (0.28 mm, 0.25 after). So not the cure. The hole sits toward the side facing the plate;
-  what in the printing does it (peel, or shrinkage pulling on the layers before) is not known. It repeats, so it can be
-  taken out in the model: a print variant for this pose only, never in the files for JLC.
+  **Plate AF (2026-12-29, `prints.md`)**: turned onto the other lower corner the offset changes sides, and it is there before
+  the post-cure (0.28 mm, 0.25 after). So it arises in the print. **It is the resin** (owner, 2026-12-30): Formlabs printed nearly
+  the same pose with the hole centred, so the pose only sets the direction; our two printers, unlike in layer height, exposure
+  and release, give the same offset, so it is not the printer. Do not propose more pose or settings tests for it, and no
+  model offset as the fix. Next: the same front in another resin. Candidate: Formlabs Clear V5, the family of the good print
+  (405 nm; Formlabs publishes settings for the Elegoo Mars 4 and Anycubic Photon M2, none for our two printers; 119.79 EUR
+  for 1 L incl. VAT, in stock at Formlabs' EU store on 2026-12-30). Liqcreate Tough-X, the lowest quoted shrinkage, is opaque black: out.
 
-**Is it the resin? Not as a special cause** (moderate evidence; nobody has measured ABS-Like 2.0)
+**Is it the resin? Yes, by our own prints (above, 2026-12-30).** What the web research of 2026-12-16 had, which said
+"not as a special cause" (nobody has measured ABS-Like 2.0):
 - Its quoted shrinkage is the lowest of Anycubic's line and below what Siraya (about 6 %) and
   Sunlu (6-8 %) quote [A:A1, A:C1; Sunlu's sheet in `research/resin-alternatives.md`].
 - The same symptom is reported in other resins on desktop LCD printers: a two-half enclosure on
