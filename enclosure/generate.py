@@ -86,6 +86,7 @@ from build123d import (
     Axis,
     Box,
     Circle,
+    Cone,
     GeomType,
     Kind,
     Part,
@@ -298,6 +299,9 @@ BOSS_R, PILOT_R = 2.2, 0.85  # bezel boss, 1.7 mm pilot for an M2 cutting its ow
 # on its back: a cone under a head wedges the plastic apart, and it stopped the head 0.15 mm early,
 # half the room before the tip. The halves print standing now, where a flat roof needs no support.
 PILOT_PAST_TIP = 0.4
+# Its mouth flares at 45 deg, PILOT_LEAD each way (owner, 2026-12-30): the screw finds the hole, and its first turn
+# does not wedge a square edge open, where a brittle resin starts to crack.
+PILOT_LEAD = 0.4
 SEAT_T = 0.8         # of plastic over the seat, where a part notches the standoff over it
 PIN_R = 1.0          # locating pin in a 2.2 mm board hole
 # Stops behind the joystick (owner, 2026-12-29: a hard press bends the boards made without the chin's middle
@@ -1902,7 +1906,7 @@ def main():
     if not fits:
         raise SystemExit("no stock M2 length fits between the counterbore and the front skin")
     screw = max(fits)
-    thread = seat + screw - z_fill
+    thread = seat + screw - z_fill - PILOT_LEAD
     if thread < MIN_ENGAGE:
         raise SystemExit(f"M2x{screw}: only {thread:.2f} mm of thread in the bezel's bosses")
     # Screw bosses: the chin is solid from the board up to the front skin there; the pilot is
@@ -1913,6 +1917,7 @@ def main():
                    [glass] + [(sx0 - RIBBON_CLR, glass[3], sx1 + RIBBON_CLR, sy1 + RIBBON_CLR)
                                     for sx0, sy0, sx1, sy1 in b["slots"]]) - PILOT_R
         bezel -= Pos(hx, -hy, (z_split - 0.01 + pilot_top) / 2) * Cylinder(PILOT_R, pilot_top - z_split + 0.01)
+        bezel -= Pos(hx, -hy, z_fill + PILOT_LEAD / 2) * Cone(PILOT_R + PILOT_LEAD, PILOT_R, PILOT_LEAD)
         if wall < BOSS_MIN_WALL:
             # open to the screen's pocket: a slot from the pilot's axis to the pocket's nearest edge
             nx_ = min(max(hx, glass[0]), glass[2]) - hx
@@ -1947,7 +1952,7 @@ def main():
 
     report.append(f"screws: {len(screw_holes)}x M2x{screw} pan head from the back, {thread:.1f} mm of thread "
                   f"in the bezel (its tip {z_top - seat - screw:.2f} mm under the front face, in a blind {2 * PILOT_R} mm pilot, "
-                  f"{z_top - pilot_top:.2f} mm of bezel over it, each open along its side); "
+                  f"{z_top - pilot_top:.2f} mm of bezel over it, each open along its side, its mouth flared {PILOT_LEAD} mm); "
                   f"a locating pin at {len(pin_holes)} hole(s)")
     bezel_cuts = [(cut_, make) for _, _, cut_, make in openings if cut_.bounding_box().max.Z > z_split]
     for cut_, _ in bezel_cuts:
