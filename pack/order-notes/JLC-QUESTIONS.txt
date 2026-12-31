@@ -1,17 +1,23 @@
 Questions JLC must answer before the pack board is ordered (nothing has been sent yet):
 
-1. After reflow, can your assembly line glue 6 disc magnets (6 x 1 mm, nickel plated) on the top side of each board
+1. After reflow, can your assembly line glue 2 block magnets (10 x 5 x 1.9 mm, zinc plated) on the top side of each board
    by hand, following the attached work instruction? Price per board, for 10 boards and for 200?
-2. Which two-part, room-temperature epoxy do you use for this: 3M DP420, or which equivalent (send its datasheet)?
-3. Can you check every magnet's pole against a marked reference magnet, and send photos of the first board before the rest?
-4. The magnets come from Global Sourcing (Eclipse Magnetics N838, sold in packs of 50). Can they be held in our parts
-   library and assigned to MAG_W1-W3 and MAG_E1-E3 (they have no pads)?
-5. Will the finished boards ship apart from each other (15 mm or more, or a steel sheet between), so that the magnets do not pull
+2. Which two-part epoxy do you use for this: 3M DP420, or which equivalent (send its datasheet)?
+3. Can you check every magnet's pole and pull with a marked reference magnet (steps 1 and 2 of the check), and send photos of the first board before the rest?
+4. The magnets come from Global Sourcing (Standex-Meder NDFEB 10X5X1.9MM). Can they be held in our parts
+   library and assigned to MAG_W and MAG_E (they have no pads)?
+5. Will the finished boards ship apart from each other (20 mm or more, or a steel sheet between), so that the magnets do not pull
    the boards together? The parcel must also pass the carrier's rule for magnets.
+6. A separate job, for you or for JLC3DP: our 3D-printed back (SLA resin) has two open pockets inside, 10.2 x 4.2 x 1.1 mm. Can you
+   glue one block magnet (10 x 4 x 1.5 mm, nickel or gold plated) in each, with the poles we mark? They are supermagnete Q-10-04-1.5, not in Global
+   Sourcing: can you buy them, or a 10 x 4 x 1.5 mm N50 block of your own (send its datasheet)? Price per back, for 10 and for 200?
 
 中文：
-1. 回流焊之后，能否按附件作业指导书，在每块板顶面手工粘贴6颗圆形磁铁（6 x 1 mm，镀镍）？10块和200块时每块的价格？
-2. 使用哪种双组份室温固化环氧胶：3M DP420，还是哪种同等胶（请提供规格书）？
-3. 能否用做好标记的基准磁铁逐颗检查磁极，并在批量之前先发首板照片？
-4. 磁铁通过全球采购购买（Eclipse Magnetics N838，50颗一包）。能否存入我们的元件库，并指定给 MAG_W1-W3、MAG_E1-E3（没有焊盘）？
-5. 成品板发货时能否彼此隔开（15毫米以上，或中间放铁片），避免磁铁互相吸住？包裹也须符合承运商对磁铁的规定。
+1. 回流焊之后，能否按附件作业指导书，在每块板顶面手工粘贴2颗方形磁铁（10 x 5 x 1.9 mm，镀锌）？10块和200块时每块的价格？
+2. 使用哪种双组份环氧胶：3M DP420，还是哪种同等胶（请提供规格书）？
+3. 能否用做好标记的基准磁铁逐颗检查磁极和粘接拉力（检查项第1、2条），并在批量之前先发首板照片？
+4. 磁铁通过全球采购购买（Standex-Meder NDFEB 10X5X1.9MM）。能否存入我们的元件库，并指定给 MAG_W、MAG_E（没有焊盘）？
+5. 成品板发货时能否彼此隔开（20毫米以上，或中间放铁片），避免磁铁互相吸住？包裹也须符合承运商对磁铁的规定。
+6. 另一项工作，由贵司或JLC3DP完成：我们的3D打印后壳（SLA树脂）内侧有两个敞口凹槽，10.2 x 4.2 x 1.1 mm。能否在每个凹槽内粘贴一颗方形磁铁
+   （10 x 4 x 1.5 mm，镀镍或镀金），磁极方向按我们的标记？型号为supermagnete Q-10-04-1.5，全球采购里没有：能否代购，或使用贵司的10 x 4 x 1.5 mm N50磁铁
+   （请提供规格书）？10个和200个后壳时每个的价格？
