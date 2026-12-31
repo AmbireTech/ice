@@ -16,8 +16,8 @@ seed-phrase wallet; how the two fit is open ([direction.md](direction.md)).
         ├─ PCB 48 x 87 mm, 4 layers, 1.0 mm  — every part on the back face but the chin's
         │  power parts, the radio and the joystick
  back  ─┴─ clear case: the back face, the radio light and the camera head (standing out
-           through an open window) are what you see; the battery pack (two AAA) snaps on
-           high on the back, on a magnetic pogo connector
+           through an open window) are what you see; the battery pack (two AAA) sits
+           high on the back, held by magnets, on a pogo connector
 ```
 
 Proto 0 (the first three boards, ordered) had a 1S LiPo pouch under the screen.
@@ -35,7 +35,7 @@ the back ([pack.md](pack.md)).
 | Airgap | MSK12C02G25-B slide switch (2.5 mm handle) → TS3USB221A (USB data) + 74LVC1G02 / TPS22917 (radio power) + TXU0202 (radio UART isolation) | all JLC |
 | Display | NHD-2.4-240320AF-CSXP-CTP on Molex 54132-4062 + HC-FPC-1.0-6P-FH20 (6-pin 1.0 mm, bottom contact, 2.0 mm tall, C49166832) | connectors JLC, panel hand-fitted |
 | Camera | GC2145 24-pin DVP module in the ESP32-CAM pinout (Camemake CM_DVP_GC2145_UNIVERSAL; an OV2640 module fits too), 115° lens read through the sensor's centre crop, no refocus, on a Jushuo AFC01 flip-lock FPC connector (bottom contact); AVDD and DOVDD 2.8 V (one LDO; XCLK and RESET through an SN74LVC2G34 on that rail, SCCB pull-ups to it) / DVDD set by firmware per sensor (TLV75801P adjustable LDO trimmed by a filtered PWM, up to 1.84 V nominal, 1.88 V worst case) | connector JLC, module hand-fitted (DigiKey, JLC Global Sourcing) |
-| Power | Two AAA cells in series (NiMH, lithium or alkaline) in a pack on the back; the pack's Xinyangze magnetic male seats on their magnetic receptacle on the device board; the case's latch holds it ([pack.md](pack.md)) → AO3416 reverse-cell blocker → LTC3539-2 boost to 3.3 V; USB-C → TLV62569P buck → TPS2116 picks USB first; BQ25172 NiMH charger set for two cells, fed from VBUS, MCU-gated; soft latch on the joystick's centre press | all JLC (LTC3539-2: 2,400) |
+| Power | Two AAA cells in series (NiMH, lithium or alkaline) in a pack on the back; the pack's Xinyangze magnetic male seats on their magnetic receptacle on the device board; six magnets in the pack and six in the back hold it ([pack.md](pack.md)) → AO3416 reverse-cell blocker → LTC3539-2 boost to 3.3 V; USB-C → TLV62569P buck → TPS2116 picks USB first; BQ25172 NiMH charger set for two cells, fed from VBUS, MCU-gated; soft latch on the joystick's centre press | all JLC (LTC3539-2: 2,400) |
 | Sound | Huaneng MLT-5020 magnetic transducer (5 × 5.5 × 2 mm, 75 dB at 10 cm), AO3416 low-side, LPTIM3 PWM | JLC |
 | Joystick | ALPS SKRHAAE010: four directions + centre push, 7.5 mm, on the front, centred in the chin | JLC C202423 (521) |
 | IMU | Bosch BMI270 (accelerometer + gyroscope, LGA-14 2.5 × 3 mm, 3.5 µA in suspend), the GridCore Nano's part, on the touch controller's I2C bus (0x68), interrupt on PC15 | C2836813 (26,396 on 2026-10-30) |
@@ -563,6 +563,8 @@ purple (all transparent tints) and clear.
   1.8 mm thick (what the MCU leaves, 0.3 mm clear) instead of the 1.0 the pack's channel leaves, its sides at
   45 deg (`FRAME_T`). It halves the bending there. It shows through the clear back, so keep it plain: the frame in
   four steps that followed every part went on 2026-12-29.
+- **The pack's magnets:** six low-ribbed pockets inside the back, three down each side edge, and two grooves in the pack's channel under
+  them. The back is 0.8 mm there. `packHold.py` computes the hold from the model on every build and stops it below target ([pack.md](pack.md)).
 - **Stops behind the joystick:** two 3 mm posts in the back, on the centre line at y 76.4 and 85.0, end 0.15 mm
   short of the board (`STOPS`, 2026-12-29). A hard press bent the boards made without the chin's middle screw: a
   plate model gives 1.5 mm at 20 N without the posts, 0.17 with them. The spots are free of parts on every v4 board
@@ -691,11 +693,9 @@ purple (all transparent tints) and clear.
 21. **Pack contacts ESD**: zap the bare pack contacts (IEC 61000-4-2, ±8 kV contact)
     with the pack off; the charger, the ADC readings and the reverse-cell FET must
     survive.
-22. **Pack hold**: the case's latch must hold the pack in a drop from hand height, and the
-    lever let it go with a thumb. The magnets only seat it.
+22. **Pack hold**: the test plan in [pack.md](pack.md#test-plan), numbers included.
 23. **Pack contacts**: resistance of each pin on the receptacle, fresh and after a few hundred
-    matings, and with the pack rocked. Also whether the two
-    connectors' magnets attract (if not, the next order turns the receptacle 180°).
+    matings, and with the pack rocked.
 
 
 ## Flow

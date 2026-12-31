@@ -52,7 +52,7 @@ assert len(ORDER_REMARK.strip()) <= 500, "JLC's remark box takes 500 characters"
 # Hand-fitted by us, no footprint on the board and not on the JLC order.
 HAND_FIT = [
     ("CAMERA", "GC2145 / OV5640 / OV2640 24-pin DVP module", "flex into J_CAM (Jushuo AFC01-S24FCA-00, flip lock, bottom contact)"),
-    ("PACK", "two AAA cells in the battery pack (pack/, its own order)", "the pack snaps onto the back"),
+    ("PACK", "two AAA cells in the battery pack (pack/, its own order)", "magnets hold the pack on the back"),
 ]
 
 # Polarity-free two-terminal chips: JLC and KiCad share the 0-degree reference, no correction exists or is needed.

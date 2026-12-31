@@ -10,3 +10,6 @@ SLA, 8001 resin, transparent, oil spraying; purple and blue with clear dyeing. P
 file and 3 of each `-3screws` file. Those take the
 `-nostops` backs (from `4c2d123`, before the stops behind the joystick). Red (clear dyeing) is the only colour with
 the stops (owner, 2026-12-29): 1 of `back-4screws`, `back-3screws` and of each front.
+
+These backs do not take the pack with magnets (2026-12-31): no grooves, no pockets. The fronts fit the new back. The next order is
+`shell.stl`, `tray.stl` and `cover.stl` from `enclosure/out/`, as drawn.

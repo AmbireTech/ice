@@ -186,7 +186,7 @@ const STEPS = [
     check: ["Glass in its pocket all round", "Tape over all four programming pads", "Joystick's stem in its hole"],
     note: "If the glass does not go into the pocket with light pressure, stop." },
   { id: "7", ch: 3, title: "Close the enclosure",
-    text: "Lower the shell straight down onto the bezel and line up the outer edges. Nothing snaps: the screws hold it.",
+    text: "The shell must have its six magnets glued in. Lower it straight down onto the bezel and line up the outer edges. Nothing snaps: the screws hold it.",
     check: ["Seam closed all round", "Camera's head through its window", "Airgap switch and USB-C in their openings"],
     note: "If light finger pressure does not close it, something is trapped: lift it off and look. Don't press on the back around the pack connector's window: it is thin there." },
   { id: "8", ch: 3, title: "Screw the enclosure shut",
@@ -194,8 +194,8 @@ const STEPS = [
     check: ["Four heads flush with the back", "Seam still closed, no crack at a hole"],
     note: "Each screw cuts its own thread in the bezel. Stop when the head sits flush: it is printed resin." },
   { id: "after", ch: 4, title: "Battery pack and cap",
-    text: "Hook the battery pack's two tongues under the back, just below the camera, and press the other end down until its lever snaps. Turn the device over and press the joystick's cap straight onto the stem.",
-    check: ["Pack latched, no gap at its rim", "Cap on, joystick moves freely"],
+    text: "Lay the battery pack on the back, just below the camera: its ridges drop into the grooves and the magnets pull it home. Turn the device over and press the joystick's cap straight onto the stem.",
+    check: ["Pack flat on the back, does not rock", "Cap on, joystick moves freely"],
     note: "A drop of glue if the cap comes loose." },
 ];
 
@@ -558,7 +558,8 @@ async function main() {
   const [bezelMesh, shellMesh, trayMesh, capMesh] = await Promise.all([casePart(MODELS.bezel, caseMaterial()), casePart(MODELS.shell, caseMaterial()),
     casePart(MODELS.tray, caseMaterial()), casePart(MODELS.joycap, new THREE.MeshPhysicalMaterial({ color: 0x5446e5, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 }))]);
   node("bezel", "dev", bezelMesh);
-  node("shell", "dev", shellMesh);
+  const [bz0, bz1] = E.pack.magnets.blockZ;   // the pack's hold: the magnets glued into the shell
+  node("shell", "dev", shellMesh, ...E.pack.magnets.blocks.map((m) => box(m.x - m.w / 2, m.y - m.l / 2, m.x + m.w / 2, m.y + m.l / 2, bz0, bz1, std(0xb9bbc2, { metal: 1, rough: 0.35 }))));
   node("joycap", "dev", capMesh);
   node("pack", "dev", boardMesh(MODELS.pack, MODELS.scheme.mask), trayMesh);
   // not modelled: the four screws (from the case's numbers: head in the counterbore, shank up into the bezel)
@@ -761,7 +762,7 @@ async function main() {
       parts: { ...BUILT, bezel: still(), shell: still(),
         markScrew0: shown(0, 0.24), markScrew1: shown(0, 0.47), markScrew2: shown(0, 0.7), markScrew3: shown(0, 0.92),
         screw0: drive(0, 0.04, 0.27), screw1: drive(1, 0.27, 0.5), screw2: drive(2, 0.5, 0.73), screw3: drive(3, 0.73, 0.96) } },
-    // the pack into its latch; turned over; the cap onto the stem
+    // the pack onto its magnets; turned over; the cap onto the stem
     after: { dur: 7, cam: view(30, 34, 440, [0, 4, 0]), glow: ["pack", "joycap"],
       dev: [[0, BACK_UP], [0.46, BACK_UP], [0.72, FACE_UP]],
       parts: { ...BUILT, bezel: still(), shell: still(), ...SCREWS_IN,

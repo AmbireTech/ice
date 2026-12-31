@@ -33,7 +33,7 @@ colour.
 **Built to be opened.** The clear case lets you see the board, but you don't
 have to take our word for what's inside. Ice is designed to come apart and go
 back together at home: undo the small M2 screws and the front lifts off; the
-screen lifts off its foam tape and the battery pack unlatches.
+screen lifts off its foam tape and the battery pack pulls off its magnets.
 Open it, compare the board with the files in this repo, and close it again.
 
 Hand-routed by [@Ivshti](https://github.com/Ivshti), but component placement is
@@ -47,8 +47,8 @@ and [KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools).
   incumbents are built, why this architecture
 - [docs/power-aaa.md](docs/power-aaa.md) — one AAA cell: which cells, how long
   they last, charging only NiMH, the power parts
-- [docs/pack.md](docs/pack.md) — v4's battery pack: two AAA cells on a magnetic pogo
-  connector pair, what JLC can build, what changes on the board
+- [docs/pack.md](docs/pack.md) — v4's battery pack: two AAA cells, the magnets that
+  hold it, its contacts, what JLC can build, the test plan
 - [docs/design.md](docs/design.md) — the board, block by block, the case, and
   the bring-up checks that need parts in hand
 - [docs/direction.md](docs/direction.md) — open hardware, starting from Trezor's
