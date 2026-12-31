@@ -75,8 +75,10 @@ $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pac
 ## Ordering at JLC
 
 - **Assembly:** SMT on the inner face (the clips, the fuse, the thermistor and the
-  resistor), and the male through-hole on the outer face, from the owner's own stock in the
-  JLC parts library.
+  resistor), and the male on the outer face, from the owner's own stock in the JLC parts
+  library. The male is neither SMT nor through-hole: its four pins stand 0.70 mm below the
+  body and end just under the far face of the board. JLC lists it as SMT, so it goes through
+  the oven unless the remark says otherwise; the order form has no such choice per part.
 - **Stock:** `stock.txt` marks any part whose stock covers fewer than 200 packs as SHORT.
   On 2026-11-19 two do: the male (14 public at JLC: the owner's own stock is what is used)
   and the + clip MY-AAA-20-J (12 at JLC, 10 at LCSC: 6 packs), which needs a source
@@ -89,15 +91,18 @@ $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pac
   male's tab points north. The other rotations are KiCad's, not confirmed by JLC.
 - **The order form starts at 1.6 mm, OSP and green.** Pick 0.8 mm, ENIG and purple. Packs a, b and c
   came out at 1.0 mm.
-- **Solder paste: medium temperature** (about 210 °C peak at JLC). The male's magnets came back dead on
-  pack b, built with the standard paste; the cause is not settled. JLC then packs in cardboard only.
+- **Keep the male out of the oven.** Its magnets came back dead on pack b (standard paste) and
+  again on pack c (medium temperature, about 210 °C peak). They are neodymium; the datasheet's
+  reflow rating does not mention magnetism. Heat is the likely cause, not proven: no unsoldered
+  part has been tested yet. With the male soldered last by hand, the paste for the rest does not matter.
 - **The male (J_PACK) comes up unticked** when JLC's own stock is short: open its part search, My
   Inventory, and select ours. Unticked, JLC builds the pack without a connector.
 - Turn on "Confirm Parts Placement" and leave "Do not confirm automatically" unticked (owner,
   2026-12-26): JLC then builds after 72 hours even if nobody confirmed.
-- **Assembly remark** (used on Y109):
+- **Assembly remark** (sent for Y109 on 2026-12-31, JLC has not accepted it yet; hand soldering
+  this part is untested):
 
-  > J_PACK (C5126845) contains magnets that lose strength when overheated: reflow peak max 250C for 3 s, no hot air or heating plate near it, no rework after it is fitted. Its tab points toward the printed text AMBIRE ICE BATTERY PACK v4. BT_N1, BT_N2, BT_P1, BT_P2: the upright contact is at the outer board edge, arms toward the middle. Fit all four in the normal reflow run, do not leave them off. If anything is unclear, ask before soldering.
+  > DO NOT REFLOW J_PACK (C5126845): magnets were dead after reflow in 2 batches. Reflow the bottom side without J_PACK. Fit J_PACK last, hand solder from the bottom through its 4 plated holes. Iron only, no hot air, no oven. Its tab points to the text AMBIRE ICE BATTERY PACK v4. Do 1 board first, test magnets with a steel paperclip, send us video before the rest. BT_N1, BT_N2, BT_P1, BT_P2: normal reflow, upright contact at outer board edge, arms to the middle. If unclear, ask first.
 
 What the checks cover: DRC at every severity (none found, with and without a zone
 refill), full connectivity, no stale copper. What they do not: the male's fit and contact
