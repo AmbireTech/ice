@@ -186,7 +186,7 @@ const STEPS = [
     check: ["Glass in its pocket all round", "Tape over all four programming pads", "Joystick's stem in its hole"],
     note: "If the glass does not go into the pocket with light pressure, stop." },
   { id: "7", ch: 3, title: "Close the enclosure",
-    text: "The shell must have its six magnets glued in. Lower it straight down onto the bezel and line up the outer edges. Nothing snaps: the screws hold it.",
+    text: "The shell must have its two magnets glued in. Lower it straight down onto the bezel and line up the outer edges. Nothing snaps: the screws hold it.",
     check: ["Seam closed all round", "Camera's head through its window", "Airgap switch and USB-C in their openings"],
     note: "If light finger pressure does not close it, something is trapped: lift it off and look. Don't press on the back around the pack connector's window: it is thin there." },
   { id: "8", ch: 3, title: "Screw the enclosure shut",
@@ -558,8 +558,8 @@ async function main() {
   const [bezelMesh, shellMesh, trayMesh, capMesh] = await Promise.all([casePart(MODELS.bezel, caseMaterial()), casePart(MODELS.shell, caseMaterial()),
     casePart(MODELS.tray, caseMaterial()), casePart(MODELS.joycap, new THREE.MeshPhysicalMaterial({ color: 0x5446e5, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 }))]);
   node("bezel", "dev", bezelMesh);
-  const [bz0, bz1] = E.pack.magnets.blockZ;   // the pack's hold: the magnets glued into the shell
-  node("shell", "dev", shellMesh, ...E.pack.magnets.blocks.map((m) => box(m.x - m.w / 2, m.y - m.l / 2, m.x + m.w / 2, m.y + m.l / 2, bz0, bz1, std(0xb9bbc2, { metal: 1, rough: 0.35 }))));
+  const [bz0, bz1] = E.pack.magnets.deviceZ;   // the pack's hold: the magnets glued into the shell
+  node("shell", "dev", shellMesh, ...E.pack.magnets.device.map((m) => box(m.x - m.w / 2, m.y - m.l / 2, m.x + m.w / 2, m.y + m.l / 2, bz0, bz1, std(0xb9bbc2, { metal: 1, rough: 0.35 }))));
   node("joycap", "dev", capMesh);
   node("pack", "dev", boardMesh(MODELS.pack, MODELS.scheme.mask), trayMesh);
   // not modelled: the four screws (from the case's numbers: head in the counterbore, shank up into the bezel)

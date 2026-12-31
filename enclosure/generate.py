@@ -17,9 +17,9 @@ The rest are datasheet constants, each with its source below.
 v4 takes the cell off the board (docs/pack.md): two AAA cells in series ride in a pack
 high on the device's back, just below the camera. A magnetic pogo pair connects it:
 Xinyangze's magnetic male on the pack's own board seats on their magnetic receptacle on the
-device board's back (J_PACK); its tab keys the pack in the back's window. Two rows of three
-magnets hold it: discs on the pack's board under the tray's roof, blocks inside the back, each
-behind 0.8 mm of plastic that takes the pull (enclosure/packHold.py works out how hard, and
+device board's back (J_PACK); its tab keys the pack in the back's window. One pair of
+magnets at each side edge holds it: a block glued on the pack's board, up through the tray's roof, and a block
+inside the back, 0.8 mm of plastic between them (enclosure/packHold.py works out how hard, and
 stops the build when it is not enough). The pack clips' models come from enclosure/pack_clips.kicad_pcb.
 
 Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
@@ -38,15 +38,15 @@ Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
           front parts (the radio module, the power parts, the joystick's housing) with a
           hole for the joystick, and a threaded boss at each screw hole
   tray    the pack's frame, closed on the device's side: the pack's board goes in from below and is glued
-          up against its roof, its connector standing out through a window; a ridge over each row of
-          magnets fits a groove in the back
+          up against its roof, its connector standing out through a window; a ridge round each of its
+          two magnets fits a groove in the back
   cover   the pack's door under the cells: slides into the tray's rails from the east and snaps
   joycap  the joystick's printed cap (enclosure/joycap.py)
 
 Assembly: screen onto the
 board's front face on foam tape (ribbons through the slots into their connectors), board onto the shell's pins and standoffs, bezel straight
 down onto it, the M2 screws from the back through shell and board into the
-bezel's bosses. The back's six magnets go into their pockets first, a finished pack on the
+bezel's bosses. The back's two magnets go into their pockets first, a finished pack on the
 outside turning each the right way round. The pack: its board glued up under the tray's roof,
 the cells pressed into their clips from underneath.
 
@@ -394,30 +394,31 @@ PACK_CLR = 0.3        # the clips to the tray's walls
 # The male's centre from the west and north faces of the tray's opening (the first pack boards, 48.0 x 26.4 mm,
 # ran 1 mm further north and south: they lay on ledges there and do not go into this tray).
 PACK_MALE_AT = (22.0, 20.563)
-# ── What holds the pack (2026-12-31; it was a latch in the case, never printed, that the owner turned down). ──
-# Two rows of three magnets, one down each side edge, the only strips of the device board's back with room behind
-# them: west of the secure elements' packages, and east of the touch tail's lane. On the pack, discs
-# on the board's outer face; in the device, blocks behind the back. Neither hangs on glue: a disc pulls up
-# against the tray's roof, a block down onto the back, MAG_SKIN of plastic each. The poles alternate along a row
-# (more pull, less stray field) and both rows run alike, so a pack turned half round, which lands
-# one magnet further along, is pushed off. No magnet goes through an oven.
-MAG_DISC = {"d": 6.0, "t": 1.0, "grade": "N45"}                  # on the pack: supermagnete S-06-01-N, or Eclipse N838
-MAG_BLOCK = {"w": 4.0, "l": 5.0, "t": 1.5, "grade": "N48"}       # in the device: supermagnete Q-05-04-1.5-N, its 4 mm across the row
-MAG_POLES = (1, -1, 1)         # north to south, both rows: 1 = the marked face toward the screen
-MAG_PITCH = 6.15               # the discs, along the row
-MAG_EDGE = 0.1                 # the discs in from the pack board's edges: ends and south
-MAG_BLOCK_IN = 1.18            # the blocks' row further out than the discs' (mirrored): what the touch tail leaves
-MAG_BLOCK_S = 0.3              # the southmost block this much further south: clear of the backlight's input capacitor
-MAG_GLUE, MAG_LIFT = 0.05, 0.05       # the glue under a disc; a disc's top to its ceiling
-MAG_SKIN = 0.8                 # the tray's roof over a disc, and the back under a block (PRINT_MIN_WALL)
-MAG_HOLE = 0.1                 # round a block in its pocket
-MAG_DISC_HOLE = 0.3            # round a disc: it is glued to the board by hand, up to 0.2 mm off its circle
-MAG_RIM_T, MAG_RIM_H = 0.65, 1.1      # the blocks' pockets: a low rib round them, higher than an unglued block can rise (the board stops it)
-MAG_PART_CLR = 0.15            # a block's top to the tallest part it lies under
+# ── What holds the pack (2026-12-31; it was a latch in the case, never printed, that the owner turned down, then for a day
+# twelve small magnets, both sides of a pair behind plastic: too many). ──
+# One pair of magnets at each side edge, the only strips of the device board's back with room behind them: west of the
+# secure elements' packages, and east of the touch tail's lane. On the pack a block glued to the board after reflow, which
+# comes up through the tray's roof to just under the ridge round it; in the device a block behind the back, which pulls down onto its MAG_SKIN of plastic.
+# Only that one skin is between them: a second one, over the pack's block, would bring the worst case from 5.5 g down to 1.7. The pack's block hangs on its glue
+# (docs/pack.md: how hard, and what happens if it lets go). West and east are opposite poles, so a pack turned half round is pushed off.
+# No magnet goes through an oven.
+MAG_PACK = {"w": 5.0, "l": 10.0, "t": 1.9, "grade": "250/175h"}    # Standex-Meder NDFEB 10X5X1.9MM
+MAG_DEV = {"w": 4.0, "l": 10.0, "t": 1.5, "grade": "N50"}          # supermagnete Q-10-04-1.5-G or -N
+MAG_POLE = {"W": 1, "E": -1}   # 1 = the north pole toward the screen
+MAG_S = 9.6                    # the magnets' middle, north of the pack board's south edge
+MAG_EDGE = 0.1                 # the pack's in from the board's ends
+MAG_DEV_OUT = {"W": 0.98, "E": 0.68}  # the device's further out than the pack's: west clear of the backlight's input capacitor, east of the touch tail's lane
+MAG_GLUE, MAG_LOW = 0.05, 0.05        # the glue under a magnet; the pack's end this far under the ridges' tops, which carry the pack
+MAG_SKIN = 0.8                 # the back between them (PRINT_MIN_WALL)
+MAG_HOLE = 0.1                 # round the device's magnet in its pocket
+MAG_OPEN = 0.3                 # round the pack's in the tray: it is glued to the board by hand, up to 0.2 mm off its outline
+MAG_FOOT = (0.4, 0.5)          # the opening's foot, at the board: that much wider, that high, for the glue's bead
+MAG_WALL = 0.8                 # the ridge round the opening (PRINT_MIN_WALL)
+MAG_RIM_T, MAG_RIM_H = 0.65, 1.1      # the device magnets' pockets: a low rib round them, higher than an unglued one can rise (the board stops it)
+MAG_PART_CLR = 0.15            # a device magnet's top to the tallest part it lies under
 RIDGE_CLR, RIDGE_R, RIDGE_LEAD = 0.15, 1.0, 0.3   # a ridge in its groove, each side; its corners; its top edge
-RIDGE_END = 0.35               # past the row's ends, and past the discs' outer side
-RIDGE_BARE = 1.8               # how much of every disc the ridge leaves bare on its inner side: the touch tail's lane
-RIM_DROP = 0.1                 # the tray's rim stands this far off the back: the pack seats on its ridges, straight under the magnets
+RIDGE_L = 18.8                 # its length: how wide the pack stands north to south
+RIM_DROP = 0.1                 # the tray's rim stands this far off the back: the pack seats on its ridges, at the magnets
 TAIL_STEP = 0.5                # the most the back may rise into the touch tail's lane (an 0402 there is taller)
 # The shell prints upright, north up. Supports in the male's window
 # broke the back there, which was 0.9 mm thin (owner, 2026-11-26). So the window is one convex outline, the body's stadium under a 45 deg roof
@@ -462,7 +463,7 @@ LENS_R, CAM_CONE = 2.6, 55.0
 # 14.60 mm apart. Its face is 2.0 mm over its underside, which stands 0.1 mm off the board on its contacts.
 CONN_DEV = {"ref": "J_PACK", "part": "YZ103915020T-04025-07", "lcsc": "C54799673",
             "len": 22.3, "wid": 7.7, "face": 2.1, "dish": 0.2}
-FACE_GAP = 0.1        # the two faces, held apart by the tray's ridges on the back, so the pins stand at their working height
+FACE_GAP = 0.2        # the two faces, held apart by the tray's ridges on the back: the pins stand 0.1 mm past their working height, the pack's magnets just under the ridges' tops
 # On the pack board's outer face, Xinyangze's 4-pin magnetic male YZP0048-20048-04025-03 (LCSC
 # C5126845, through-hole; drawing 2022-03-24): body 21.20 x 6.86 mm with a 5.03 x 2.31 mm tab,
 # 2.80 thick, pins at 2.50 mm, 4.10 free, 3.10 working, 2.90 pressed; 30 +-20 % g each; NdFeB
@@ -541,7 +542,7 @@ outer edges, then put the M2 pan-head screws in from the back, all of them loose
 TRAY_README = """Ambire Ice v4 battery pack tray
 
 battery-tray.3mf  the pack's tray, roof down, and its cover on its outer face. The cover needs no
-                  supports; the tray does: two ridges stand 0.7 mm out of its roof, and those
+                  supports; the tray does: two ridges stand 0.7 mm out of its roof, each round an opening, and those
                   have to come out flat. Print it tilted.
 battery-tray.stl  the same layout for any other slicer
 
@@ -550,9 +551,9 @@ The parts:
   cover      the door under the cells: it slides into the tray's rails from the side and snaps;
              pull it out by the grooves in its outer face
 
-The pack board carries six 6 x 1 mm magnets on its outer face. Put epoxy on the roof's inside, clear of
-the connector's window, and push the board up against it from below, the magnets into their round
-pockets and the connector through the window. Two AAA cells press into the clips from
+The pack board carries two 10 x 5 x 1.9 mm magnets on its outer face. Put epoxy on the roof's inside, clear of
+the connector's window, and run a bead round each magnet's foot. Push the board up against the roof from below, the magnets into
+their openings and the connector through the window. The magnets end just under the ridges' tops: wipe off any epoxy there. Two AAA cells press into the clips from
 underneath, as marked on the board; then slide the cover in. The pack goes on by itself: hold it to the
 back just below the camera and the magnets take it. To take it off, pull its south end away. The
 cells charge over USB in the device.
@@ -1433,10 +1434,10 @@ def main():
     if not CONN_PACK["pressed"] + PIN_STAND[0] <= PIN_MATED <= CONN_PACK["work"] + PIN_STAND[1]:
         raise SystemExit(f"the male's pins would stand at {PIN_MATED:.2f} mm: outside {CONN_PACK['pressed'] + PIN_STAND[0]:.2f}-"
                          f"{CONN_PACK['work'] + PIN_STAND[1]:.2f} (working {CONN_PACK['work']}, pressed {CONN_PACK['pressed']})")
-    # Up from the pack's board: a disc in its glue, its ceiling, the roof over it, which is the ridge's top and the
-    # groove's ceiling (they touch), the back, which is a block's seat.
-    z_roof = z_pcb_top + MAG_GLUE + MAG_DISC["t"] + MAG_LIFT
-    z_ridge = z_roof + MAG_SKIN
+    # Up from the pack's board: a magnet in its glue, the ridge's top just over it, which is the
+    # groove's ceiling (they touch), the back, which is the device magnet's seat.
+    z_mag = z_pcb_top + MAG_GLUE + MAG_PACK["t"]
+    z_ridge = z_mag + MAG_LOW
     z_pad = z_ridge + MAG_SKIN
     z_rim = z_face - RIM_DROP
     if z_rim - z_pcb_top < PRINT_MIN_WALL or z_ridge - z_rim < 0.4:
@@ -1610,32 +1611,26 @@ def main():
                   f"(the tab's notch at {tab_win[1]:.2f}), {flat:.2f} mm of its ceiling flatter than 45 deg (the peak)")
 
     # ── the magnets that hold the pack (MAG_*) ──
-    # Discs along the pack board's south edge and its ends; blocks behind the back, their row further out.
-    dr = MAG_DISC["d"] / 2
-    disc_ys = [pcb[3] - MAG_EDGE - dr - MAG_PITCH * (len(MAG_POLES) - 1 - i) for i in range(len(MAG_POLES))]
-    disc_x = {"W": pcb[0] + MAG_EDGE + dr, "E": pcb[2] - MAG_EDGE - dr}
+    mag_y = pcb[3] - MAG_S
     out_ = {"W": -1, "E": 1}                          # away from the pack's middle
-    discs = {s_: [{"x": x_, "y": y_, "d": MAG_DISC["d"], "t": MAG_DISC["t"], "pole": p_} for y_, p_ in zip(disc_ys, MAG_POLES)] for s_, x_ in disc_x.items()}
-    blocks = {s_: [{"x": x_ + out_[s_] * MAG_BLOCK_IN, "y": y_ + (MAG_BLOCK_S if i == len(disc_ys) - 1 else 0.0), "w": MAG_BLOCK["w"], "l": MAG_BLOCK["l"],
-                    "t": MAG_BLOCK["t"], "pole": p_} for i, (y_, p_) in enumerate(zip(disc_ys, MAG_POLES))] for s_, x_ in disc_x.items()}
+    pack_x = {"W": pcb[0] + MAG_EDGE + MAG_PACK["w"] / 2, "E": pcb[2] - MAG_EDGE - MAG_PACK["w"] / 2}
+    magnet = lambda kind, s_, x_: {"x": x_, "y": mag_y, "w": kind["w"], "l": kind["l"], "t": kind["t"], "pole": MAG_POLE[s_]}
+    pack_mags = {s_: magnet(MAG_PACK, s_, x_) for s_, x_ in pack_x.items()}
+    dev_mags = {s_: magnet(MAG_DEV, s_, x_ + out_[s_] * MAG_DEV_OUT[s_]) for s_, x_ in pack_x.items()}
+    plan_of = lambda m_, g=0.0: (m_["x"] - m_["w"] / 2 - g, m_["y"] - m_["l"] / 2 - g, m_["x"] + m_["w"] / 2 + g, m_["y"] + m_["l"] / 2 + g)
     ridges, grooves = {}, {}
-    for s_, x_ in disc_x.items():
-        xi, xo = x_ - out_[s_] * (dr - RIDGE_BARE), x_ + out_[s_] * (dr + RIDGE_END)
-        ridges[s_] = (min(xi, xo), disc_ys[0] - dr - RIDGE_END, max(xi, xo), disc_ys[-1] + dr + RIDGE_END)
+    for s_, m_ in pack_mags.items():
+        o_ = plan_of(m_, MAG_OPEN + MAG_WALL)
+        ridges[s_] = (o_[0], mag_y - RIDGE_L / 2, o_[2], mag_y + RIDGE_L / 2)
         grooves[s_] = tuple(v_ + d_ * RIDGE_CLR for v_, d_ in zip(ridges[s_], (-1, -1, 1, 1)))
-    free_ = z_back - z_pad - MAG_BLOCK["t"]
+    free_ = z_back - z_pad - MAG_DEV["t"]
     if MAG_RIM_H - free_ < 0.2:
-        raise SystemExit(f"a block whose glue failed rises {free_:.2f} mm to the board, its rib is {MAG_RIM_H}: it could climb out")
+        raise SystemExit(f"a magnet in the back whose glue failed rises {free_:.2f} mm to the board, its rib is {MAG_RIM_H}: it could climb out")
     inside = rr_prism(*outline(b, GAP + 0.3)[:4], outline(b, GAP + 0.3)[4], z_floor_in - 1, z_back)     # up to just inside the walls
     for s_, g_ in grooves.items():
-        # the blocks' pockets: a low rib round the row, webs between them
-        bx = [q for m_ in blocks[s_] for q in (m_["x"] - m_["w"] / 2 - MAG_HOLE, m_["x"] + m_["w"] / 2 + MAG_HOLE)]
-        by = [(m_["y"] - m_["l"] / 2 - MAG_HOLE, m_["y"] + m_["l"] / 2 + MAG_HOLE) for m_ in blocks[s_]]
-        x0_, x1_ = min(bx), max(bx)
-        webs = [b_[0] - a_[1] for a_, b_ in zip(by, by[1:])]
-        if min(webs) < PRINT_MIN_WALL - 1e-9:
-            raise SystemExit(f"the webs between the blocks' pockets are {min(webs):.2f} mm")
-        rib = (x0_ - (MAG_RIM_T if s_ == "E" else 3.0), by[0][0] - MAG_RIM_T, x1_ + (MAG_RIM_T if s_ == "W" else 3.0), by[-1][1] + MAG_RIM_T)
+        # the device magnet's pocket: a low rib round it
+        m_, pocket = dev_mags[s_], plan_of(dev_mags[s_], MAG_HOLE)
+        rib = (pocket[0] - (MAG_RIM_T if s_ == "E" else 3.0), pocket[1] - MAG_RIM_T, pocket[2] + (MAG_RIM_T if s_ == "W" else 3.0), pocket[3] + MAG_RIM_T)
         # the back over the groove, as thick as MAG_SKIN everywhere: its top runs past the groove and under the rib, then falls at 45 deg
         past_ = MAG_SKIN * (math.sqrt(2) - 1)
         rise_ = z_pad - z_floor_in
@@ -1644,32 +1639,27 @@ def main():
         if south_ < foot_[3] - rise_:
             raise SystemExit(f"the back's rise over the west groove (to y {foot_[3]:.2f}) runs {foot_[3] - south_:.2f} mm into the airgap notch")
         shell += frustum(foot_[0], foot_[1], foot_[2], foot_[3], z_floor_in - 0.01, z_pad, -1) & inside & box(-20, -20, W + 20, south_, z_floor_in - 1, z_back)
-        ribs_ = box(*rib, z_pad - 0.01, z_pad + MAG_RIM_H) & inside
-        for e in near:      # open under a part too tall for it: the touch connector, over the north-east corner
+        for e in near:
             if overlaps(e, rib, 0.2) and z_back - z_pad - MAG_RIM_H - e[5] < MAG_PART_CLR:
-                ribs_ -= box(e[1] - 0.2, e[2] - 0.2, e[3] + 0.2, e[4] + 0.2, z_pad, z_back)
-                report.append(f"the {'east' if s_ == 'E' else 'west'} blocks' rib is open under {e[0]} (to x {e[3] + 0.2:.2f}, y {e[4] + 0.2:.2f})")
-        shell += ribs_
-        for y0_, y1_ in by:
-            shell -= box(x0_, y0_, x1_, y1_, z_pad, z_back)
+                raise SystemExit(f"the {s_} magnet's rib runs into {e[0]}")
+        shell += box(*rib, z_pad - 0.01, z_pad + MAG_RIM_H) & inside
+        shell -= box(*pocket, z_pad, z_back)
         shell -= rr_prism(*g_, RIDGE_R + RIDGE_CLR, z_floor_out - 1, z_ridge)
         # what stands on the board over them
         for e in near:
             if overlaps(e, foot_, 0.0) and z_back - z_pad - e[5] < 2 * MAG_PART_CLR:
-                raise SystemExit(f"the back's rise under the {s_} magnets comes {z_back - z_pad - e[5]:.2f} mm from {e[0]}")
-        for m_ in blocks[s_]:
-            r_, z_ = (m_["x"] - m_["w"] / 2, m_["y"] - m_["l"] / 2, m_["x"] + m_["w"] / 2, m_["y"] + m_["l"] / 2), z_pad + MAG_GLUE + m_["t"]
-            for e in near:
-                gap_ = z_back - z_ - e[5]
-                if overlaps(e, r_, 0.15) and gap_ < MAG_PART_CLR - 1e-9:
-                    raise SystemExit(f"a block at {m_['x']:.2f}, {m_['y']:.2f} comes {gap_:.2f} mm from {e[0]} ({e[5]:.2f} mm tall)")
+                raise SystemExit(f"the back's rise under the {s_} magnet comes {z_back - z_pad - e[5]:.2f} mm from {e[0]}")
+        for e in near:
+            gap_ = z_back - (z_pad + MAG_GLUE + m_["t"]) - e[5]
+            if overlaps(e, plan_of(m_), 0.15) and gap_ < MAG_PART_CLR - 1e-9:
+                raise SystemExit(f"the {s_} magnet in the back comes {gap_:.2f} mm from {e[0]} ({e[5]:.2f} mm tall)")
         lane = (tx0, tx0 + tw_)
         if rib[0] < lane[1] - 1e-3 and rib[2] > lane[0] + 1e-3:
-            raise SystemExit(f"the {s_} blocks' rib (x {rib[0]:.2f}-{rib[2]:.2f}) stands in the touch tail's lane (x {lane[0]:.2f}-{lane[1]:.2f})")
+            raise SystemExit(f"the {s_} magnet's rib (x {rib[0]:.2f}-{rib[2]:.2f}) stands in the touch tail's lane (x {lane[0]:.2f}-{lane[1]:.2f})")
         if foot_[0] < lane[1] and foot_[2] > lane[0]:
             if rise_ > TAIL_STEP:
                 raise SystemExit(f"the back rises {rise_:.2f} mm into the touch tail's lane, over {TAIL_STEP}")
-            report.append(f"the back's rise under the {'east' if s_ == 'E' else 'west'} magnets reaches {lane[1] - foot_[0]:.2f} mm into the touch tail's lane, {rise_:.2f} mm high at 45 deg")
+            report.append(f"the back's rise under the {'east' if s_ == 'E' else 'west'} magnet reaches {lane[1] - foot_[0]:.2f} mm into the touch tail's lane, {rise_:.2f} mm high at 45 deg")
 
     # ── the pack's tray (print part): walls round the cells and a roof on the device's side. The pack board goes in
     # from below, up against the roof. The bottom is closed by the cover, a door on rails.
@@ -1737,28 +1727,21 @@ def main():
     way_in = COVER_EDGE + COVER_FIT - PACK_BAY + PACK_PCB_CLR       # the pack board through the door's opening, each side
     if way_in < PACK_PCB_CLR - 1e-9:
         raise SystemExit(f"the pack board has {way_in:.2f} mm a side to pass the cover's rails")
-    # the roof: a ridge over each row of discs, the discs' round pockets from below, the male's window
+    # the roof: a ridge round each magnet, the opening it stands in, wider at the board for its glue, and the male's window
     for s_, r_ in ridges.items():
         ridge = rr_prism(*r_, RIDGE_R, z_pcb_top + 0.2, z_ridge)
         tray += fillet(ridge.edges().group_by(Axis.Z)[-1], RIDGE_LEAD)
-    for s_, r_ in ridges.items():
-        x_, hr = disc_x[s_], dr + MAG_DISC_HOLE
-        # the pockets as one sketch, up to the roof beside the ridge as well (thinner than a disc there: open). Neighbours open
-        # into each other: no knife edge between them
-        sk = Pos(x_, -(disc_ys[0] + disc_ys[-1]) / 2) * Rectangle(2.4, disc_ys[-1] - disc_ys[0])
-        for y_ in disc_ys:
-            sk += Pos(x_, -y_) * Circle(hr)
-        under_ridge = Pos((r_[0] + r_[2]) / 2, -(r_[1] + r_[3]) / 2) * Rectangle(r_[2] - r_[0], r_[3] - r_[1])
-        for sk_, top_ in ((sk, z_roof), (sk - under_ridge, z_rim + 0.5)):
-            before = tray.volume
-            tool = Pos(0, 0, z_pcb_top - 0.2) * extrude(sk_, amount=top_ - z_pcb_top + 0.2)
+    for s_, m_ in pack_mags.items():
+        for g_, top_ in ((MAG_OPEN, z_ridge + 1), (MAG_OPEN + MAG_FOOT[0], z_pcb_top + MAG_FOOT[1])):
+            before, tool = tray.volume, box(*plan_of(m_, g_), z_pcb_top - 0.2, top_)
             want = (tray & tool).volume
             tray -= tool
             if want < 0.5 or abs(before - tray.volume - want) > 0.02 * want:     # the CAD kernel can fail without a word
-                raise SystemExit(f"the {s_} discs' pockets: {before - tray.volume:.2f} mm3 cut, {want:.2f} expected")
+                raise SystemExit(f"the {s_} magnet's opening: {before - tray.volume:.2f} mm3 cut, {want:.2f} expected")
     male_top = rr_prism(*male_win, rw, z_pcb_top - 0.01, z_rim + 1)
     tray -= male_top + box(tab_win[0], tab_win[1], tab_win[2], ym, z_pcb_top - 0.01, z_rim + 1)
-    if male_win[0] - (disc_x["W"] + dr + MAG_DISC_HOLE) < PRINT_MIN_WALL or (disc_x["E"] - dr - MAG_DISC_HOLE) - male_win[2] < PRINT_MIN_WALL:
+    foot_g = MAG_OPEN + MAG_FOOT[0]
+    if male_win[0] - plan_of(pack_mags["W"], foot_g)[2] < PRINT_MIN_WALL or plan_of(pack_mags["E"], foot_g)[0] - male_win[2] < PRINT_MIN_WALL:
         raise SystemExit("the tray's roof is too narrow between the magnets and the male's window")
     if len(tray.solids()) != 1 or len(shell.solids()) != 1:
         raise SystemExit(f"loose pieces: the tray is {len(tray.solids())} solids, the shell {len(shell.solids())}")
@@ -1767,7 +1750,8 @@ def main():
     male_solid = rr_prism(*male, (male[3] - male[1]) / 2 - 0.01, z_pcb_top, z_body) + box(tab[0], tab[1], tab[2], male[1] + 0.5, z_pcb_top, z_tab)
     hr_ = (CONN_DEV["len"] / 2, CONN_DEV["wid"] / 2)
     receptacle = rr_prism(cx - hr_[0], cy - hr_[1], cx + hr_[0], cy + hr_[1], hr_[1] - 0.01, z_back - CONN_DEV["face"], z_back)
-    moving, still = tray + male_solid, shell + receptacle
+    blocks_ = lambda mags, z_: [box(*plan_of(m_), z_, z_ + m_["t"]) for m_ in mags.values()]
+    moving, still = tray + male_solid + blocks_(pack_mags, z_pcb_top + MAG_GLUE), shell + receptacle + blocks_(dev_mags, z_pad + MAG_GLUE)
     for off_z in (0.0, 0.3, 0.8, 2.0):
         v_ = ((Pos(0, 0, -off_z) * moving) & still).volume
         if v_ > 0.02:
@@ -1788,35 +1772,34 @@ def main():
     if blocked < 20:
         raise SystemExit(f"a pack turned half round meets only {blocked:.1f} mm3 of the back: its pins could reach the board")
 
-    # every magnet, the pack's board and the male really have their room, and the skins between the magnets are there
+    # every magnet, the pack's board and the male really have their room, and the plastic round and between the magnets is there
     for s_ in "WE":
-        for m_ in discs[s_]:
-            z_ = z_pcb_top + MAG_GLUE + m_["t"] / 2
-            if (tray & Pos(m_["x"], -m_["y"], z_) * Cylinder(m_["d"] / 2 + MAG_DISC_HOLE - 0.02, m_["t"])).volume > 0.01:
-                raise SystemExit(f"the disc at {m_['x']:.2f}, {m_['y']:.2f} has no room in the tray")
-        for m_ in blocks[s_]:
-            r_ = (m_["x"] - m_["w"] / 2, m_["y"] - m_["l"] / 2, m_["x"] + m_["w"] / 2, m_["y"] + m_["l"] / 2)
-            if (shell & box(*r_, z_pad + 0.01, z_back)).volume > 0.01:
-                raise SystemExit(f"the block at {m_['x']:.2f}, {m_['y']:.2f} has no room in the back")
-            skin = (shell & box(*r_, z_ridge, z_pad)).volume / (m_["w"] * m_["l"] * MAG_SKIN)
-            roof = (tray & box(*ridges[s_], z_roof, z_ridge)).volume / ((ridges[s_][2] - ridges[s_][0]) * (ridges[s_][3] - ridges[s_][1]) * (z_ridge - z_roof))
-            if not (0.97 < skin < 1.001 and 0.93 < roof < 1.001):
-                raise SystemExit(f"the plastic between the {s_} magnets: {skin:.2f} of the back's, {roof:.2f} of the ridge's volume")
+        m_, d_ = pack_mags[s_], dev_mags[s_]
+        if (tray & box(*plan_of(m_, MAG_OPEN - 0.02), z_pcb_top, z_ridge + 1)).volume > 0.01:
+            raise SystemExit(f"the pack's {s_} magnet has no room in the tray")
+        if (shell & box(*plan_of(d_), z_pad + 0.01, z_back)).volume > 0.01:
+            raise SystemExit(f"the {s_} magnet has no room in the back")
+        skin = (shell & box(*plan_of(d_), z_ridge, z_pad)).volume / (d_["w"] * d_["l"] * MAG_SKIN)
+        ring_ = box(*plan_of(m_, MAG_OPEN + MAG_WALL), z_pcb_top + MAG_FOOT[1], z_ridge - RIDGE_LEAD) - box(*plan_of(m_, MAG_OPEN), z_pcb_top, z_ridge)
+        wall_ = (tray & ring_).volume / ring_.volume
+        if not (0.97 < skin < 1.001 and 0.97 < wall_ < 1.001):
+            raise SystemExit(f"the plastic at the {s_} magnets: {skin:.2f} of the back's skin, {wall_:.2f} of the ridge's walls")
     if (tray & (rr_prism(*pcb, 1.0, z_pcb_bot, z_pcb_top - 0.01) + male_solid)).volume > 0.01:
         raise SystemExit("the pack's board or its connector runs into the tray")
 
     # what holds it, from these very numbers
     density = {"resin": 1.18e-3, "fr4": 1.9e-3, "magnet": 7.5e-3}
     mass = ((tray.volume + cover.volume) * density["resin"] + (pcb[2] - pcb[0]) * (pcb[3] - pcb[1]) * PACK_PCB_T * density["fr4"]
-            + 6 * math.pi * dr ** 2 * MAG_DISC["t"] * density["magnet"] + PACK_PARTS_G + 2 * CELL_G)
+            + 2 * MAG_PACK["w"] * MAG_PACK["l"] * MAG_PACK["t"] * density["magnet"] + PACK_PARTS_G + 2 * CELL_G)
     seat_ = (min(r_[0] for r_ in ridges.values()), min(r_[1] for r_ in ridges.values()), max(r_[2] for r_ in ridges.values()), max(r_[3] for r_ in ridges.values()))
-    hold_in = {"gap": round(z_pad - z_pcb_top - MAG_GLUE - MAG_DISC["t"], 3), "pack": discs, "device": blocks, "packGrade": MAG_DISC["grade"], "deviceGrade": MAG_BLOCK["grade"],
+    hold_in = {"gap": round(z_pad + MAG_GLUE - z_mag, 3), "below": MAG_LOW, "pack": {s_: [m_] for s_, m_ in pack_mags.items()}, "device": {s_: [m_] for s_, m_ in dev_mags.items()},
+               "packGrade": MAG_PACK["grade"], "deviceGrade": MAG_DEV["grade"],
                "pins": [cx, cy], "seat": list(seat_), "rim": [pack_o[0] + 1, pack_o[1] + 0.5, pack_o[2] - 1, pack_o[3] - 0.5], "drop": RIM_DROP, "reach": round(z_ridge - z_tray, 3), "mass": round(mass, 1), "com": [(cav[0] + cav[2]) / 2, (cell_ys[0] + cell_ys[1]) / 2], "middle": list(mid_)}
     hold = packHold.check(hold_in)
     report.append(packHold.line(hold))
-    report.append(f"the pack's magnets: discs {MAG_DISC['d']:.0f} x {MAG_DISC['t']:.0f} mm at x {disc_x['W']:.2f} / {disc_x['E']:.2f}, y {', '.join(f'{y_:.2f}' for y_ in disc_ys)}; "
-                  f"blocks {MAG_BLOCK['l']:.0f} x {MAG_BLOCK['w']:.0f} x {MAG_BLOCK['t']} at x {blocks['W'][0]['x']:.2f} / {blocks['E'][0]['x']:.2f}; {MAG_SKIN} mm of roof and {MAG_SKIN} of back between them; "
-                  f"the tray's roof {z_rim - z_pcb_top:.2f} mm, its ridges {z_ridge - z_rim:.2f} proud; the pack weighs {mass:.0f} g with two NiMH cells")
+    size_ = lambda m_: f"{m_['l']:.0f} x {m_['w']:.0f} x {m_['t']} mm"
+    report.append(f"the pack's magnets: {size_(MAG_PACK)} on its board at x {pack_x['W']:.2f} / {pack_x['E']:.2f}, {size_(MAG_DEV)} in the back at x {dev_mags['W']['x']:.2f} / {dev_mags['E']['x']:.2f}, "
+                  f"y {mag_y:.2f}; {MAG_SKIN} mm of back between them; the tray's roof {z_rim - z_pcb_top:.2f} mm, its ridges {z_ridge - z_rim:.2f} proud; the pack weighs {mass:.0f} g with two NiMH cells")
     clash = (tray & shell).volume
     if clash > 0.01:
         raise SystemExit(f"the pack's tray runs {clash:.1f} mm3 into the back: it cannot reach its seat")
@@ -2144,7 +2127,7 @@ def main():
         header, blob = board_model(BOARD, Path(tmp), b)
     header["bin"] = base64.b64encode(blob).decode()
     (WEB / "board.json").write_text(json.dumps(header, separators=(",", ":")), encoding="utf-8")
-    hw, hw_blob = pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, (cx, cy), z_pcb_bot, z_back, pcb, (male, tab, pins, [(cx + sg_ * CONN_PACK["magnet_pitch"] / 2, cy) for sg_ in (-1, 1)]), [m_ for s_ in "WE" for m_ in discs[s_]])
+    hw, hw_blob = pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, (cx, cy), z_pcb_bot, z_back, pcb, (male, tab, pins, [(cx + sg_ * CONN_PACK["magnet_pitch"] / 2, cy) for sg_ in (-1, 1)]), list(pack_mags.values()))
     hw["bin"] = base64.b64encode(hw_blob).decode()
     (WEB / "pack.json").write_text(json.dumps(hw, separators=(",", ":")), encoding="utf-8")
 
@@ -2174,7 +2157,7 @@ def main():
                           "free": CONN_PACK["free"], "mated": round(PIN_MATED, 3), "pitch": CONN_PACK["pitch"],
                           "pins": [r3([x, y]) for _, x, y in pins]},
                  "clipSteel": [r3([x0, y + dy0, x1, y + dy1]) for i, y in enumerate(cell_ys) for x0, dy0, x1, dy1 in steel[i]],
-                 "magnets": {"discs": [m_ for s_ in "WE" for m_ in discs[s_]], "blocks": [m_ for s_ in "WE" for m_ in blocks[s_]], "blockZ": [z_pad, z_pad + MAG_BLOCK["t"]]},
+                 "magnets": {"pack": list(pack_mags.values()), "device": list(dev_mags.values()), "deviceZ": [z_pad + MAG_GLUE, z_pad + MAG_GLUE + MAG_DEV["t"]]},
                  "hold": {"geometry": hold_in, "result": hold},
                  "toMove": to_move,
                  "z": {"face": z_face, "boardTop": z_pcb_top, "bottom": z_pack}},
@@ -2227,7 +2210,7 @@ def pack_steel(clip_prims, clip_cy, cell_cx) -> list[list[tuple]]:
     return out
 
 
-def pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, pins_c, z_pcb_bot, z_back, pcb, conn, discs) -> tuple[dict, bytes]:
+def pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, pins_c, z_pcb_bot, z_back, pcb, conn, magnets) -> tuple[dict, bytes]:
     """The pack's board for the preview, packed like board.json: the board (its mask
     follows the print scheme), the magnetic male on its outer face with its pins at
     their mated height, the board's own clip models moved onto its inner face (the north
@@ -2254,8 +2237,8 @@ def pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, pins_c, z_pcb_bot, z
         add(("pads", 0, 0, 0), Pos(px, -py, z_face_ + 0.15) * Cylinder(CONN_PACK["barrel_d"] / 2, 0.3))
         add(("pads", 0, 0, 0), Pos(px, -py, (z_face_ + z_top_ + PIN_MATED) / 2)
             * Cylinder(CONN_PACK["plunger_d"] / 2, z_top_ + PIN_MATED - z_face_))
-    for m_ in discs:   # the discs that hold the pack
-        add(("part", 0.72, 0.73, 0.76), Pos(m_["x"], -m_["y"], z_top_ + MAG_GLUE + m_["t"] / 2) * Cylinder(m_["d"] / 2, m_["t"]))
+    for m_ in magnets:   # the two that hold the pack
+        add(("part", 0.72, 0.73, 0.76), Pos(m_["x"], -m_["y"], z_top_ + MAG_GLUE + m_["t"] / 2) * Box(m_["w"], m_["l"], m_["t"]))
     z_cell = z_pcb_bot - CELL_BASE - CELL_D / 2
     for i, y in enumerate(cell_ys):
         add(("part", 0.86, 0.87, 0.9), Pos(cell_cx, -y, z_cell) * Rot(0, 90, 0) * Cylinder(CELL_D / 2, CELL_L - 1.0))
