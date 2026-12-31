@@ -3,11 +3,11 @@
 Ambire Ice v4 runs from two AAA cells in a pack that snaps onto its back (why and how:
 [../docs/pack.md](../docs/pack.md)). This is the pack's own board: the cells' clips on
 one face; on the other, the face toward the device, Xinyangze's 4-pin magnetic pogo male, which carries the
-current, and six disc magnets, which hold the pack.
+current, and two block magnets, which hold the pack.
 
 47.8 × 25.0 mm, 2 layers, 0.8 mm thick, ENIG, routed.
 
-<img src="render-outer.jpg" width="430" alt="The board's outer face: the magnetic male along the south part, its tab north, and three disc magnets down each short edge, marked UP or DN">
+<img src="render-outer.jpg" width="430" alt="The board's outer face: the magnetic male along the south part, its tab north, and a block magnet at each short edge, marked UP or DN">
 <img src="render-cells.jpg" width="430" alt="The board's inner face: four AAA clips holding two cells in series, the male's four joints in a row under the south cell, the fuse, resistor and thermistor in the strip south of it">
 
 *Rendered by KiCad: the outer face (toward the device), and the inner face seen from
@@ -18,7 +18,7 @@ behind, mirrored.*
 | Part | Face | JLC / LCSC |
 |---|---|---|
 | Xinyangze YZP0048-20048-04025-03, 4-pin magnetic pogo male, through-hole (from the owner's own stock in the JLC parts library) | outer | C5126845 |
-| Disc magnet 6 × 1 mm (Eclipse N838) ×6, glued on after reflow | outer | no number until bought: JLC Global Sourcing |
+| Block magnet 10 × 5 × 1.9 mm (Standex-Meder NDFEB 10X5X1.9MM) ×2, glued on after reflow | outer | no number until bought: JLC Global Sourcing |
 | MYOUNG MY-AAA-19-J, AAA clip (−, spring) ×2 | inner | C6937104 |
 | MYOUNG MY-AAA-20-J, AAA clip (+) ×2 | inner | C6937107 |
 | BHFUSE BSMD1206-075-30V, resettable fuse, 0.75 A hold | inner | C976305 |
@@ -32,8 +32,8 @@ thermistor sits between the NTC pin and BAT−, for the charger's temperature in
 coin across the pins never shorts a cell hard: plus to minus runs through the fuse, any
 short to MID through the 1 k resistor.
 
-**The magnets** (`MAG_W1-3`, `MAG_E1-3`) have no pads: a silk circle each, which the disc must cover, and UP or DN for the face
-marked red (its north pole). No copper lies under them: their nickel would short it through a scratch. Why
+**The magnets** (`MAG_W`, `MAG_E`) have no pads: a silk outline each, which the magnet must cover, and UP or DN for the face
+marked red (its north pole). No copper lies under them: their plating would short it through a scratch. Why
 they sit there: [../docs/pack.md](../docs/pack.md).
 
 The outer face carries the male, the magnets, the mid-point's run under the male's body and a BAT− pour.
@@ -83,14 +83,14 @@ $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pac
 ## Ordering at JLC
 
 - **First, the questions** in `order-notes/JLC-QUESTIONS.txt`: whether JLC glues magnets, with which epoxy, at what price. Not asked yet.
-- **Buy the N838 discs** through JLC Global Sourcing, 6 per board and spares, and wait until they are in the parts library. Put the C number
+- **Buy the magnets** (NDFEB 10X5X1.9MM) through JLC Global Sourcing, 2 per board and spares, and wait until they are in the parts library. Put the C number
   they get there into `MAG_PART` in `makePack.py`, rebuild, and rerun `boardOrder.py`.
 - **Assembly:** both sides. The clips, the fuse, the thermistor and the resistor on the inner face; the male on the outer face, from the
-  owner's own stock in the JLC parts library, through the oven like the rest (JLC lists it as SMT). Then the discs, by hand.
+  owner's own stock in the JLC parts library, through the oven like the rest (JLC lists it as SMT). Then the magnets, by hand.
 - **Remark:** paste `ORDER-REMARK.txt`, attach `WORK-INSTRUCTION.pdf`.
-- **If JLC will not glue them:** order without the magnets (untick the six) and without the remark, and glue them here by the same
+- **If JLC will not glue them:** order without the magnets (untick the two) and without the remark, and glue them here by the same
   instruction. The boards are the same.
-- **When the boards arrive:** hold the reference magnet, red face down, over each disc: UP pushes, DN pulls. Then test 4 of `docs/pack.md`.
+- **When the boards arrive:** hold the reference magnet, red face down, over each magnet: UP pushes, DN pulls. Then tests 2 and 4 of `docs/pack.md`.
 - **Rotations:** check every part in JLC's placement preview before paying. On all four
   clips the upright contact (the − clips' spring, the + clips' wall) stands at the board
   edge. The + clip is turned 180° in the CPL to match JLC's library (`JLC_TURN` in

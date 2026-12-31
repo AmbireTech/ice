@@ -470,8 +470,8 @@ settled in the bezel (owner, 2026-12-09).
 #### You need
 
 - The board seated in the bezel.
-- The shell, its six block magnets (5 × 4 × 1.5 mm) glued into the pockets inside. To glue them: lay a finished, checked battery
-  pack on the shell's outside, put a dab of magnet glue in each pocket, and drop the blocks in one at a time with plastic
+- The shell, its two block magnets (10 × 4 × 1.5 mm) glued into the pockets inside. To glue them: lay a finished, checked battery
+  pack on the shell's outside, put a dab of magnet glue in each pocket, and drop the magnets in one at a time with plastic
   tweezers. Each turns itself the right way and snaps down. Take the pack off when the glue has set.
 
 #### Do
@@ -494,8 +494,8 @@ settled in the bezel (owner, 2026-12-09).
 
 #### Can go wrong
 
-- A block magnet stands proud of its pocket, or one was put in without the pack behind it: it may be the wrong way round. Hold the
-  pack against the outside: all six must pull.
+- A magnet stands proud of its pocket, or one was put in without the pack behind it: it may be the wrong way round. Hold the
+  pack against the outside: both must pull.
 - It does not close with light finger pressure: something is trapped. Lift the shell off and look; never force it.
 - It is tight all along one edge: file down the small ribs on the outside of the shell's rim there. The
   screws hold the case without them.
