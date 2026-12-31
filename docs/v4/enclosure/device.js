@@ -185,8 +185,11 @@ export async function loadDevice(d, screenMap) {
     shank.position.set(hx, -hy, sc.seat + sc.length / 2);
     screws.add(head, shank);
   }
-  // The battery pack: its board (the mask follows the print scheme), its magnetic connector and
-  // the clips and cells, then the tray round them and its cover. The male seats on
+  // The device's half of the pack's hold: the magnets in their pockets inside the back, so they move with it.
+  const nickel = new THREE.MeshStandardMaterial({ color: 0xb9bbc2, metalness: 1, roughness: 0.35 });
+  for (const m of d.pack.magnets.blocks) shell.add(boxFromRect([m.x - m.w / 2, m.y - m.l / 2, m.x + m.w / 2, m.y + m.l / 2], ...d.pack.magnets.blockZ, nickel));
+  // The battery pack: its board (the mask follows the print scheme), its magnetic connector, the
+  // discs that hold it, the clips and cells, then the tray round them and its cover. The male seats on
   // the receptacle on the device board's back (in the board's own model).
   const pack = new THREE.Group().add(boardMesh(packData, maskMat), tray, cover);
   // The joystick's printed cap rides on the stem, so it moves with the board; solid #5446e5.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Ambire Ice enclosure (v4): a two-part see-through case generated from the board,
-and the battery pack that snaps onto its back on a magnetic pogo connector.
+and the battery pack that holds onto its back by magnets.
 
 Every feature that has to line up with the board is read from the board, not typed in:
 
@@ -17,9 +17,10 @@ The rest are datasheet constants, each with its source below.
 v4 takes the cell off the board (docs/pack.md): two AAA cells in series ride in a pack
 high on the device's back, just below the camera. A magnetic pogo pair connects it:
 Xinyangze's magnetic male on the pack's own board seats on their magnetic receptacle on the
-device board's back (J_PACK); its tab keys the pack in the back's window. The case holds it:
-two tongues on the tray's north edge hook under the back, a spring lever on its south edge
-snaps in. The pack clips' models come from enclosure/pack_clips.kicad_pcb.
+device board's back (J_PACK); its tab keys the pack in the back's window. Two rows of three
+magnets hold it: discs on the pack's board under the tray's roof, blocks inside the back, each
+behind 0.8 mm of plastic that takes the pull (enclosure/packHold.py works out how hard, and
+stops the build when it is not enough). The pack clips' models come from enclosure/pack_clips.kicad_pcb.
 
 Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
 
@@ -36,16 +37,18 @@ Parts (Z = 0 is the board's front face, +Z toward the screen; X east, Y north):
           screen, a chin with windows for the display ribbons, one pocket over all the
           front parts (the radio module, the power parts, the joystick's housing) with a
           hole for the joystick, and a threaded boss at each screw hole
-  tray    the pack's frame: the pack's board sits on its north and south walls, its
-          connector standing out toward the device
+  tray    the pack's frame, closed on the device's side: the pack's board goes in from below and is glued
+          up against its roof, its connector standing out through a window; a ridge over each row of
+          magnets fits a groove in the back
   cover   the pack's door under the cells: slides into the tray's rails from the east and snaps
   joycap  the joystick's printed cap (enclosure/joycap.py)
 
 Assembly: screen onto the
 board's front face on foam tape (ribbons through the slots into their connectors), board onto the shell's pins and standoffs, bezel straight
 down onto it, the M2 screws from the back through shell and board into the
-bezel's bosses. The pack: its board glued onto the tray's walls, the cells pressed into
-their clips from underneath.
+bezel's bosses. The back's six magnets go into their pockets first, a finished pack on the
+outside turning each the right way round. The pack: its board glued up under the tray's roof,
+the cells pressed into their clips from underneath.
 
 Outputs:
   enclosure/out/{shell,bezel,tray,cover,joycap}.{step,stl}   for CAD / quote
@@ -137,7 +140,7 @@ ORDER = HERE / "production/order"            # the device board's order set (pro
 PACK_ORDER = HERE / "production/pack-order"  # the pack board's (production/boardOrder.py)
 # what the model is made from: scripts/viewer.sh compares their hashes and says when the model is behind
 MODEL_INPUTS = {"board/wallet.kicad_pcb": BOARD, **{p: HERE / p for p in (
-    "enclosure/pack_clips.kicad_pcb", "enclosure/generate.py", "enclosure/joycap.py", "art/flame.py")}}
+    "enclosure/pack_clips.kicad_pcb", "enclosure/generate.py", "enclosure/packHold.py", "enclosure/joycap.py", "art/flame.py")}}
 WEB = HERE / "docs/v4/enclosure"   # v4 (the battery pack): the /v4/ page; docs/enclosure (proto 0), docs/v2 (proto 1, front cell) and docs/v3 (cell on the back) are frozen
 if (any(BACK_ENDS_OUT) or FRONT_SOUTH_OUT or BACK_STRETCH or SKIP_SCREWS) and not os.environ.get("ENCLOSURE_OUT"):
     raise SystemExit("BACK_ENDS_OUT, FRONT_SOUTH_OUT, BACK_STRETCH and SKIP_SCREWS are print variants: give ENCLOSURE_OUT, they never write out/ or the page")
@@ -146,6 +149,8 @@ if os.environ.get("ENCLOSURE_OUT"):     # a trial or a print variant: everything
     WEB = OUT / "web"
 sys.path.insert(0, str(HERE / "art"))
 import flame as flame_art  # noqa: E402  (art/flame.py, shared with scripts/silkFlame.py)
+sys.path.insert(0, str(HERE / "enclosure"))
+import packHold  # noqa: E402  (enclosure/packHold.py: how hard the magnets hold the pack)
 import joycap  # noqa: E402  (enclosure/joycap.py: the joystick's printed cap)
 KICAD_3D = os.environ.get("KICAD_3DMODEL_DIR", "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels")
 
@@ -226,8 +231,7 @@ WALL = 2.6
 # The back is 2.5 mm since 2026-12-02 (was 1.5; owner: a stronger back, at most 1 mm thicker): the
 # display tails, slack on the back since the screen moved south, pushed it out. A plate's
 # stiffness goes with its thickness cubed: 4.6x. Under the pack a channel across the back leaves
-# FLOOR_PACK, about what the pack board's bay left there before (0.9 mm): the receptacle holds the
-# pack board clear of the back, so the bay is gone and the channel's depth goes to the latch.
+# FLOOR_PACK, about what the pack board's bay left there before (0.9 mm).
 FLOOR = 2.5
 FLOOR_PACK = 1.0
 PACK_SEAT_CLR = 0.2   # the tray in its channel, north and south
@@ -353,8 +357,8 @@ RIM_R, CAM_R, CAM_CORNER_MIN = 0.5, 0.8, 0.2
 #   WEB_R     the standoffs' webs, in plan.
 # The display window's four corners are WIN_R in plan (the south two were square).
 # Left square on purpose, because they are fits: the rim and its slot; the
-# standoffs' tops (the board's seat); the screen's pocket; the pack's channel (the tray's
-# and the pack board's seats); the joystick's well (joycap.py's tilt stop is laid out on it).
+# standoffs' tops (the board's seat); the screen's pocket; the pack's channel and its grooves (the
+# tray's seats); the joystick's well (joycap.py's tilt stop is laid out on it).
 SEAM_R, FLOOR_R, HOLE_R, WEB_R, WIN_R = 0.3, 1.0, 0.3, 1.0, 0.8
 
 
@@ -366,6 +370,7 @@ SEAM_R, FLOOR_R, HOLE_R, WEB_R, WIN_R = 0.3, 1.0, 0.3, 1.0, 0.8
 # clips hold the cells, as v3's cell was held.
 BOARD_CELL_CLIPS = ("BT_N", "BT_P")   # proto 1's clips, as that board placed them: the pack's take their models
 PACK_CLIPS = HERE / "enclosure/pack_clips.kicad_pcb"   # (the device board no longer carries them)
+PACK_PARTS_G, CELL_G = 6.0, 13.0        # the clips, the male and the small parts (estimated); an AAA NiMH cell
 CELL_D, CELL_L, CELL_BASE = 10.5, 44.5, 0.25   # AAA (Energizer E92/L92, eneloop BK-4MCCE), on the clips' 0.25 mm steel base
 # The clips' steel that lies on the pack board,
 # taken from their models: each foot is a cross, a body 5 mm across the cell (its 9 x 5 mm
@@ -382,14 +387,38 @@ ARM_SWING = 0.9
 ARM_GAP = 2 * ARM_SWING
 SMALL_CLR = 0.3       # the pack board's small parts under the cells' cans
 PACK_PCB_T = 0.8      # the pack's board
-PACK_LEDGE = 1.0      # its north and south edges rest on the tray's walls this far
-PACK_PCB_CLR = 0.1    # the pack board in the tray's top, each side (the board's own outline tolerance)
+PACK_WALL = 2.4       # the tray's long walls at its foot, which carry the cover's rails
+PACK_BAY = 0.4        # above the rails they are this much thinner: the pack's board goes in from below, through the door's opening
+PACK_PCB_CLR = 0.1    # the pack board to the tray's walls
 PACK_CLR = 0.3        # the clips to the tray's walls
-PACK_RIM = 1.4        # the tray's walls round the pack board, where the tray seats on the back face
-MIN_FLOOR = 0.8       # the back left over the latch's pockets
-# The male's centre on the pack board, from its west and north edges (pack/pack.kicad_pcb): the
-# pack goes where the receptacle is, so pack boards already made still fit.
-PACK_MALE_AT = (22.0, 21.563)
+# The male's centre from the west and north faces of the tray's opening (the first pack boards, 48.0 x 26.4 mm,
+# ran 1 mm further north and south: they lay on ledges there and do not go into this tray).
+PACK_MALE_AT = (22.0, 20.563)
+# ── What holds the pack (2026-12-31; it was a latch in the case, never printed, that the owner turned down). ──
+# Two rows of three magnets, one down each side edge, the only strips of the device board's back with room behind
+# them: west of the secure elements' packages, and east of the touch tail's lane. On the pack, discs
+# on the board's outer face; in the device, blocks behind the back. Neither hangs on glue: a disc pulls up
+# against the tray's roof, a block down onto the back, MAG_SKIN of plastic each. The poles alternate along a row
+# (more pull, less stray field) and both rows run alike, so a pack turned half round, which lands
+# one magnet further along, is pushed off. No magnet goes through an oven.
+MAG_DISC = {"d": 6.0, "t": 1.0, "grade": "N45"}                  # on the pack: supermagnete S-06-01-N, or Eclipse N838
+MAG_BLOCK = {"w": 4.0, "l": 5.0, "t": 1.5, "grade": "N48"}       # in the device: supermagnete Q-05-04-1.5-N, its 4 mm across the row
+MAG_POLES = (1, -1, 1)         # north to south, both rows: 1 = the marked face toward the screen
+MAG_PITCH = 6.15               # the discs, along the row
+MAG_EDGE = 0.1                 # the discs in from the pack board's edges: ends and south
+MAG_BLOCK_IN = 1.18            # the blocks' row further out than the discs' (mirrored): what the touch tail leaves
+MAG_BLOCK_S = 0.3              # the southmost block this much further south: clear of the backlight's input capacitor
+MAG_GLUE, MAG_LIFT = 0.05, 0.05       # the glue under a disc; a disc's top to its ceiling
+MAG_SKIN = 0.8                 # the tray's roof over a disc, and the back under a block (PRINT_MIN_WALL)
+MAG_HOLE = 0.1                 # round a block in its pocket
+MAG_DISC_HOLE = 0.3            # round a disc: it is glued to the board by hand, up to 0.2 mm off its circle
+MAG_RIM_T, MAG_RIM_H = 0.65, 0.8      # the blocks' pockets: a low rib round them, not a wall
+MAG_PART_CLR = 0.15            # a block's top to the tallest part it lies under
+RIDGE_CLR, RIDGE_R, RIDGE_LEAD = 0.15, 1.0, 0.3   # a ridge in its groove, each side; its corners; its top edge
+RIDGE_END = 0.35               # past the row's ends, and past the discs' outer side
+RIDGE_BARE = 1.8               # how much of every disc the ridge leaves bare on its inner side: the touch tail's lane
+RIM_DROP = 0.1                 # the tray's rim stands this far off the back: the pack seats on its ridges, straight under the magnets
+TAIL_STEP = 0.5                # the most the back may rise into the touch tail's lane (an 0402 there is taller)
 # The shell prints upright, north up. Supports in the male's window
 # broke the back there, which was 0.9 mm thin (owner, 2026-11-26). So the window is one convex outline, the body's stadium under a 45 deg roof
 # that takes in the tab, its peak rounded WIN_PEAK_R; and inside, a plate over it (below).
@@ -423,21 +452,6 @@ COVER_EDGE, COVER_LAND = 0.3, 0.4    # the door's foot past the cavity each side
 COVER_SNAP = (0.7, 6.0, 25.0, 45.0, -0.1)   # the bump: height, width, entry ramp (deg), holding face (deg), its foot east of the wall's inner face
 COVER_GRIP = (5, 2.2, 20.0, 0.6, 1.7, 3.0)   # the grip's grooves: how many, pitch, length across the slide, depth, width, the first one's steep wall west of the head's end
 COVER_FOOT = 0.25                    # the door's outer edges chamfered: the plate's first layers print wide
-# The latch (2026-12-22). The connector's magnets only seat it; the case holds the pack. Two tongues
-# on the tray's north edge hook under the back (tilt the pack in, north first); a spring lever on
-# its south edge snaps under it, and a thumb pressing the lever toward the pack frees it. Both
-# hold on LATCH_SLOPE faces (from the back's plane). Everything stays under the tray's top face,
-# which prints on the plate, and hangs at 45 deg or steeper that way up: no supports.
-LATCH_SLOPE, LATCH_CLR = 30.0, 0.1
-TONGUES = ((12.0, 8.0), (36.0, 8.0))      # centre x, width
-TONGUE_REACH, TONGUE_TIP = 0.7, (0.15, 0.55)     # the tip's top and bottom below the tray's top face
-LEVER_X, LEVER_W, LEVER_T, LEVER_GAP = 24.0, 14.0, 1.1, 0.9
-HOOK_REACH, HOOK_TIP, HOOK_CLR = 0.6, (0.4, 0.55), 0.15   # HOOK_CLR: the lever's face to the back's lip
-LEVER_ROOT = (1.0, 1.6)                   # its root on the tray's wall: from the tray's bottom, and how tall
-LEVER_FILLET = 0.5                        # the root's inside corner rounded (2026-12-25): a sharp one multiplies the strain,
-                                          # and the gain levels off at about half the lever's thickness
-LEVER_STRAIN = 0.015                      # at most, pressed home against the tray
-RESIN_E = 2000.0                          # MPa, a typical rigid resin: for the report's force only
 # The camera must see past the pack: how wide a cone from the lens's rim the pack leaves is
 # reported; the lens is about 66 deg on the diagonal, so 55 deg along the picture's long side.
 LENS_R, CAM_CONE = 2.6, 55.0
@@ -448,11 +462,11 @@ LENS_R, CAM_CONE = 2.6, 55.0
 # 14.60 mm apart. Its face is 2.0 mm over its underside, which stands 0.1 mm off the board on its contacts.
 CONN_DEV = {"ref": "J_PACK", "part": "YZ103915020T-04025-07", "lcsc": "C54799673",
             "len": 22.3, "wid": 7.7, "face": 2.1, "dish": 0.2}
-FACE_GAP = 0.1        # the two faces, held apart by the tray on its seat, so the pins stand at their working height
+FACE_GAP = 0.1        # the two faces, held apart by the tray's ridges on the back, so the pins stand at their working height
 # On the pack board's outer face, Xinyangze's 4-pin magnetic male YZP0048-20048-04025-03 (LCSC
 # C5126845, through-hole; drawing 2022-03-24): body 21.20 x 6.86 mm with a 5.03 x 2.31 mm tab,
 # 2.80 thick, pins at 2.50 mm, 4.10 free, 3.10 working, 2.90 pressed; 30 +-20 % g each; NdFeB
-# magnets 3.0 x 2.0 mm flush with its face, 15.41 mm apart. Its tab is a flange 0.9 mm thick
+# magnets 3.0 x 2.0 mm flush with its face, 15.41 mm apart, which nothing relies on. Its tab is a flange 0.9 mm thick
 # at the pack board, not the full body (Xinyangze's STEP, pack/3d/), over the MCU (1.58 mm).
 CONN_PACK = {"part": "YZP0048-20048-04025-03", "lcsc": "C5126845", "len": 21.2, "wid": 6.86, "tab": (5.03, 2.31),
              "tab_t": 0.9, "body_t": 2.8, "free": 4.1, "work": 3.1, "pressed": 2.9, "pitch": 2.5,
@@ -493,8 +507,7 @@ PRINT_SCHEMES = [
     {"id": "incognito", "label": "Incognito", "ink": None, "mask": "#181A1F", "colour": False},   # plain black, no print
 ]
 
-PRINT_NOTE = """Units are millimetres. Print in clear resin on a resin (MSLA) printer, each part
-directly on the build plate as laid out, no supports and no raft. The fits are set for
+PRINT_NOTE = """Units are millimetres. Print in clear resin on a resin (MSLA) printer. The fits are set for
 resin at calibrated exposure (0.1 mm between parts that slide or snap); a filament
 printer needs 0.2 mm. These files have not been printed yet.
 """
@@ -527,20 +540,22 @@ outer edges, then put the M2 pan-head screws in from the back, all of them loose
 
 TRAY_README = """Ambire Ice v4 battery pack tray
 
-battery-tray.3mf  the pack's tray laid out for printing on its top face, and its cover on its
-                  outer face; neither needs supports
+battery-tray.3mf  the pack's tray, roof down, and its cover on its outer face. The cover needs no
+                  supports; the tray does: two ridges stand 0.7 mm out of its roof, and those
+                  have to come out flat. Print it tilted.
 battery-tray.stl  the same layout for any other slicer
 
 The parts:
-  tray       the battery pack's tray: the pack's board sits in its top
+  tray       the battery pack's tray: the pack's board sits under its roof
   cover      the door under the cells: it slides into the tray's rails from the side and snaps;
              pull it out by the grooves in its outer face
 
-Glue the pack board into the tray's top, the magnetic connector out. Two AAA cells press
-into the clips from underneath, as marked on the board; then slide the cover in. To put the
-pack on, hook the two tongues on its top edge under the back, just below the camera, and press
-the other end down until the lever snaps. To take it off, press the lever toward the pack and
-lift. The cells charge over USB in the device.
+The pack board carries six 6 x 1 mm magnets on its outer face. Put epoxy on the roof's inside, clear of
+the connector's window, and push the board up against it from below, the magnets into their round
+pockets and the connector through the window. Two AAA cells press into the clips from
+underneath, as marked on the board; then slide the cover in. The pack goes on by itself: hold it to the
+back just below the camera and the magnets take it. To take it off, pull its south end away. The
+cells charge over USB in the device.
 
 """ + PRINT_NOTE
 
@@ -1410,17 +1425,22 @@ def main():
     clip_cy = sum((c[1] + c[3]) / 2 for c in clip_boxes) / 2          # the cell's axis on today's board
     clip_half = max((c[3] - c[1]) / 2 for c in clip_boxes)
 
-    # Z: the tray's rim seats on the back and holds the male FACE_GAP off the receptacle's face,
+    # Z: the tray's ridges seat in the back's grooves and hold the male FACE_GAP off the receptacle's face,
     # which puts the pack board this far out; the cells hang under it.
-    z_face = z_floor_in - FLOOR_PACK                  # the pack's seat: the floor of its channel in the back
+    z_face = z_floor_in - FLOOR_PACK                  # the floor of the pack's channel in the back
     z_body = z_back - CONN_DEV["face"] - FACE_GAP     # the male's face, in the device's cavity
     z_pcb_top = z_body - CONN_PACK["body_t"]
     if not CONN_PACK["pressed"] + PIN_STAND[0] <= PIN_MATED <= CONN_PACK["work"] + PIN_STAND[1]:
         raise SystemExit(f"the male's pins would stand at {PIN_MATED:.2f} mm: outside {CONN_PACK['pressed'] + PIN_STAND[0]:.2f}-"
                          f"{CONN_PACK['work'] + PIN_STAND[1]:.2f} (working {CONN_PACK['work']}, pressed {CONN_PACK['pressed']})")
-    out = z_face - z_pcb_top                          # the pack board sits this far below the tray's rim
-    if out < 0:
-        raise SystemExit(f"the pack board would stand {-out:.2f} mm into the back")
+    # Up from the pack's board: a disc in its glue, its ceiling, the roof over it, which is the ridge's top and the
+    # groove's ceiling (they touch), the back, which is a block's seat.
+    z_roof = z_pcb_top + MAG_GLUE + MAG_DISC["t"] + MAG_LIFT
+    z_ridge = z_roof + MAG_SKIN
+    z_pad = z_ridge + MAG_SKIN
+    z_rim = z_face - RIM_DROP
+    if z_rim - z_pcb_top < PRINT_MIN_WALL or z_ridge - z_rim < 0.4:
+        raise SystemExit(f"the tray's roof is {z_rim - z_pcb_top:.2f} mm thick, its ridges {z_ridge - z_rim:.2f} mm proud")
     z_pcb_bot = z_pcb_top - PACK_PCB_T
     z_cell = z_pcb_bot - CELL_BASE - CELL_D / 2
     z_pack = z_pcb_bot - CELL_BASE - CELL_D          # open: the cells' lowest line is the pack's bottom
@@ -1459,17 +1479,19 @@ def main():
         raise SystemExit(f"the male (its face {z_back - z_body:.2f} mm off the board, its tab's "
                          f"{z_back - z_tab:.2f}) lands on {to_move}")
 
-    # The pack board goes where its male meets the receptacle; its tray's rim runs round it.
-    pcb_n = cy - PACK_MALE_AT[1]
-    pack_n = pcb_n - PACK_RIM
+    # The pack goes where its male meets the receptacle.
+    well_n = cy - PACK_MALE_AT[1]
+    pack_n = well_n - PACK_WALL
     if pack_n - PACK_SEAT_CLR < cam[3] + CAM_CLR + PRINT_MIN_WALL:
         raise SystemExit(f"the pack's channel (y {pack_n - PACK_SEAT_CLR:.2f}) runs into the camera's window")
-    cell_ys = (pcb_n + PACK_LEDGE + PACK_CLR + clip_half, pcb_n + PACK_LEDGE + PACK_CLR + clip_half + cell_pitch)
+    cell_ys = (well_n + PACK_CLR + clip_half, well_n + PACK_CLR + clip_half + cell_pitch)
     small = [(cx + dx - w / 2, cy + dy - h / 2, cx + dx + w / 2, cy + dy + h / 2, t, label) for dx, dy, w, h, t, label in PACK_SMALL]
-    south = max(cell_ys[1] + clip_half + PACK_CLR + PACK_LEDGE, male[3] + 0.5, max(sm[3] for sm in small) + 0.5)
-    pcb = (pack_dx, pcb_n, W + pack_dx, south)
+    cav = (pack_dx, well_n, W + pack_dx, cell_ys[1] + clip_half + PACK_CLR)    # the tray's opening, which the door closes
+    pcb = (cav[0] + PACK_PCB_CLR, cav[1] - PACK_BAY + PACK_PCB_CLR, cav[2] - PACK_PCB_CLR, cav[3] + PACK_BAY - PACK_PCB_CLR)
+    if max(male[3], *(sm[3] for sm in small)) + 0.5 > pcb[3]:
+        raise SystemExit(f"the pack board (south edge {pcb[3]:.2f}) is too short for the male or its small parts")
     face = outline(b, GAP + WALL - DRAFT_BACK_MM / 2 * (z_split - z_face) / (z_split - z_floor_out))   # the back at the pack's seat
-    pack_o = (face[0], pack_n, face[2], pcb[3] + PACK_RIM)
+    pack_o = (face[0], pack_n, face[2], cav[3] + PACK_WALL)
 
     def under_can(x0, y0, x1, y1):
         """The least gap between the cells' cans and the board over this box (inf if no can is over it)."""
@@ -1587,12 +1609,70 @@ def main():
     report.append(f"the male's window: its stadium under a 45 deg roof up to y {peak[1] - WIN_PEAK_R:.2f} "
                   f"(the tab's notch at {tab_win[1]:.2f}), {flat:.2f} mm of its ceiling flatter than 45 deg (the peak)")
 
-    # ── the pack's tray (print part): a frame round the cells; the pack board sits on its north
-    # and south walls, `out` below its top. Its bottom is closed by the cover, a door on rails.
-    cav = (pcb[0], pcb[1] + PACK_LEDGE, pcb[2], pcb[3] - PACK_LEDGE)
+    # ── the magnets that hold the pack (MAG_*) ──
+    # Discs along the pack board's south edge and its ends; blocks behind the back, their row further out.
+    dr = MAG_DISC["d"] / 2
+    disc_ys = [pcb[3] - MAG_EDGE - dr - MAG_PITCH * (len(MAG_POLES) - 1 - i) for i in range(len(MAG_POLES))]
+    disc_x = {"W": pcb[0] + MAG_EDGE + dr, "E": pcb[2] - MAG_EDGE - dr}
+    out_ = {"W": -1, "E": 1}                          # away from the pack's middle
+    discs = {s_: [{"x": x_, "y": y_, "d": MAG_DISC["d"], "t": MAG_DISC["t"], "pole": p_} for y_, p_ in zip(disc_ys, MAG_POLES)] for s_, x_ in disc_x.items()}
+    blocks = {s_: [{"x": x_ + out_[s_] * MAG_BLOCK_IN, "y": y_ + (MAG_BLOCK_S if i == len(disc_ys) - 1 else 0.0), "w": MAG_BLOCK["w"], "l": MAG_BLOCK["l"],
+                    "t": MAG_BLOCK["t"], "pole": p_} for i, (y_, p_) in enumerate(zip(disc_ys, MAG_POLES))] for s_, x_ in disc_x.items()}
+    ridges, grooves = {}, {}
+    for s_, x_ in disc_x.items():
+        xi, xo = x_ - out_[s_] * (dr - RIDGE_BARE), x_ + out_[s_] * (dr + RIDGE_END)
+        ridges[s_] = (min(xi, xo), disc_ys[0] - dr - RIDGE_END, max(xi, xo), disc_ys[-1] + dr + RIDGE_END)
+        grooves[s_] = tuple(v_ + d_ * RIDGE_CLR for v_, d_ in zip(ridges[s_], (-1, -1, 1, 1)))
+    inside = rr_prism(*outline(b, GAP + 0.3)[:4], outline(b, GAP + 0.3)[4], z_floor_in - 1, z_back)     # up to just inside the walls
+    for s_, g_ in grooves.items():
+        # the blocks' pockets: a low rib round the row, webs between them
+        bx = [q for m_ in blocks[s_] for q in (m_["x"] - m_["w"] / 2 - MAG_HOLE, m_["x"] + m_["w"] / 2 + MAG_HOLE)]
+        by = [(m_["y"] - m_["l"] / 2 - MAG_HOLE, m_["y"] + m_["l"] / 2 + MAG_HOLE) for m_ in blocks[s_]]
+        x0_, x1_ = min(bx), max(bx)
+        webs = [b_[0] - a_[1] for a_, b_ in zip(by, by[1:])]
+        if min(webs) < PRINT_MIN_WALL - 1e-9:
+            raise SystemExit(f"the webs between the blocks' pockets are {min(webs):.2f} mm")
+        rib = (x0_ - (MAG_RIM_T if s_ == "E" else 3.0), by[0][0] - MAG_RIM_T, x1_ + (MAG_RIM_T if s_ == "W" else 3.0), by[-1][1] + MAG_RIM_T)
+        # the back over the groove, as thick as MAG_SKIN everywhere: its top runs past the groove and under the rib, then falls at 45 deg
+        past_ = MAG_SKIN * (math.sqrt(2) - 1)
+        rise_ = z_pad - z_floor_in
+        foot_ = (min(g_[0] - past_, rib[0]) - rise_, min(g_[1] - past_, rib[1]) - rise_, max(g_[2] + past_, rib[2]) + rise_, max(g_[3] + past_, rib[3]) + rise_)
+        south_ = H if air_notch is None or s_ == "E" else air_notch[1]     # the airgap notch cuts the slope's foot off
+        if south_ < foot_[3] - rise_:
+            raise SystemExit(f"the back's rise over the west groove (to y {foot_[3]:.2f}) runs {foot_[3] - south_:.2f} mm into the airgap notch")
+        shell += frustum(foot_[0], foot_[1], foot_[2], foot_[3], z_floor_in - 0.01, z_pad, -1) & inside & box(-20, -20, W + 20, south_, z_floor_in - 1, z_back)
+        ribs_ = box(*rib, z_pad - 0.01, z_pad + MAG_RIM_H) & inside
+        for e in near:      # open under a part too tall for it: the touch connector, over the north-east corner
+            if overlaps(e, rib, 0.2) and z_back - z_pad - MAG_RIM_H - e[5] < MAG_PART_CLR:
+                ribs_ -= box(e[1] - 0.2, e[2] - 0.2, e[3] + 0.2, e[4] + 0.2, z_pad, z_back)
+                report.append(f"the {'east' if s_ == 'E' else 'west'} blocks' rib is open under {e[0]} (to x {e[3] + 0.2:.2f}, y {e[4] + 0.2:.2f})")
+        shell += ribs_
+        for y0_, y1_ in by:
+            shell -= box(x0_, y0_, x1_, y1_, z_pad, z_back)
+        shell -= rr_prism(*g_, RIDGE_R + RIDGE_CLR, z_floor_out - 1, z_ridge)
+        # what stands on the board over them
+        for e in near:
+            if overlaps(e, foot_, 0.0) and z_back - z_pad - e[5] < 2 * MAG_PART_CLR:
+                raise SystemExit(f"the back's rise under the {s_} magnets comes {z_back - z_pad - e[5]:.2f} mm from {e[0]}")
+        for m_ in blocks[s_]:
+            r_, z_ = (m_["x"] - m_["w"] / 2, m_["y"] - m_["l"] / 2, m_["x"] + m_["w"] / 2, m_["y"] + m_["l"] / 2), z_pad + MAG_GLUE + m_["t"]
+            for e in near:
+                gap_ = z_back - z_ - e[5]
+                if overlaps(e, r_, 0.15) and gap_ < MAG_PART_CLR - 1e-9:
+                    raise SystemExit(f"a block at {m_['x']:.2f}, {m_['y']:.2f} comes {gap_:.2f} mm from {e[0]} ({e[5]:.2f} mm tall)")
+        lane = (tx0, tx0 + tw_)
+        if rib[0] < lane[1] - 1e-3 and rib[2] > lane[0] + 1e-3:
+            raise SystemExit(f"the {s_} blocks' rib (x {rib[0]:.2f}-{rib[2]:.2f}) stands in the touch tail's lane (x {lane[0]:.2f}-{lane[1]:.2f})")
+        if foot_[0] < lane[1] and foot_[2] > lane[0]:
+            if rise_ > TAIL_STEP:
+                raise SystemExit(f"the back rises {rise_:.2f} mm into the touch tail's lane, over {TAIL_STEP}")
+            report.append(f"the back's rise under the {'east' if s_ == 'E' else 'west'} magnets reaches {lane[1] - foot_[0]:.2f} mm into the touch tail's lane, {rise_:.2f} mm high at 45 deg")
+
+    # ── the pack's tray (print part): walls round the cells and a roof on the device's side. The pack board goes in
+    # from below, up against the roof. The bottom is closed by the cover, a door on rails.
     z_door_in = z_pack - COVER_CELL_CLR          # the door's inner face
     z_tray = z_door_in - COVER_T                 # the tray's bottom and the door's outer face
-    pack_body = rr_prism(*pack_o, PACK_R, z_tray, z_face)
+    pack_body = rr_prism(*pack_o, PACK_R, z_tray, z_rim)
     pack_body = fillet(pack_body.edges().group_by(Axis.Z)[0], PACK_FILLET)
     flank = COVER_T - COVER_LAND                 # the dovetail's reach past the door's foot
 
@@ -1647,77 +1727,93 @@ def main():
             Plane.XZ * Polygon((xe, z_tray - 0.01), (xe, z_tray + gd - 0.15), (xe - 0.15, z_tray + gd), (xe - 0.45, z_tray + gd),
                                (xe - gw, z_tray - 0.01), align=None), amount=gl / 2, both=True)
 
-    tray = pack_body - box(*cav, z_tray - 1, z_face + 1)
-    tray -= box(pcb[0], pcb[1] - PACK_PCB_CLR, pcb[2], pcb[3] + PACK_PCB_CLR, z_pcb_bot, z_face + 1)
+    bay = (cav[0], cav[1] - PACK_BAY, cav[2], cav[3] + PACK_BAY)      # over the door
+    tray = pack_body - box(*cav, z_tray - 1, z_pcb_top) - box(*bay, z_door_in, z_pcb_top)
     tray -= along_x(door_section(COVER_FIT), cav[0], cav[2] + 0.01)
     tray -= box(cav[2], pack_o[1] - 1, pack_o[2] + 1, pack_o[3] + 1, z_tray - 1, z_door_in + COVER_FIT)   # the head's place
-    # ── the latch: tongues north, a spring lever south (LATCH_*) ──
-    rise = math.tan(math.radians(LATCH_SLOPE))
-    grow_z = LATCH_CLR / math.cos(math.radians(LATCH_SLOPE))     # LATCH_CLR square to the sloped face
-    zf = z_face
-    def under_back(y0, sgn, reach, tip, lead, clr):
-        """A hook's section (model Y, Z) from a face at board y0 pointing sgn (south +1), or, with clr, its room in the back."""
-        pts = [(-1.0, zf + clr), (lead, zf + clr), (reach + clr, zf - tip[0] + clr), (reach + clr, zf - tip[1] - (clr and grow_z)),
-               (0.0, zf - tip[1] - (reach + clr) * rise - (clr and grow_z)), (-1.0, zf - tip[1] - (reach + clr) * rise - (clr and grow_z))]
-        return Polygon(*[(-(y0 + sgn * o), z_) for o, z_ in pts], align=None)
-    y_n, y_l = pack_o[1], pack_o[3] + LEVER_GAP + LEVER_T        # the tray's north face, the lever's outer face
-    lips = {}
-    for tx, tw2 in TONGUES:
-        t0, t1 = tx - tw2 / 2, tx + tw2 / 2
-        # the channel's ramp filled square to the tray there, then cut to the tongue's shape
-        shell += box(t0 - 1.5, cy0 - step - 0.01, t1 + 1.5, cy0, z_floor_out, zf + 0.01)
-        shell -= along_x(under_back(y_n, -1, TONGUE_REACH, TONGUE_TIP, 0.35, LATCH_CLR), t0 - 0.2, t1 + 0.2)
-        tray += along_x(under_back(y_n, -1, TONGUE_REACH, TONGUE_TIP, 0.35, 0.0), t0, t1) & box(t0, y_n - 2, t1, y_n + 0.5, zf - 3, zf)
-    lx0, lx1 = LEVER_X - LEVER_W / 2, LEVER_X + LEVER_W / 2
-    shell -= box(lx0 - 0.3, cy1 - 0.5, lx1 + 0.3, y_l + HOOK_CLR, z_floor_out - 1, zf + LATCH_CLR)
-    shell -= along_x(under_back(y_l, 1, HOOK_REACH, HOOK_TIP, 0.1, LATCH_CLR), lx0 - 0.3, lx1 + 0.3)
-    zr0 = z_tray + LEVER_ROOT[0]; zr1 = zr0 + LEVER_ROOT[1]
-    y_t = pack_o[3]
-    lever = along_x(Polygon((-(y_t - 0.5), zr0), (-(y_l - 0.6), zr0), (-y_l, zr0 + 0.6), (-y_l, zf), (-(y_l - LEVER_T), zf),
-                            (-(y_l - LEVER_T), zr1), (-y_t, zr1 + LEVER_GAP), (-(y_t - 0.5), zr1 + LEVER_GAP), align=None), lx0, lx1)
-    # the inside corner between the lever and the root's 45 deg top, rounded: filled out to a circle
-    # touching both (its section by hand: OCC's fillet fails on the solid)
-    set_ = LEVER_FILLET / math.tan(math.radians(22.5))
-    if set_ > LEVER_GAP * math.sqrt(2) - 0.02:
-        raise SystemExit(f"the lever's root: a {LEVER_FILLET} mm round needs {set_:.2f} mm of its {LEVER_GAP * math.sqrt(2):.2f} mm slope")
-    yc = -(y_l - LEVER_T)
-    lever += along_x(Polygon((yc - 0.1, zr1 - 0.1), (yc + set_ / math.sqrt(2), zr1 + set_ / math.sqrt(2)),
-                             (yc + LEVER_FILLET, zr1 + set_), (yc, zr1 + set_), (yc - 0.1, zr1 + set_), align=None)
-                     - Pos(yc + LEVER_FILLET, zr1 + set_) * Circle(LEVER_FILLET), lx0, lx1)
-    hook = along_x(under_back(y_l, 1, HOOK_REACH, HOOK_TIP, 0.1, 0.0), lx0, lx1) & box(lx0, y_l - 0.01, lx1, y_l + 2, zf - 3, zf)
-    lips["tongues"] = zf - TONGUE_TIP[1] - (TONGUE_REACH - PACK_SEAT_CLR + LATCH_CLR) * rise - grow_z - z_floor_out
-    lips["lever"] = zf - HOOK_TIP[1] - (HOOK_REACH - HOOK_CLR + LATCH_CLR) * rise - grow_z - z_floor_out
-    if min(lips.values()) < 0.45:
-        raise SystemExit(f"the back's lips over the latch are {lips} mm at their edges")
-    if FLOOR_PACK - LATCH_CLR < MIN_FLOOR:
-        raise SystemExit(f"the latch's pockets leave {FLOOR_PACK - LATCH_CLR:.2f} mm of back (under {MIN_FLOOR})")
-    held = (TONGUE_REACH - PACK_SEAT_CLR, HOOK_REACH - HOOK_CLR)
-    arm = zf - zr1 - set_                            # the lever's free length, over its root's round
-    give = held[1]                                   # how far it bends to let go
-    strain = 1.5 * LEVER_T * LEVER_GAP / arm ** 2     # pressed all the way to the tray
-    if strain > LEVER_STRAIN or LEVER_GAP < give + 0.3:
-        raise SystemExit(f"the lever strains {100 * strain:.1f} % pressed home, or has too little travel ({LEVER_GAP} mm for {give:.2f})")
-    press = RESIN_E * LEVER_W * LEVER_T ** 3 * give / (4 * arm ** 3)
-    # The way on: hinged on the tongues, tray and male swing in without touching the back or the receptacle.
+    way_in = COVER_EDGE + COVER_FIT - PACK_BAY + PACK_PCB_CLR       # the pack board through the door's opening, each side
+    if way_in < PACK_PCB_CLR - 1e-9:
+        raise SystemExit(f"the pack board has {way_in:.2f} mm a side to pass the cover's rails")
+    # the roof: a ridge over each row of discs, the discs' round pockets from below, the male's window
+    for s_, r_ in ridges.items():
+        ridge = rr_prism(*r_, RIDGE_R, z_pcb_top + 0.2, z_ridge)
+        tray += fillet(ridge.edges().group_by(Axis.Z)[-1], RIDGE_LEAD)
+    for s_, r_ in ridges.items():
+        x_, hr = disc_x[s_], dr + MAG_DISC_HOLE
+        # the pockets as one sketch, up to the roof beside the ridge as well (thinner than a disc there: open). Neighbours open
+        # into each other: no knife edge between them
+        sk = Pos(x_, -(disc_ys[0] + disc_ys[-1]) / 2) * Rectangle(2.4, disc_ys[-1] - disc_ys[0])
+        for y_ in disc_ys:
+            sk += Pos(x_, -y_) * Circle(hr)
+        under_ridge = Pos((r_[0] + r_[2]) / 2, -(r_[1] + r_[3]) / 2) * Rectangle(r_[2] - r_[0], r_[3] - r_[1])
+        for sk_, top_ in ((sk, z_roof), (sk - under_ridge, z_rim + 0.5)):
+            before = tray.volume
+            tool = Pos(0, 0, z_pcb_top - 0.2) * extrude(sk_, amount=top_ - z_pcb_top + 0.2)
+            want = (tray & tool).volume
+            tray -= tool
+            if want < 0.5 or abs(before - tray.volume - want) > 0.02 * want:     # the CAD kernel can fail without a word
+                raise SystemExit(f"the {s_} discs' pockets: {before - tray.volume:.2f} mm3 cut, {want:.2f} expected")
+    male_top = rr_prism(*male_win, rw, z_pcb_top - 0.01, z_rim + 1)
+    tray -= male_top + box(tab_win[0], tab_win[1], tab_win[2], ym, z_pcb_top - 0.01, z_rim + 1)
+    if male_win[0] - (disc_x["W"] + dr + MAG_DISC_HOLE) < PRINT_MIN_WALL or (disc_x["E"] - dr - MAG_DISC_HOLE) - male_win[2] < PRINT_MIN_WALL:
+        raise SystemExit("the tray's roof is too narrow between the magnets and the male's window")
+    if len(tray.solids()) != 1 or len(shell.solids()) != 1:
+        raise SystemExit(f"loose pieces: the tray is {len(tray.solids())} solids, the shell {len(shell.solids())}")
+
+    # The way on and off: straight, and tipped about either long edge (how a hand takes it off), nothing touches.
     male_solid = rr_prism(*male, (male[3] - male[1]) / 2 - 0.01, z_pcb_top, z_body) + box(tab[0], tab[1], tab[2], male[1] + 0.5, z_pcb_top, z_tab)
-    hr = (CONN_DEV["len"] / 2, CONN_DEV["wid"] / 2)
-    receptacle = rr_prism(cx - hr[0], cy - hr[1], cx + hr[0], cy + hr[1], hr[1] - 0.01, z_back - CONN_DEV["face"], z_back)
-    swung = tray + lever + male_solid
-    for deg in (0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0):
-        hinge = Pos(0, -y_n, zf - LATCH_CLR) * Rot(deg, 0, 0) * Pos(0, y_n, -(zf - LATCH_CLR))
-        v_ = ((hinge * swung) & (shell + receptacle)).volume
+    hr_ = (CONN_DEV["len"] / 2, CONN_DEV["wid"] / 2)
+    receptacle = rr_prism(cx - hr_[0], cy - hr_[1], cx + hr_[0], cy + hr_[1], hr_[1] - 0.01, z_back - CONN_DEV["face"], z_back)
+    moving, still = tray + male_solid, shell + receptacle
+    for off_z in (0.0, 0.3, 0.8, 2.0):
+        v_ = ((Pos(0, 0, -off_z) * moving) & still).volume
         if v_ > 0.02:
-            raise SystemExit(f"the pack, swung {deg} deg open on its tongues, meets the device ({v_:.3f} mm3)")
-    tray += lever + hook
-    # and the way off: pulled straight, tongues and hook both catch
-    for what, part in (("tongues", box(0, y_n - 2, W, y_n + 2, z_tray, zf + 1)), ("lever", box(0, y_l - LEVER_T, W, y_l + 2, z_tray, zf + 1))):
-        if ((Pos(0, 0, -0.35) * tray) & part & shell).volume < 0.2:
-            raise SystemExit(f"the latch's {what} do not catch when the pack is pulled 0.35 mm")
-    report.append(f"the pack's latch: {len(TONGUES)} tongues north ({held[0]:.2f} mm under the back) and a {LEVER_W:.0f} mm lever south "
-                  f"({held[1]:.2f} mm under it), {arm:.1f} mm long and {LEVER_T} thick: about {press:.0f} N to press it free "
-                  f"(at {RESIN_E:.0f} MPa), {100 * strain:.1f} % strain pressed home; the back's lips "
-                  f"{lips['tongues']:.2f} / {lips['lever']:.2f} mm at their edges, {FLOOR_PACK - LATCH_CLR:.1f} mm of back over the pockets; "
-                  f"it swings in on the tongues clear of the back and the receptacle, 0-8 deg")
+            raise SystemExit(f"the pack, {off_z} mm off its seat, meets the device ({v_:.3f} mm3)")
+    for edge_, y_, sgn in (("south", pack_o[3], -1), ("north", pack_o[1], 1)):
+        for deg in (0.5, 1.0, 2.0, 4.0):
+            hinge = Pos(0, -y_, z_rim) * Rot(sgn * deg, 0, 0) * Pos(0, y_, -z_rim)
+            tipped = hinge * moving
+            if tipped.bounding_box().min.Z > moving.bounding_box().min.Z - 0.01:
+                raise SystemExit("the tip check turns the pack into the device")
+            v_ = (tipped & still).volume
+            if v_ > 0.02:
+                raise SystemExit(f"the pack, tipped {deg} deg about its {edge_} edge, meets the device ({v_:.3f} mm3)")
+    # turned half round it cannot seat: the male stands in the back
+    mid_ = ((pack_o[0] + pack_o[2]) / 2, (pack_o[1] + pack_o[3]) / 2)
+    turned_ = Pos(mid_[0], -mid_[1], 0) * Rot(0, 0, 180) * Pos(-mid_[0], mid_[1], 0) * male_solid
+    blocked = (turned_ & shell).volume
+    if blocked < 20:
+        raise SystemExit(f"a pack turned half round meets only {blocked:.1f} mm3 of the back: its pins could reach the board")
+
+    # every magnet, the pack's board and the male really have their room, and the skins between the magnets are there
+    for s_ in "WE":
+        for m_ in discs[s_]:
+            z_ = z_pcb_top + MAG_GLUE + m_["t"] / 2
+            if (tray & Pos(m_["x"], -m_["y"], z_) * Cylinder(m_["d"] / 2 + MAG_DISC_HOLE - 0.02, m_["t"])).volume > 0.01:
+                raise SystemExit(f"the disc at {m_['x']:.2f}, {m_['y']:.2f} has no room in the tray")
+        for m_ in blocks[s_]:
+            r_ = (m_["x"] - m_["w"] / 2, m_["y"] - m_["l"] / 2, m_["x"] + m_["w"] / 2, m_["y"] + m_["l"] / 2)
+            if (shell & box(*r_, z_pad + 0.01, z_back)).volume > 0.01:
+                raise SystemExit(f"the block at {m_['x']:.2f}, {m_['y']:.2f} has no room in the back")
+            skin = (shell & box(*r_, z_ridge, z_pad)).volume / (m_["w"] * m_["l"] * MAG_SKIN)
+            roof = (tray & box(*ridges[s_], z_roof, z_ridge)).volume / ((ridges[s_][2] - ridges[s_][0]) * (ridges[s_][3] - ridges[s_][1]) * (z_ridge - z_roof))
+            if not (0.97 < skin < 1.001 and 0.93 < roof < 1.001):
+                raise SystemExit(f"the plastic between the {s_} magnets: {skin:.2f} of the back's, {roof:.2f} of the ridge's volume")
+    if (tray & (rr_prism(*pcb, 1.0, z_pcb_bot, z_pcb_top - 0.01) + male_solid)).volume > 0.01:
+        raise SystemExit("the pack's board or its connector runs into the tray")
+
+    # what holds it, from these very numbers
+    density = {"resin": 1.18e-3, "fr4": 1.9e-3, "magnet": 7.5e-3}
+    mass = ((tray.volume + cover.volume) * density["resin"] + (pcb[2] - pcb[0]) * (pcb[3] - pcb[1]) * PACK_PCB_T * density["fr4"]
+            + 6 * math.pi * dr ** 2 * MAG_DISC["t"] * density["magnet"] + PACK_PARTS_G + 2 * CELL_G)
+    seat_ = (min(r_[0] for r_ in ridges.values()), min(r_[1] for r_ in ridges.values()), max(r_[2] for r_ in ridges.values()), max(r_[3] for r_ in ridges.values()))
+    hold_in = {"gap": round(z_pad - z_pcb_top - MAG_GLUE - MAG_DISC["t"], 3), "pack": discs, "device": blocks, "packGrade": MAG_DISC["grade"], "deviceGrade": MAG_BLOCK["grade"],
+               "pins": [cx, cy], "seat": list(seat_), "rim": [pack_o[0] + 1, pack_o[1] + 0.5, pack_o[2] - 1, pack_o[3] - 0.5], "drop": RIM_DROP, "reach": round(z_ridge - z_tray, 3), "mass": round(mass, 1), "com": [(cav[0] + cav[2]) / 2, (cell_ys[0] + cell_ys[1]) / 2], "middle": list(mid_)}
+    hold = packHold.check(hold_in)
+    report.append(packHold.line(hold))
+    report.append(f"the pack's magnets: discs {MAG_DISC['d']:.0f} x {MAG_DISC['t']:.0f} mm at x {disc_x['W']:.2f} / {disc_x['E']:.2f}, y {', '.join(f'{y_:.2f}' for y_ in disc_ys)}; "
+                  f"blocks {MAG_BLOCK['l']:.0f} x {MAG_BLOCK['w']:.0f} x {MAG_BLOCK['t']} at x {blocks['W'][0]['x']:.2f} / {blocks['E'][0]['x']:.2f}; {MAG_SKIN} mm of roof and {MAG_SKIN} of back between them; "
+                  f"the tray's roof {z_rim - z_pcb_top:.2f} mm, its ridges {z_ridge - z_rim:.2f} proud; the pack weighs {mass:.0f} g with two NiMH cells")
     clash = (tray & shell).volume
     if clash > 0.01:
         raise SystemExit(f"the pack's tray runs {clash:.1f} mm3 into the back: it cannot reach its seat")
@@ -1731,8 +1827,8 @@ def main():
         v_ = (tray & (Pos(dx_, 0, 0) * (cover - box(xb - 3, y_mid - sw, xb + 1, y_mid + sw, z_door_in - 0.005, z_door_in + sh + 1)))).volume
         if v_ > 0.001:
             raise SystemExit(f"the cover, {dx_} mm out, meets the tray ({v_:.3f} mm3): it cannot slide")
-    lip = PACK_RIM + PACK_LEDGE - COVER_EDGE - COVER_FIT - PACK_FILLET     # the rail's flat foot on the tray's bottom face
-    wall_at_rail = PACK_RIM + PACK_LEDGE - COVER_EDGE - flank - COVER_FIT
+    lip = PACK_WALL - COVER_EDGE - COVER_FIT - PACK_FILLET     # the rail's flat foot on the tray's bottom face
+    wall_at_rail = PACK_WALL - COVER_EDGE - flank - COVER_FIT
     if min(lip, wall_at_rail) < PRINT_MIN_WALL - 1e-9:
         raise SystemExit(f"the cover's rail leaves {lip:.2f} mm of foot / {wall_at_rail:.2f} mm of wall, under {PRINT_MIN_WALL}")
     # how wide a cone the pack leaves the camera, at the cells' lowest line and at the cover's face
@@ -1744,10 +1840,10 @@ def main():
                   f"a {sh} x {sw:.0f} mm bump snaps {sh - COVER_FIT:.2f} mm behind the east wall, {gn} grip grooves {gd} mm deep in its outer face; the tray {COVER_T + COVER_CELL_CLR:.1f} mm "
                   f"taller for it, its north edge outside a {cone:.0f} deg cone from the lens's rim")
 
-    report.append(f"the pack {pack_o[2] - pack_o[0]:.1f} x {pack_o[3] - pack_o[1]:.1f} x {z_face - z_tray:.2f} mm with its cover, "
+    report.append(f"the pack {pack_o[2] - pack_o[0]:.1f} x {pack_o[3] - pack_o[1]:.1f} x {z_ridge - z_tray:.2f} mm with its cover, "
                   f"y {pack_o[1]:.1f}-{pack_o[3]:.1f} (placed by the receptacle): "
                   f"{z_top - z_tray:.2f} mm with the device")
-    report.append(f"the pack's board {pcb[2] - pcb[0]:.1f} x {pcb[3] - pcb[1]:.1f} x {PACK_PCB_T} mm, {out:.2f} mm below the tray's rim; "
+    report.append(f"the pack's board {pcb[2] - pcb[0]:.1f} x {pcb[3] - pcb[1]:.1f} x {PACK_PCB_T} mm, glued under the tray's roof; "
                   f"cells at y {cell_ys[0]:.2f} and {cell_ys[1]:.2f} ({cell_pitch:.2f} apart, the arms {ARM_GAP:.1f} mm apart); "
                   f"the male's joints {joint_gap:.2f} mm under the south cell's can")
     report.append(f"contacts: receptacle {CONN_DEV['part']} on the device board at {cx:.2f}, {cy:.2f}; male "
@@ -2045,7 +2141,7 @@ def main():
         header, blob = board_model(BOARD, Path(tmp), b)
     header["bin"] = base64.b64encode(blob).decode()
     (WEB / "board.json").write_text(json.dumps(header, separators=(",", ":")), encoding="utf-8")
-    hw, hw_blob = pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, (cx, cy), z_pcb_bot, z_back, pcb, (male, tab, pins, [(cx + sg_ * CONN_PACK["magnet_pitch"] / 2, cy) for sg_ in (-1, 1)]))
+    hw, hw_blob = pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, (cx, cy), z_pcb_bot, z_back, pcb, (male, tab, pins, [(cx + sg_ * CONN_PACK["magnet_pitch"] / 2, cy) for sg_ in (-1, 1)]), [m_ for s_ in "WE" for m_ in discs[s_]])
     hw["bin"] = base64.b64encode(hw_blob).decode()
     (WEB / "pack.json").write_text(json.dumps(hw, separators=(",", ":")), encoding="utf-8")
 
@@ -2069,12 +2165,14 @@ def main():
         "pack": {"outline": r3(pack_o), "r": PACK_R, "board": r3(pcb), "boardT": PACK_PCB_T,
                  "cells": {"x": r3([cell_cx - CELL_L / 2, cell_cx + CELL_L / 2]), "y": r3(cell_ys),
                            "z": round(z_cell, 3), "d": CELL_D},
-                 "at": r3([pack_dx, cy - PACK_MALE_AT[1] - 19.367]),   # off where pack/pack.kicad_pcb draws it
+                 "at": r3([pack_dx, cy - PACK_MALE_AT[1] - 18.367]),   # off where pack/pack.kicad_pcb draws it
                  "receptacle": {"part": CONN_DEV["part"], "lcsc": CONN_DEV["lcsc"]},
                  "male": {"part": CONN_PACK["part"], "lcsc": CONN_PACK["lcsc"], "outline": r3(male), "tab": r3(tab),
                           "free": CONN_PACK["free"], "mated": round(PIN_MATED, 3), "pitch": CONN_PACK["pitch"],
                           "pins": [r3([x, y]) for _, x, y in pins]},
                  "clipSteel": [r3([x0, y + dy0, x1, y + dy1]) for i, y in enumerate(cell_ys) for x0, dy0, x1, dy1 in steel[i]],
+                 "magnets": {"discs": [m_ for s_ in "WE" for m_ in discs[s_]], "blocks": [m_ for s_ in "WE" for m_ in blocks[s_]], "blockZ": [z_pad, z_pad + MAG_BLOCK["t"]]},
+                 "hold": {"geometry": hold_in, "result": hold},
                  "toMove": to_move,
                  "z": {"face": z_face, "boardTop": z_pcb_top, "bottom": z_pack}},
         "camera": cam,
@@ -2126,7 +2224,7 @@ def pack_steel(clip_prims, clip_cy, cell_cx) -> list[list[tuple]]:
     return out
 
 
-def pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, pins_c, z_pcb_bot, z_back, pcb, conn) -> tuple[dict, bytes]:
+def pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, pins_c, z_pcb_bot, z_back, pcb, conn, discs) -> tuple[dict, bytes]:
     """The pack's board for the preview, packed like board.json: the board (its mask
     follows the print scheme), the magnetic male on its outer face with its pins at
     their mated height, the board's own clip models moved onto its inner face (the north
@@ -2153,6 +2251,8 @@ def pack_hardware(clip_prims, T, clip_cy, cell_cx, cell_ys, pins_c, z_pcb_bot, z
         add(("pads", 0, 0, 0), Pos(px, -py, z_face_ + 0.15) * Cylinder(CONN_PACK["barrel_d"] / 2, 0.3))
         add(("pads", 0, 0, 0), Pos(px, -py, (z_face_ + z_top_ + PIN_MATED) / 2)
             * Cylinder(CONN_PACK["plunger_d"] / 2, z_top_ + PIN_MATED - z_face_))
+    for m_ in discs:   # the discs that hold the pack
+        add(("part", 0.72, 0.73, 0.76), Pos(m_["x"], -m_["y"], z_top_ + MAG_GLUE + m_["t"] / 2) * Cylinder(m_["d"] / 2, m_["t"]))
     z_cell = z_pcb_bot - CELL_BASE - CELL_D / 2
     for i, y in enumerate(cell_ys):
         add(("part", 0.86, 0.87, 0.9), Pos(cell_cx, -y, z_cell) * Rot(0, 90, 0) * Cylinder(CELL_D / 2, CELL_L - 1.0))

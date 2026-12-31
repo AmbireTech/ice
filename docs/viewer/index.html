@@ -160,7 +160,7 @@ async function main() {
     return m;
   });
   const others = new Set();
-  for (const p of [parts.board, parts.pack, parts.panel, parts.screws]) {
+  for (const p of [parts.shell, parts.board, parts.pack, parts.panel, parts.screws]) {
     p.traverse((o) => { if (o.isMesh && !caseMeshes.includes(o) && !fills.includes(o)) others.add(o.material); });
   }
   // cells, chips and boards: their far walls too are drawn flat, so a cut one reads as full
