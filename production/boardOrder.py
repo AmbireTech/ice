@@ -9,6 +9,8 @@
   NAME_gerbers.zip          Gerbers (every copper layer, mask, paste, silk, Edge.Cuts) + Excellon drill
   NAME_bom-jlc.csv          Comment, Designator, Footprint, LCSC Part #
   NAME_positions-jlc.csv    Designator, Mid X, Mid Y, Layer, Rotation
+  *.txt, *.pdf              copied from order-notes/ beside the board, if it has one: JLC's remark (500 characters
+                            at most), a work instruction to attach, questions
   stock.txt                 JLC's own stock for each part, read live; RUN is the boards in a run
                             (a part whose stock covers fewer is SHORT)
 
@@ -104,26 +106,29 @@ def main():
     # order's placement preview: the + AAA clip came up 180 deg out on both pack orders
     # (SMT026110264254: JLC corrected it; SMT026112061272: JLC asked), the - clip came up right.
     JLC_TURN = {"C6937107": 180.0}
-    bom, cpl = {}, []
+    bom, cpl, to_buy = {}, [], set()        # to_buy: Global Sourcing parts; JLC gives them a C number once bought
     for fp in sorted(board.GetFootprints(), key=lambda f: f.GetReference()):
         ref = fp.GetReference()
         if fp.IsExcludedFromBOM() and fp.IsExcludedFromPosFiles():
             continue                         # not assembled by JLC (the printed frame's peg holes)
         lcsc = fp.GetFieldText("LCSC Part #") if fp.HasField("LCSC Part #") else ""
-        if not lcsc:
-            raise SystemExit(f"{ref} has no LCSC part number")
+        mpn = fp.GetFieldText("MPN") if fp.HasField("MPN") else ""
+        if not lcsc and not mpn:
+            raise SystemExit(f"{ref} has neither an LCSC part number nor a maker's")
         bottom = fp.GetLayer() == pcbnew.B_Cu
         rot = fp.GetOrientationDegrees() + JLC_TURN.get(lcsc, 0)
         x, y = fp.GetPosition().x / 1e6, fp.GetPosition().y / 1e6
         cpl.append({"Designator": ref, "Mid X": f"{x - ox:.4f}", "Mid Y": f"{oy - y:.4f}",
                     "Layer": "Bottom" if bottom else "Top", "Rotation": f"{((180.0 - rot) if bottom else rot) % 360:.1f}"})
-        key = (fp.GetValue(), str(fp.GetFPID().GetLibItemName()), lcsc)
+        key = (fp.GetValue(), str(fp.GetFPID().GetLibItemName()), lcsc or mpn)
+        if not lcsc:
+            to_buy.add(mpn)
         bom.setdefault(key, []).append(ref)
     with open(os.path.join(OUT, f"{NAME}_bom-jlc.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
         for (value, footprint, lcsc), refs in bom.items():
-            w.writerow([value, ",".join(refs), footprint, lcsc])
+            w.writerow([value, ",".join(refs), footprint, "" if lcsc in to_buy else lcsc])
     with open(os.path.join(OUT, f"{NAME}_positions-jlc.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(cpl[0]))
         w.writeheader()
@@ -131,18 +136,30 @@ def main():
 
     # parts the owner has bought into the JLC parts library (the BOM's LCSC number matches
     # the library entry): assembled from it, whatever JLC's public stock says
-    own_stock = {"C5126845": "the magnetic male", "C6937107": "the + AAA clip"}
+    own_stock = {"C5126845": "the magnetic male"}
     lines = []
     for (value, footprint, lcsc), refs in bom.items():
+        if lcsc in to_buy:
+            lines.append(f"{lcsc:9} {value[:28]:28} x{len(refs)}  BUY FIRST through JLC Global Sourcing ({len(refs) * RUN} for {RUN} boards), "
+                         f"then put its C number in the board  ({','.join(refs)})")
+            continue
         stock, kind, model = jlc_stock(lcsc)
         need = len(refs)
         packs = None if stock is None else stock // need
         flag = (f"own stock: {own_stock[lcsc]}, from the owner's JLC parts library" if lcsc in own_stock
                 else "MISSING at JLC" if stock is None
-                else f"SHORT: covers {packs} boards; source more (maker direct, consigned to JLC)" if packs < RUN
+                else f"SHORT: covers {packs} boards; pre-order it at JLC, or JLC Global Sourcing" if packs < RUN
                 else f"ok: covers {packs} boards")
         lines.append(f"{lcsc:9} {model or '?':28} x{need}  JLC stock {stock}  {kind or ''}  {flag}  ({','.join(refs)})")
     open(os.path.join(OUT, "stock.txt"), "w").write("\n".join(lines) + "\n")
+    notes = os.path.join(os.path.dirname(BOARD), "order-notes")
+    if os.path.isdir(notes):
+        for f in sorted(os.listdir(notes)):
+            if f.endswith((".txt", ".pdf")):
+                shutil.copy(os.path.join(notes, f), OUT)
+        remark = open(os.path.join(notes, "ORDER-REMARK.txt"), encoding="utf-8").read().strip()
+        if len(remark) > 500:
+            raise SystemExit(f"the order's remark is {len(remark)} characters: JLC's box takes 500")
     print(f"origin ({ox}, {oy}); {len(files)} plot files; {len(cpl)} placements on "
           f"{sorted({r['Layer'] for r in cpl})}")
     print("\n".join(lines))

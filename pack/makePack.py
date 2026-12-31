@@ -10,8 +10,9 @@ Coordinates are the DEVICE board's (x east, y south, mm): seen from its outer fa
 toward the device), the pack lines up with the device seen from the front.
 
   F (outer face, against the device's back): the Xinyangze magnetic pogo male (through-
-    hole), its pins in a row east-west, its tab north; a BAT- pour; nothing else on it.
-    It seats on the receptacle on the device's back; the case's latch holds the pack.
+    hole), its pins in a row east-west, its tab north, on the receptacle on the device's
+    back; two rows of three disc magnets, glued on after reflow, which hold the pack
+    (docs/pack.md); a BAT- pour, open under the magnets.
   B (inner face): two AAA cells east-west in series, in MYOUNG clips copied from the
     device board (the south cell as proto 1's cell sat, + east; the north cell turned
     end for end, + west; the west clips are the mid-point); the fuse, the thermistor and
@@ -21,6 +22,7 @@ pcbnew: one LoadBoard per process. The board is started as a minimal file beside
 pack.kicad_pro (so it gets the pack's rules), loaded once, built, zones filled, saved.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -79,6 +81,14 @@ SMALL = [
 ]
 CONN = ("J_PACK", os.path.join(HERE, "pack.pretty"), "Xinyangze_YZP0048-20048-04025-03", "YZP0048-20048-04025-03",
         "C5126845", "YZP0048-20048-04025-03")
+# The magnets that hold the pack, where the case puts them: glued on after reflow, no pads, no copper under
+# them (their nickel would short what it lies on through a scratch in the mask). The silk circle is what a disc must hide;
+# the word inside it and beside it says which way the marked (red) face looks.
+MAGS = [(f"MAG_{'W' if i < 3 else 'E'}{i % 3 + 1}", round(m["x"] - _AX, 3), round(m["y"] - _AY, 3), m["pole"] > 0)
+        for i, m in enumerate(_PACK["magnets"]["discs"])]
+MAG_D = _PACK["magnets"]["discs"][0]["d"]
+MAG_PART = (os.path.join(HERE, "pack.pretty"), "Magnet_Disc_6x1", "Magnet disc 6x1 mm N838, by hand after reflow", "", "N838")
+MAG_COPPER = 0.4                          # copper to a disc's edge
 CLIPS = {"BT_N": ("C6937104", "MY-AAA-19-J"), "BT_P": ("C6937107", "MY-AAA-20-J")}
 
 W_PWR, W_SIG = 0.8, 0.25
@@ -93,6 +103,7 @@ _cn, _cs = CELL_YS
 _fx, _rx, _tx = (p[6][0] for p in SMALL)          # the fuse's, the resistor's, the thermistor's x
 _up = lambda x0, x1: [(x0, _SY), (x1, _SY - abs(x1 - x0)), (x1, CONN_Y)]   # 45 deg off the pad, then up to the pin
 _mv = round(CONN_Y + 1.67, 3)                        # MID's crossing on the outer face, between the joints and the strip
+_mx = 9.4                                            # where MID changes face: east of the west magnets
 TRACKS = [
     ("BAT+", "B", W_PWR, _up(_fx - 1.4, PIN["BAT+"])),
     ("MID_SENSE", "B", W_SIG, _up(_rx + 0.51, PIN["MID_SENSE"])),
@@ -102,10 +113,10 @@ TRACKS = [
     ("BAT-", "B", W_PWR, [(40.0, _cn - 2.0), (40.0, _cn - 3.8)]),    # north cell - -> vias into the pour, north
     ("BAT-", "B", W_PWR, [(45.0, _cn - 2.0), (45.0, _cn - 3.8)]),    # of its clip
     ("MID", "B", 1.0, [(2.2, _cn + 2.0), (2.2, _cs - 2.0)]),         # the cells' link, west
-    ("MID", "B", 0.4, [(5.5, _cs + 2.0), (5.5, _mv)]),                # down from the south-west clip's pad
-    ("MID", "F", 0.4, [(5.5, _mv), (_rx - 0.51, _mv)]),               # east under the connector's body
+    ("MID", "B", 0.4, [(_mx, _cs + 2.0), (_mx, _mv)]),                # down from the south-west clip's pad
+    ("MID", "F", 0.4, [(_mx, _mv), (_rx - 0.51, _mv)]),               # east under the connector's body
 ]
-VIAS = [("BAT-", 40.0, _cn - 3.8), ("BAT-", 45.0, _cn - 3.8), ("MID", 5.5, _mv), ("MID", _rx - 0.51, _mv)]
+VIAS = [("BAT-", 40.0, _cn - 3.8), ("BAT-", 45.0, _cn - 3.8), ("MID", _mx, _mv), ("MID", _rx - 0.51, _mv)]
 # the resistor's MID pad sits straight under its via
 TRACKS.append(("MID", "B", 0.4, [(_rx - 0.51, _mv), (_rx - 0.51, _SY)]))
 
@@ -279,6 +290,32 @@ def main():
             p.SetNet(net(west if first else east))
         print(ref, [(p.GetNetname(), round(p.GetPosition().x / 1e6, 3), round(p.GetPosition().y / 1e6, 3)) for p in f.Pads()])
 
+    # the magnets on the outer face, and no copper under them
+    lib, name, value, lcsc, mpn = MAG_PART
+    for ref, x, y, up in MAGS:
+        f = pcbnew.FootprintLoad(lib, name)
+        f.SetReference(ref); set_fields(f, value, lcsc, mpn)
+        board.Add(f)
+        f.SetPosition(pt(x, y))
+        f.Reference().SetVisible(False)
+        word = "UP" if up else "DN"
+        text(board, word, x, y, pcbnew.F_SilkS, 1.6)
+        text(board, word, x + (1 if ref[4] == "W" else -1) * (MAG_D / 2 + 1.3), y, pcbnew.F_SilkS, 1.0)
+    r_ = MAG_D / 2 + MAG_COPPER
+    for side in "WE":                         # one area a row, out to the board's edge: no island of pour is left outside it
+        row = [(x, y) for ref, x, y, _ in MAGS if ref[4] == side]
+        xa, xb = (OUTLINE[0], row[0][0] + r_) if side == "W" else (row[0][0] - r_, OUTLINE[2])
+        z = pcbnew.ZONE(board)
+        z.SetIsRuleArea(True)
+        z.SetLayer(pcbnew.F_Cu)
+        z.SetZoneName(f"no copper under the {side} magnets")
+        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowZoneFills(True)
+        z.SetDoNotAllowPads(True); z.SetDoNotAllowFootprints(False)
+        ring_ = z.Outline(); ring_.NewOutline()
+        for x, y in ((xa, row[0][1] - r_), (xb, row[0][1] - r_), (xb, OUTLINE[3]), (xa, OUTLINE[3])):
+            ring_.Append(mm(x), mm(y))
+        board.Add(z)
+
     for n, layer, w, pts in TRACKS:
         for a, b_ in zip(pts, pts[1:]):
             t = pcbnew.PCB_TRACK(board)
@@ -311,6 +348,8 @@ def main():
     for n, px in PIN.items():                 # north of the connector's tab
         text(board, n.replace("_SENSE", ""), px, _MALE[1] - 2.31 - 0.9, pcbnew.F_SilkS, 0.7)
     text(board, "AMBIRE ICE BATTERY PACK v4", 24.0, OUTLINE[1] + 2.2, pcbnew.F_SilkS, 0.9)
+    text(board, "6 MAGNETS: GLUE AFTER REFLOW", 24.0, OUTLINE[1] + 4.2, pcbnew.F_SilkS, 0.9)
+    text(board, "UP / DN = RED (NORTH) FACE", 24.0, OUTLINE[1] + 6.0, pcbnew.F_SilkS, 0.9)
 
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     pcbnew.SaveBoard(OUT, board)

@@ -2,12 +2,12 @@
 
 Ambire Ice v4 runs from two AAA cells in a pack that snaps onto its back (why and how:
 [../docs/pack.md](../docs/pack.md)). This is the pack's own board: the cells' clips on
-one face, Xinyangze's 4-pin magnetic pogo male on the other, the face toward the device.
-It seats on a magnetic receptacle on the device board; the case's latch holds the pack.
+one face; on the other, the face toward the device, Xinyangze's 4-pin magnetic pogo male, which carries the
+current, and six disc magnets, which hold the pack.
 
-48.0 × 26.4 mm, 2 layers, 0.8 mm thick, ENIG, routed.
+47.8 × 25.0 mm, 2 layers, 0.8 mm thick, ENIG, routed.
 
-<img src="render-outer.jpg" width="430" alt="The board's outer face: the magnetic male along the south part, its tab north, its pins labelled BAT-, NTC, MID and BAT+">
+<img src="render-outer.jpg" width="430" alt="The board's outer face: the magnetic male along the south part, its tab north, and three disc magnets down each short edge, marked UP or DN">
 <img src="render-cells.jpg" width="430" alt="The board's inner face: four AAA clips holding two cells in series, the male's four joints in a row under the south cell, the fuse, resistor and thermistor in the strip south of it">
 
 *Rendered by KiCad: the outer face (toward the device), and the inner face seen from
@@ -18,6 +18,7 @@ behind, mirrored.*
 | Part | Face | JLC / LCSC |
 |---|---|---|
 | Xinyangze YZP0048-20048-04025-03, 4-pin magnetic pogo male, through-hole (from the owner's own stock in the JLC parts library) | outer | C5126845 |
+| Disc magnet 6 × 1 mm (Eclipse N838) ×6, glued on after reflow | outer | no number until bought: JLC Global Sourcing |
 | MYOUNG MY-AAA-19-J, AAA clip (−, spring) ×2 | inner | C6937104 |
 | MYOUNG MY-AAA-20-J, AAA clip (+) ×2 | inner | C6937107 |
 | BHFUSE BSMD1206-075-30V, resettable fuse, 0.75 A hold | inner | C976305 |
@@ -31,11 +32,15 @@ thermistor sits between the NTC pin and BAT−, for the charger's temperature in
 coin across the pins never shorts a cell hard: plus to minus runs through the fuse, any
 short to MID through the 1 k resistor.
 
-The outer face carries only the male, the mid-point's run under its body and a BAT− pour.
+**The magnets** (`MAG_W1-3`, `MAG_E1-3`) have no pads: a silk circle each, which the disc must cover, and UP or DN for the face
+marked red (its north pole). No copper lies under them: their nickel would short it through a scratch. Why
+they sit there: [../docs/pack.md](../docs/pack.md).
+
+The outer face carries the male, the magnets, the mid-point's run under the male's body and a BAT− pour.
 The pin order lives in one place, `PIN_NETS` in `makePack.py`.
 
-**Where the contacts go.** Over the device's pads and spacers, which lie east-west south of
-the device's MCU (x 22.0, y 40.93 in device board coordinates): along the south cell, the
+**Where the contacts go.** Over the device's receptacle, which lies east-west south of
+the device's MCU (x 22.27, y 40.49 in device board coordinates): along the south cell, the
 male's tab north, its four pins in a row under the cell's south flank, plus at the east
 end. The clips hold only the cells' ends, so the joints are well clear of any of their
 steel, and the cells lie side by side, 12.8 mm apart: 1.8 mm between neighbouring clips'
@@ -62,27 +67,30 @@ drawn from the same drawing.
 - `makePack.py`: builds the board from scratch from `docs/v4/enclosure/enclosure.json`
   (outline, cells, the male's place, the clips' steel) and its own constants (the parts, the copper). After a
   hand edit, edit the board instead.
+- `order-notes/`: what goes to JLC with the order: the remark, the work instruction for the magnets (`makeInstruction.py` draws it
+  from the model), and the questions they must answer first.
 - `../production/boardOrder.py`: writes `../production/pack-order/` (Gerbers and drill zip,
-  JLC BOM and CPL, `stock.txt` with JLC's live stock).
+  JLC BOM and CPL, `stock.txt` with JLC's live stock, and the order notes).
 
 ```sh
 KICAD_PY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
 $KICAD_PY pack/makePack.py                                  # the board (overwrites it)
 kicad-cli pcb drc --severity-all pack/pack.kicad_pcb        # as saved, and again with --refill-zones
+python3 pack/order-notes/makeInstruction.py                 # the magnets' work instruction (PDF)
 $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pack 200   # the order files
 ```
 
 ## Ordering at JLC
 
-- **Assembly:** SMT on the inner face (the clips, the fuse, the thermistor and the
-  resistor), and the male on the outer face, from the owner's own stock in the JLC parts
-  library. The male is neither SMT nor through-hole: its four pins stand 0.70 mm below the
-  body and end just under the far face of the board. JLC lists it as SMT, so it goes through
-  the oven unless the remark says otherwise; the order form has no such choice per part.
-- **Stock:** `stock.txt` marks any part whose stock covers fewer than 200 packs as SHORT.
-  On 2026-11-19 two do: the male (14 public at JLC: the owner's own stock is what is used)
-  and the + clip MY-AAA-20-J (12 at JLC, 10 at LCSC: 6 packs), which needs a source
-  before a run.
+- **First, the questions** in `order-notes/JLC-QUESTIONS.txt`: whether JLC glues magnets, with which epoxy, at what price. Not asked yet.
+- **Buy the N838 discs** through JLC Global Sourcing, 6 per board and spares, and wait until they are in the parts library. Put the C number
+  they get there into `MAG_PART` in `makePack.py`, rebuild, and rerun `boardOrder.py`.
+- **Assembly:** both sides. The clips, the fuse, the thermistor and the resistor on the inner face; the male on the outer face, from the
+  owner's own stock in the JLC parts library, through the oven like the rest (JLC lists it as SMT). Then the discs, by hand.
+- **Remark:** paste `ORDER-REMARK.txt`, attach `WORK-INSTRUCTION.pdf`.
+- **If JLC will not glue them:** order without the magnets (untick the six) and without the remark, and glue them here by the same
+  instruction. The boards are the same.
+- **When the boards arrive:** hold the reference magnet, red face down, over each disc: UP pushes, DN pulls. Then test 4 of `docs/pack.md`.
 - **Rotations:** check every part in JLC's placement preview before paying. On all four
   clips the upright contact (the − clips' spring, the + clips' wall) stands at the board
   edge. The + clip is turned 180° in the CPL to match JLC's library (`JLC_TURN` in
@@ -91,20 +99,13 @@ $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pac
   male's tab points north. The other rotations are KiCad's, not confirmed by JLC.
 - **The order form starts at 1.6 mm, OSP and green.** Pick 0.8 mm, ENIG and purple. Packs a, b and c
   came out at 1.0 mm.
-- **Keep the male out of the oven.** Its magnets came back dead on pack b (standard paste) and
-  again on pack c (medium temperature, about 210 °C peak). They are neodymium; the datasheet's
-  reflow rating does not mention magnetism. Heat is the likely cause, not proven: no unsoldered
-  part has been tested yet. With the male soldered last by hand, the paste for the rest does not matter.
 - **The male (J_PACK) comes up unticked** when JLC's own stock is short: open its part search, My
   Inventory, and select ours. Unticked, JLC builds the pack without a connector.
 - Turn on "Confirm Parts Placement" and leave "Do not confirm automatically" unticked (owner,
   2026-12-26): JLC then builds after 72 hours even if nobody confirmed.
-- **Assembly remark** (sent for Y109 on 2026-12-31, JLC has not accepted it yet; hand soldering
-  this part is untested):
-
-  > DO NOT REFLOW J_PACK (C5126845): magnets were dead after reflow in 2 batches. Reflow the bottom side without J_PACK. Fit J_PACK last, hand solder from the bottom through its 4 plated holes. Iron only, no hot air, no oven. Its tab points to the text AMBIRE ICE BATTERY PACK v4. Do 1 board first, test magnets with a steel paperclip, send us video before the rest. BT_N1, BT_N2, BT_P1, BT_P2: normal reflow, upright contact at outer board edge, arms to the middle. If unclear, ask first.
+- **Order Y109** (pack d, the design before this one) carries an older remark, "do not reflow J_PACK". It stays as sent.
 
 What the checks cover: DRC at every severity (none found, with and without a zone
-refill), full connectivity, no stale copper. What they do not: the male's fit and contact
+refill), full connectivity, no stale copper. What they do not: the magnets' real pull, the male's fit and contact
 on the device's receptacle, the clips holding cells on a 0.8 mm board, the fuse's heating at full
 load, the fit in the tray.
