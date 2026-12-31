@@ -61,7 +61,7 @@ Two rows of three magnets, one row down each side edge of the back:
 
 ```
  device board        ════════════════════════════════
-                       0.75 mm free: a block cannot leave its pocket (rib 0.8)
+                       0.8 mm free: a block cannot leave its pocket (rib 1.1)
  back, inside        ┌──┤ block 5x4x1.5 ├──┐
  back, 0.8 mm        ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔   groove in the back's outer face
  tray's roof, 0.8 mm    ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁      ridge on the tray, seats in the groove
@@ -72,7 +72,8 @@ Two rows of three magnets, one row down each side edge of the back:
 
 - **The pull goes into plastic, not into glue.** A disc is pulled up against the roof, a block down
   onto the back. **With every glue joint gone it still holds:** in the pack the discs stay in the roof's round pockets,
-  in the device the blocks stay in theirs. The glue only stops rattling and keeps the pack board in the tray while
+  in the device the blocks stay in theirs (the board stops them 0.3 mm before they clear the rib). The pack's board then rests on the cells
+  and the cover. The glue only stops rattling and keeps the pack board in the tray while
   cells go in and out (the board is glued up against the roof, about 2 cm² of epoxy).
 - **The ridges take the sideways load.** They stand 0.69 mm into the grooves; the connector carries none.
 - **It goes on one way only.** The male hits the back when the pack is turned, and the rows push a turned pack off

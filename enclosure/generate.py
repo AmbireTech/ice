@@ -412,7 +412,7 @@ MAG_GLUE, MAG_LIFT = 0.05, 0.05       # the glue under a disc; a disc's top to i
 MAG_SKIN = 0.8                 # the tray's roof over a disc, and the back under a block (PRINT_MIN_WALL)
 MAG_HOLE = 0.1                 # round a block in its pocket
 MAG_DISC_HOLE = 0.3            # round a disc: it is glued to the board by hand, up to 0.2 mm off its circle
-MAG_RIM_T, MAG_RIM_H = 0.65, 0.8      # the blocks' pockets: a low rib round them, not a wall
+MAG_RIM_T, MAG_RIM_H = 0.65, 1.1      # the blocks' pockets: a low rib round them, higher than an unglued block can rise (the board stops it)
 MAG_PART_CLR = 0.15            # a block's top to the tallest part it lies under
 RIDGE_CLR, RIDGE_R, RIDGE_LEAD = 0.15, 1.0, 0.3   # a ridge in its groove, each side; its corners; its top edge
 RIDGE_END = 0.35               # past the row's ends, and past the discs' outer side
@@ -1623,6 +1623,9 @@ def main():
         xi, xo = x_ - out_[s_] * (dr - RIDGE_BARE), x_ + out_[s_] * (dr + RIDGE_END)
         ridges[s_] = (min(xi, xo), disc_ys[0] - dr - RIDGE_END, max(xi, xo), disc_ys[-1] + dr + RIDGE_END)
         grooves[s_] = tuple(v_ + d_ * RIDGE_CLR for v_, d_ in zip(ridges[s_], (-1, -1, 1, 1)))
+    free_ = z_back - z_pad - MAG_BLOCK["t"]
+    if MAG_RIM_H - free_ < 0.2:
+        raise SystemExit(f"a block whose glue failed rises {free_:.2f} mm to the board, its rib is {MAG_RIM_H}: it could climb out")
     inside = rr_prism(*outline(b, GAP + 0.3)[:4], outline(b, GAP + 0.3)[4], z_floor_in - 1, z_back)     # up to just inside the walls
     for s_, g_ in grooves.items():
         # the blocks' pockets: a low rib round the row, webs between them
