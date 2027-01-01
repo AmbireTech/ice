@@ -214,10 +214,10 @@ rocked. Tests 1 and 3 come before any order of backs.
 | 1 k resistor, 0402 | pack board, in the mid-point line | C11702 | basic |
 
 - **JLC glues the pack's two magnets, if they agree** (asked for in the order's remark, not confirmed): after all soldering, by hand, on the
-  white outlines, with a named epoxy, red face up or down as printed beside each. `pack/order-notes/` has the remark, a one-page work
-  instruction in English and Chinese, and the questions to settle first. If they refuse, or the magnets reach their library too late, we glue the
+  white outlines, with a named epoxy, red face up or down as printed beside each. `pack/order-notes/` has the remark and a one-page work
+  instruction in English and Chinese. A small first order with the remark shows whether they do it. If they refuse, or the magnets reach their library too late, we glue the
   same magnets on the same outlines.
-- **By us, unless they take it:** the two blocks in the back (asked too: JLC3DP's page offers threaded inserts, no magnets). The pack board into the
+- **By us:** the two blocks in the back (JLC3DP's page offers threaded inserts, no magnets), the pack board into the
   tray, the cap, the camera.
 - **The pack board** is SMT on its inner face, the male through the outer face, then the two magnets.
 - **The case, the tray and the joystick's cap** print at home or at JLC's 3D-printing
@@ -308,7 +308,7 @@ open thermistor line shows that the pack is off.
 ## Open: bench checks before anything is ordered
 
 - **The magnets' hold**, and fit and contact of the two connectors: the test plan above.
-- **JLC's answers** about gluing the magnets (`pack/order-notes/JLC-QUESTIONS.txt`).
+- **Whether JLC glues the pack's magnets**: the first small order, with the remark, shows it.
 - **The cover's snap and grip** (changed 2026-12-26, unprinted). The printed covers slide nicely on their
   rails (0.15 mm a side) but did not click home, and their three grooves gave too little grip. The
   bump is now 0.7 mm with 0.55 mm of hold and passes the wall by 0.25 mm with the cover home; five

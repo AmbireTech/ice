@@ -67,8 +67,8 @@ drawn from the same drawing.
 - `makePack.py`: builds the board from scratch from `docs/v4/enclosure/enclosure.json`
   (outline, cells, the male's place, the clips' steel) and its own constants (the parts, the copper). After a
   hand edit, edit the board instead.
-- `order-notes/`: what goes to JLC with the order: the remark, the work instruction for the magnets (`makeInstruction.py` draws it
-  from the model), and the questions they must answer first.
+- `order-notes/`: what goes to JLC with the order: the remark, and the work instruction for the magnets (`makeInstruction.py` draws it
+  from the model).
 - `../production/boardOrder.py`: writes `../production/pack-order/` (Gerbers and drill zip,
   JLC BOM and CPL, `stock.txt` with JLC's live stock, and the order notes).
 
@@ -82,7 +82,8 @@ $KICAD_PY production/boardOrder.py pack/pack.kicad_pcb production/pack-order pac
 
 ## Ordering at JLC
 
-- **First, the questions** in `order-notes/JLC-QUESTIONS.txt`: whether JLC glues magnets, with which epoxy, at what price. Not asked yet.
+- **The order is the question** (owner, 2027-01-01: JLC is automated, no questions up front): a small first order with the remark shows
+  whether they glue the magnets. Not ordered yet.
 - **Buy the magnets** (NDFEB 10X5X1.9MM) through JLC Global Sourcing, 2 per board and spares, and wait until they are in the parts library. Put the C number
   they get there into `MAG_PART` in `makePack.py`, rebuild, and rerun `boardOrder.py`.
 - **Assembly:** both sides. The clips, the fuse, the thermistor and the resistor on the inner face; the male on the outer face, from the
