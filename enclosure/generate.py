@@ -1733,7 +1733,14 @@ def main():
         tray += fillet(ridge.edges().group_by(Axis.Z)[-1], RIDGE_LEAD)
     for s_, m_ in pack_mags.items():
         for g_, top_ in ((MAG_OPEN, z_ridge + 1), (MAG_OPEN + MAG_FOOT[0], z_pcb_top + MAG_FOOT[1])):
-            before, tool = tray.volume, box(*plan_of(m_, g_), z_pcb_top - 0.2, top_)
+            # past the cavity's end wall it starts at the board and only as wide as MAG_OPEN: a slot in the wall under the
+            # roof cannot leave a casting mould (JLC turned the tray down for it, 2027-01-02)
+            o_, i_ = plan_of(m_, MAG_OPEN), plan_of(m_, g_)
+            in_ = (max(i_[0], cav[0]), i_[1], min(i_[2], cav[2]), i_[3])
+            tool = box(*in_, z_pcb_top - 0.2, top_)
+            if g_ == MAG_OPEN:
+                tool += box(*o_, z_pcb_top, top_)
+            before = tray.volume
             want = (tray & tool).volume
             tray -= tool
             if want < 0.5 or abs(before - tray.volume - want) > 0.02 * want:     # the CAD kernel can fail without a word
